@@ -6,3 +6,7 @@ local.properties
 .DS_Store
 .externalNativeBuild/
 .cxx/
+*.jks
+*.keystore
+*.p12
+*SIGNING_BUNDLE*

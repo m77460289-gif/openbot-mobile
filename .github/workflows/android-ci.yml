@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   build:
-    name: Unit tests and debug APK
+    name: Unit tests and stable debug APK
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -43,10 +43,55 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Configure stable debug signing
+        id: stable-signing
+        env:
+          OPENBOT_DEBUG_SIGNING_BUNDLE: ${{ secrets.OPENBOT_DEBUG_SIGNING_BUNDLE }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ -z "${OPENBOT_DEBUG_SIGNING_BUNDLE}" ]]; then
+            echo "enabled=false" >> "${GITHUB_OUTPUT}"
+            echo "::warning::APK publication is disabled until the OPENBOT_DEBUG_SIGNING_BUNDLE repository secret is configured."
+            exit 0
+          fi
+
+          BUNDLE_FILE="${RUNNER_TEMP}/openbot-debug-signing-bundle.txt"
+          KEYSTORE_FILE="${RUNNER_TEMP}/openbot-mobile-stable-debug.p12"
+          printf '%s' "${OPENBOT_DEBUG_SIGNING_BUNDLE}" > "${BUNDLE_FILE}"
+
+          STORE_PASSWORD="$(sed -n '1p' "${BUNDLE_FILE}" | tr -d '\r')"
+          KEYSTORE_BASE64="$(tail -n +2 "${BUNDLE_FILE}" | tr -d '\r\n')"
+
+          if [[ -z "${STORE_PASSWORD}" || -z "${KEYSTORE_BASE64}" ]]; then
+            echo "::error::The signing bundle is malformed. It must contain the password on line 1 and the Base64 PKCS12 keystore on line 2."
+            exit 1
+          fi
+
+          echo "::add-mask::${STORE_PASSWORD}"
+          printf '%s' "${KEYSTORE_BASE64}" | base64 --decode > "${KEYSTORE_FILE}"
+          chmod 600 "${KEYSTORE_FILE}"
+          keytool -list -keystore "${KEYSTORE_FILE}" -storetype PKCS12 -storepass "${STORE_PASSWORD}" -alias openbotmobile > /dev/null
+
+          {
+            echo "OPENBOT_DEBUG_KEYSTORE_PATH=${KEYSTORE_FILE}"
+            echo "OPENBOT_DEBUG_STORE_PASSWORD=${STORE_PASSWORD}"
+            echo "OPENBOT_DEBUG_KEY_PASSWORD=${STORE_PASSWORD}"
+            echo "OPENBOT_DEBUG_KEY_ALIAS=openbotmobile"
+          } >> "${GITHUB_ENV}"
+
+          echo "enabled=true" >> "${GITHUB_OUTPUT}"
+
       - name: Run unit tests and assemble APK
         run: ./gradlew --no-daemon testDebugUnitTest assembleDebug
 
-      - name: Upload debug APK artifact
+      - name: Report missing stable signing secret
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && steps.stable-signing.outputs.enabled != 'true'
+        run: echo "::warning::Tests and build completed, but no APK was published. Add OPENBOT_DEBUG_SIGNING_BUNDLE in repository Actions secrets to enable consistently signed releases."
+
+      - name: Upload stable debug APK artifact
+        if: steps.stable-signing.outputs.enabled == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: openbot-mobile-debug-apk
@@ -54,8 +99,8 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Publish APK to GitHub Release
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+      - name: Publish stable APK to GitHub Release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && steps.stable-signing.outputs.enabled == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_NUMBER: ${{ github.run_number }}
@@ -66,5 +111,5 @@ jobs:
             "app/build/outputs/apk/debug/app-debug.apk#OpenBot-Mobile-${TAG}.apk" \
             --repo "${GITHUB_REPOSITORY}" \
             --title "OpenBot Mobile ${TAG}" \
-            --notes "Automated Android debug APK.\n\nCommit: ${COMMIT_SHA}\nWorkflow run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" \
+            --notes "Stable debug signing key. Compatible with subsequent OpenBot Mobile updates signed by the same key.\n\nCommit: ${COMMIT_SHA}\nWorkflow run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" \
             --prerelease

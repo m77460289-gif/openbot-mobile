@@ -16,7 +16,7 @@ The application is being developed as a native Android workspace with these plan
 - A local runtime installer and supervisor for Termux/Debian.
 - A terminal surface connected to real local processes.
 
-## Current implementation: foundation 0.2.1
+## Current implementation: foundation 0.2.2
 
 Implemented:
 
@@ -29,7 +29,7 @@ Implemented:
 - Termux package discovery and RUN_COMMAND permission status.
 - A fixed, read-only Termux bridge smoke test using the official RUN_COMMAND intent.
 - Connection timeout and bounded result display.
-- Explicit UI status showing that a saved profile is not the same as an installed or running process.
+- A persistent debug signing configuration for consistent APK updates after the one-time signing secret is configured.
 
 Not implemented yet:
 
@@ -41,6 +41,10 @@ Not implemented yet:
 ## Termux bridge setup
 
 Open Settings → Local runtime in the app. The screen explains the required Termux property and Android permission, then provides a fixed connection test. Termux 0.109 or newer is required for result callbacks. See docs/termux-integration.md for the security model and setup details.
+
+## Stable APK signing and updates
+
+GitHub Actions must use the repository secret OPENBOT_DEBUG_SIGNING_BUNDLE to sign every distributed debug APK with the same private key. Without that secret, tests/builds may run, but no APK artifact or GitHub Release is published. Follow docs/signing-and-updates.md once to configure it. Never commit a keystore or signing bundle to this public repository.
 
 ## Build
 
@@ -57,7 +61,7 @@ The official Gradle Wrapper is included and pins Gradle 9.6.0 with distribution 
 
 The debug APK is produced at app/build/outputs/apk/debug/app-debug.apk.
 
-GitHub Actions runs unit tests and assembles the debug APK on pushes, pull requests and manual workflow dispatches. Successful pushes to main are also published as GitHub pre-releases.
+GitHub Actions runs unit tests and assembles the debug APK on pushes, pull requests and manual workflow dispatches. Successful pushes to main are published as GitHub pre-releases only when the stable signing secret is configured.
 
 ## Package
 

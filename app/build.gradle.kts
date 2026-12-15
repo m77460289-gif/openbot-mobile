@@ -1,5 +1,16 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
+val stableDebugKeystorePath = providers.environmentVariable("OPENBOT_DEBUG_KEYSTORE_PATH").orNull
+val stableDebugStorePassword = providers.environmentVariable("OPENBOT_DEBUG_STORE_PASSWORD").orNull
+val stableDebugKeyPassword = providers.environmentVariable("OPENBOT_DEBUG_KEY_PASSWORD").orNull
+val stableDebugKeyAlias = providers.environmentVariable("OPENBOT_DEBUG_KEY_ALIAS").orNull
+val hasStableDebugSigning = listOf(
+    stableDebugKeystorePath,
+    stableDebugStorePassword,
+    stableDebugKeyPassword,
+    stableDebugKeyAlias
+).all { !it.isNullOrBlank() }
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -16,9 +27,27 @@ android {
         applicationId = "run.openbot.mobile"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.2.1"
+        versionCode = 4
+        versionName = "0.2.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+    signingConfigs {
+        if (hasStableDebugSigning) {
+            create("stableDebug") {
+                storeFile = file(requireNotNull(stableDebugKeystorePath))
+                storeType = "PKCS12"
+                storePassword = requireNotNull(stableDebugStorePassword)
+                keyAlias = requireNotNull(stableDebugKeyAlias)
+                keyPassword = requireNotNull(stableDebugKeyPassword)
+            }
+        }
+    }
+    buildTypes {
+        getByName("debug") {
+            if (hasStableDebugSigning) {
+                signingConfig = signingConfigs.getByName("stableDebug")
+            }
+        }
     }
     buildFeatures { compose = true }
     compileOptions {
