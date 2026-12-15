@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: android-ci-${{ github.ref }}
@@ -46,10 +46,25 @@ jobs:
       - name: Run unit tests and assemble APK
         run: ./gradlew --no-daemon testDebugUnitTest assembleDebug
 
-      - name: Upload debug APK
+      - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: openbot-mobile-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 7
+
+      - name: Publish APK to GitHub Release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_NUMBER: ${{ github.run_number }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          TAG="android-build-${RUN_NUMBER}"
+          gh release create "${TAG}" \
+            "app/build/outputs/apk/debug/app-debug.apk#OpenBot-Mobile-${TAG}.apk" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "OpenBot Mobile ${TAG}" \
+            --notes "Automated Android debug APK.\n\nCommit: ${COMMIT_SHA}\nWorkflow run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" \
+            --prerelease
