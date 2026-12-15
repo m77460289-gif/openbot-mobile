@@ -124,7 +124,7 @@ private fun SettingsScreen(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Text("One-time Termux configuration", style = MaterialTheme.typography.titleMedium)
                 Text("1. Open Termux and edit this file:")
-                Text("nano ~/.termux/termux.properties", color = Accent, style = MaterialTheme.typography.bodySmall)
+                Text("mkdir -p ~/.termux && nano ~/.termux/termux.properties", color = Accent, style = MaterialTheme.typography.bodySmall)
                 Text("2. Add or update the following line. Keep other existing settings:")
                 Surface(color = Page, shape = RoundedCornerShape(8.dp)) {
                     Text(
@@ -135,7 +135,7 @@ private fun SettingsScreen(
                     )
                 }
                 Text("3. Save the file and restart Termux.")
-                Text("4. In Android Settings, open OpenBot Mobile → Permissions → Additional permissions and allow 'Run commands in Termux environment'.")
+                Text("4. Use Termux 0.109 or newer. In Android Settings, open OpenBot Mobile → Permissions → Additional permissions and allow 'Run commands in Termux environment'.")
                 OutlinedButton(onClick = onOpenTermux, modifier = Modifier.fillMaxWidth()) {
                     Text("Open Termux")
                 }

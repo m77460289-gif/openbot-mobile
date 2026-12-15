@@ -6,6 +6,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -56,7 +58,10 @@ data class TermuxCommandResult(
 }
 
 object TermuxRuntimeResultBus {
-    private val mutableResults = MutableSharedFlow<TermuxCommandResult>(extraBufferCapacity = 1)
+    private val mutableResults = MutableSharedFlow<TermuxCommandResult>(
+        replay = 1,
+        extraBufferCapacity = 1
+    )
     val results = mutableResults.asSharedFlow()
 
     fun publish(result: TermuxCommandResult) {
@@ -67,6 +72,8 @@ object TermuxRuntimeResultBus {
 class TermuxRuntimeGateway(context: Context) {
     private val appContext = context.applicationContext
     private val mutableState = MutableStateFlow(TermuxRuntimeStatus())
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var connectionTimeout: Runnable? = null
     val state: StateFlow<TermuxRuntimeStatus> = mutableState.asStateFlow()
 
     init {
@@ -132,9 +139,12 @@ class TermuxRuntimeGateway(context: Context) {
             return
         }
 
+        if (current.isTesting) return
+
         mutableState.update {
             it.copy(isTesting = true, isConnected = false, resultMessage = "Waiting for Termux...", output = null)
         }
+        scheduleConnectionTimeout()
 
         val requestCode = nextRequestCode.incrementAndGet()
         val resultIntent = Intent(appContext, TermuxCommandResultReceiver::class.java).apply {
@@ -153,8 +163,8 @@ class TermuxRuntimeGateway(context: Context) {
             setClassName(TERMUX_PACKAGE_NAME, TERMUX_RUN_COMMAND_SERVICE)
             putExtra(EXTRA_COMMAND_PATH, "\$PREFIX/bin/sh")
             putExtra(EXTRA_ARGUMENTS, arrayOf("-c", "printf %s OPENBOT_TERMUX_BRIDGE_OK"))
-            putExtra(EXTRA_WORKDIR, "~")
-            putExtra(EXTRA_BACKGROUND, true)
+            putExtra(EXTRA_WORKDIR, "~/")
+            putExtra(EXTRA_RUNNER, RUNNER_APP_SHELL)
             putExtra(EXTRA_COMMAND_LABEL, "OpenBot connection test")
             putExtra(EXTRA_COMMAND_DESCRIPTION, "Runs a fixed, read-only shell check to verify the Termux bridge.")
             putExtra(EXTRA_PENDING_INTENT, resultPendingIntent)
@@ -163,6 +173,7 @@ class TermuxRuntimeGateway(context: Context) {
         try {
             appContext.startService(commandIntent)
         } catch (_: SecurityException) {
+            clearConnectionTimeout()
             mutableState.update {
                 it.copy(
                     isTesting = false,
@@ -170,6 +181,7 @@ class TermuxRuntimeGateway(context: Context) {
                 )
             }
         } catch (error: Exception) {
+            clearConnectionTimeout()
             mutableState.update {
                 it.copy(isTesting = false, resultMessage = error.message ?: "Could not start the Termux command service.")
             }
@@ -177,6 +189,9 @@ class TermuxRuntimeGateway(context: Context) {
     }
 
     fun acceptCommandResult(result: TermuxCommandResult) {
+        if (!mutableState.value.isTesting) return
+        clearConnectionTimeout()
+
         val successful = result.isConnectionTestSuccessful()
         val output = buildString {
             if (result.stdout.isNotBlank()) append(result.stdout)
@@ -201,6 +216,29 @@ class TermuxRuntimeGateway(context: Context) {
         }
     }
 
+    private fun scheduleConnectionTimeout() {
+        clearConnectionTimeout()
+        connectionTimeout = Runnable {
+            mutableState.update { current ->
+                if (current.isTesting) {
+                    current.copy(
+                        isTesting = false,
+                        isConnected = false,
+                        resultMessage = "Termux did not return a result within 20 seconds. Check Termux version, permissions and battery restrictions."
+                    )
+                } else {
+                    current
+                }
+            }
+            connectionTimeout = null
+        }.also { mainHandler.postDelayed(it, CONNECTION_TIMEOUT_MILLIS) }
+    }
+
+    private fun clearConnectionTimeout() {
+        connectionTimeout?.let(mainHandler::removeCallbacks)
+        connectionTimeout = null
+    }
+
     companion object {
         const val TERMUX_PACKAGE_NAME = "com.termux"
         const val RUN_COMMAND_PERMISSION = "com.termux.permission.RUN_COMMAND"
@@ -211,11 +249,13 @@ class TermuxRuntimeGateway(context: Context) {
         private const val EXTRA_COMMAND_PATH = "com.termux.RUN_COMMAND_PATH"
         private const val EXTRA_ARGUMENTS = "com.termux.RUN_COMMAND_ARGUMENTS"
         private const val EXTRA_WORKDIR = "com.termux.RUN_COMMAND_WORKDIR"
-        private const val EXTRA_BACKGROUND = "com.termux.RUN_COMMAND_BACKGROUND"
+        private const val EXTRA_RUNNER = "com.termux.RUN_COMMAND_RUNNER"
         private const val EXTRA_COMMAND_LABEL = "com.termux.RUN_COMMAND_COMMAND_LABEL"
         private const val EXTRA_COMMAND_DESCRIPTION = "com.termux.RUN_COMMAND_COMMAND_DESCRIPTION"
         private const val EXTRA_PENDING_INTENT = "com.termux.RUN_COMMAND_PENDING_INTENT"
+        private const val RUNNER_APP_SHELL = "app-shell"
         private const val MAX_OUTPUT_LENGTH = 4_000
+        private const val CONNECTION_TIMEOUT_MILLIS = 20_000L
         private val nextRequestCode = AtomicInteger((System.currentTimeMillis() and 0x7fffffff).toInt())
     }
 }

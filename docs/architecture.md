@@ -16,9 +16,9 @@ The Android device is the execution host. The app owns the user experience, loca
 
 ## Runtime boundary
 
-The first Termux bridge milestone uses the official com.termux.RUN_COMMAND service. The app sends a fixed, read-only smoke-test command and receives bounded output through a one-shot mutable PendingIntent targeting a non-exported receiver. User-provided command text is not accepted by this smoke-test path.
+The first Termux bridge milestone uses the official com.termux.RUN_COMMAND service. The app sends a fixed, read-only smoke-test command through the app-shell runner and receives bounded output through a one-shot mutable PendingIntent targeting a non-exported receiver. User-provided command text is not accepted by this smoke-test path.
 
-The bridge requires both the Android com.termux.permission.RUN_COMMAND permission and Termux's allow-external-apps = true setting. The UI must show these prerequisites explicitly. The smoke test verifies only that the Termux command channel works; it does not claim that Debian or any agent CLI is installed.
+The bridge requires both the Android com.termux.permission.RUN_COMMAND permission and Termux's allow-external-apps = true setting. Termux 0.109 or newer is required for result callbacks. The smoke test verifies only that the Termux command channel works; it does not claim that Debian or any agent CLI is installed.
 
 ## Invariants
 
