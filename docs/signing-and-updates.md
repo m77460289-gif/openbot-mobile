@@ -13,7 +13,7 @@ The private signing key used by those already-published APKs is not stored in th
 3. Open the supplied OPENBOT_DEBUG_SIGNING_BUNDLE.txt file and copy its entire contents into the secret value. It contains exactly two lines: the PKCS12 keystore password on line 1 and the Base64-encoded PKCS12 keystore on line 2.
 4. Save the secret. Do not paste it into issues, commits, workflow logs, or public files.
 
-The workflow validates the key and uses it for every debug APK it publishes. The keystore itself stays in GitHub Actions' temporary runner directory and is never committed or uploaded as an artifact.
+The workflow validates the key and uses it for every debug APK it publishes. It also compares the APK signer certificate with the keystore certificate before uploading or creating a release. The expected certificate SHA-256 fingerprint is B1:5F:F3:CC:01:B4:A9:19:57:C7:55:2A:2F:BD:1E:E7:47:6C:BE:32:01:45:29:8E:F4:33:DE:5B:C7:11:A1:60. The keystore itself stays in GitHub Actions' temporary runner directory and is never committed or uploaded as an artifact.
 
 ## One-time phone migration
 
