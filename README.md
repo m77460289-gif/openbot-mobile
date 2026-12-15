@@ -16,7 +16,7 @@ The application is being developed as a native Android workspace with these plan
 - A local runtime installer and supervisor for Termux/Debian.
 - A terminal surface connected to real local processes.
 
-## Current implementation: foundation 0.1.0
+## Current implementation: foundation 0.2.0
 
 Implemented:
 
@@ -25,37 +25,43 @@ Implemented:
 - Persistent agent profile storage in local SQLite.
 - Built-in profile definitions for OpenCode, Codex CLI, Claude Code and Gemini CLI, plus a custom executable name.
 - Input validation that rejects shell metacharacters in custom executable names.
-- Unit tests for agent-profile validation.
+- Unit tests for agent-profile validation and Termux connection-result validation.
+- Termux package discovery and RUN_COMMAND permission status.
+- A fixed, read-only Termux bridge smoke test using the official RUN_COMMAND intent.
 - Explicit UI status showing that a saved profile is not the same as an installed or running process.
 
 Not implemented yet:
 
-- Termux detection/installation and Debian PRoot bootstrap.
-- Process execution, PTY, terminal rendering or background runtime supervision.
+- Automatic Termux installation or Debian PRoot bootstrap.
+- Process execution for user-selected CLI tools, interactive PTY, terminal rendering or persistent runtime supervision.
 - AI provider credentials, model connections or network requests.
 - Real workspace file access, session persistence, queues or agent messaging.
+
+## Termux bridge setup
+
+Open Settings → Local runtime in the app. The screen explains the required Termux property and Android permission, then provides a fixed connection test. See [docs/termux-integration.md](docs/termux-integration.md) for the security model and setup details.
 
 ## Build
 
 Requirements:
 
 - JDK 17 or newer.
-- Android SDK Platform 36 and Build Tools 36.0.0.
+- Android SDK Platform 37.1 and Build Tools 36.0.0.
 - Network access to Google Maven, Maven Central and the Gradle distribution host on the first build.
 
 The official Gradle Wrapper is included and pins Gradle 9.6.0 with distribution checksum verification. Run:
 
-```bash
+\`\`\`bash
 ./gradlew testDebugUnitTest
 ./gradlew assembleDebug
-```
+\`\`\`
 
 The debug APK is produced at:
 
-`app/build/outputs/apk/debug/app-debug.apk`
+app/build/outputs/apk/debug/app-debug.apk
 
-GitHub Actions runs unit tests and assembles the debug APK on pushes, pull requests and manual workflow dispatches. The APK is retained as a workflow artifact for seven days.
+GitHub Actions runs unit tests and assembles the debug APK on pushes, pull requests and manual workflow dispatches. Successful pushes to main are also published as GitHub pre-releases.
 
 ## Package
 
-`run.openbot.mobile`
+run.openbot.mobile

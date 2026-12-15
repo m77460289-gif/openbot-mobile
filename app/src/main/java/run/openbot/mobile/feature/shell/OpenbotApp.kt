@@ -4,8 +4,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
@@ -21,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import run.openbot.mobile.core.model.AgentProfile
 import run.openbot.mobile.core.model.AgentProvider
+import run.openbot.mobile.platform.runtime.termux.TermuxRuntimeStatus
 
 private val Page = Color(0xFF0A0E0C)
 private val Panel = Color(0xFF121916)
@@ -39,7 +41,12 @@ fun OpenbotApp(viewModel: OpenbotViewModel) {
                     AppDestination.QUEUE -> Icons.Outlined.Timeline
                     AppDestination.SETTINGS -> Icons.Outlined.Settings
                 }
-                NavigationBarItem(state.destination == destination, { viewModel.selectDestination(destination) }, { Icon(icon, destination.label) }, label = { Text(destination.label) })
+                NavigationBarItem(
+                    state.destination == destination,
+                    { viewModel.selectDestination(destination) },
+                    { Icon(icon, destination.label) },
+                    label = { Text(destination.label) }
+                )
             }
         }
     }) { padding ->
@@ -52,18 +59,24 @@ fun OpenbotApp(viewModel: OpenbotViewModel) {
             }
             Spacer(Modifier.height(16.dp))
             when (state.destination) {
-                AppDestination.DASHBOARD -> Dashboard(state.agentProfiles.size)
+                AppDestination.DASHBOARD -> Dashboard(state.agentProfiles.size, state.runtimeStatus)
                 AppDestination.AGENTS -> AgentsScreen(state.agentProfiles, viewModel)
                 AppDestination.WORKSPACES -> Placeholder("Workspaces", "Workspace registry and scoped project access are planned.")
                 AppDestination.QUEUE -> Placeholder("Task queue", "Durable tasks, execution logs and cancellation are planned.")
-                AppDestination.SETTINGS -> Placeholder("Settings", "The local runtime will use Termux and Debian PRoot. No Windows host is required.")
+                AppDestination.SETTINGS -> SettingsScreen(
+                    status = state.runtimeStatus,
+                    onRefresh = viewModel::refreshTermuxStatus,
+                    onOpenTermux = viewModel::openTermux,
+                    onOpenPermissions = viewModel::openAppPermissionSettings,
+                    onTestConnection = viewModel::testTermuxConnection
+                )
             }
         }
     }
 }
 
 @Composable
-private fun Dashboard(agentCount: Int) {
+private fun Dashboard(agentCount: Int, runtimeStatus: TermuxRuntimeStatus) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp)) {
             Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -74,9 +87,78 @@ private fun Dashboard(agentCount: Int) {
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Metric("Agent profiles", agentCount.toString(), Modifier.weight(1f))
-            Metric("Runtime", "Not set up", Modifier.weight(1f))
+            Metric("Runtime", runtimeStatus.summary, Modifier.weight(1f))
         }
-        Placeholder("Next milestone", "Termux discovery, Debian bootstrap and a secure local process gateway.")
+        Placeholder("Next milestone", "Debian PRoot bootstrap and local process lifecycle.")
+    }
+}
+
+@Composable
+private fun SettingsScreen(
+    status: TermuxRuntimeStatus,
+    onRefresh: () -> Unit,
+    onOpenTermux: () -> Unit,
+    onOpenPermissions: () -> Unit,
+    onTestConnection: () -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("Local runtime", style = MaterialTheme.typography.headlineSmall)
+        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+            Column(
+                Modifier.fillMaxWidth().padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text("Termux bridge", style = MaterialTheme.typography.titleLarge)
+                Text("Status: " + status.summary, color = if (status.isConnected) Accent else MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    "Termux app: " + if (status.isInstalled) "Detected" else "Not detected",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Text(
+                    "RUN_COMMAND permission: " + if (status.hasRunCommandPermission) "Granted" else "Not granted",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Text("One-time Termux configuration", style = MaterialTheme.typography.titleMedium)
+                Text("1. Open Termux and edit this file:")
+                Text("nano ~/.termux/termux.properties", color = Accent, style = MaterialTheme.typography.bodySmall)
+                Text("2. Add or update the following line. Keep other existing settings:")
+                Surface(color = Page, shape = RoundedCornerShape(8.dp)) {
+                    Text(
+                        "allow-external-apps = true",
+                        modifier = Modifier.fillMaxWidth().padding(10.dp),
+                        color = Accent,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+                Text("3. Save the file and restart Termux.")
+                Text("4. In Android Settings, open OpenBot Mobile → Permissions → Additional permissions and allow 'Run commands in Termux environment'.")
+                OutlinedButton(onClick = onOpenTermux, modifier = Modifier.fillMaxWidth()) {
+                    Text("Open Termux")
+                }
+                OutlinedButton(onClick = onOpenPermissions, modifier = Modifier.fillMaxWidth()) {
+                    Text("Open OpenBot app permissions")
+                }
+                OutlinedButton(onClick = onRefresh, modifier = Modifier.fillMaxWidth()) {
+                    Text("Refresh status")
+                }
+                Button(
+                    onClick = onTestConnection,
+                    enabled = status.canTestConnection,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (status.isTesting) "Testing..." else "Test Termux connection")
+                }
+                status.resultMessage?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                status.output?.let {
+                    Text("Command output", style = MaterialTheme.typography.labelLarge)
+                    Text(it, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
     }
 }
 
@@ -94,7 +176,7 @@ private fun AgentsScreen(profiles: List<AgentProfile>, viewModel: OpenbotViewMod
                 Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
                     Column(Modifier.fillMaxWidth().padding(14.dp)) {
                         Text(profile.name, style = MaterialTheme.typography.titleMedium)
-                        Text("${profile.provider.displayName} · ${profile.executable}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(profile.provider.displayName + " · " + profile.executable, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text("Saved profile · not verified as installed or running", color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.labelSmall)
                         TextButton(onClick = { viewModel.deleteAgent(profile) }, modifier = Modifier.align(Alignment.End)) { Text("Remove") }
                     }
@@ -137,19 +219,29 @@ private fun Placeholder(title: String, detail: String) {
         }
     }
 }
+
 @Composable
 private fun Metric(label: String, value: String, modifier: Modifier = Modifier) {
     Card(modifier, colors = CardDefaults.cardColors(containerColor = Panel)) {
-        Column(Modifier.padding(14.dp)) { Text(value, color = Accent, style = MaterialTheme.typography.titleLarge); Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        Column(Modifier.padding(14.dp)) {
+            Text(value, color = Accent, style = MaterialTheme.typography.titleLarge)
+            Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
+
 @Composable
 private fun GeometryMark(modifier: Modifier = Modifier) {
     Canvas(modifier) {
         val d = size.minDimension
         drawCircle(Accent, d * .18f, Offset(d * .28f, d * .30f), style = Stroke(d * .045f))
         drawRoundRect(Color(0xFF7FAE91), Offset(d * .55f, d * .12f), androidx.compose.ui.geometry.Size(d * .30f, d * .30f), style = Stroke(d * .045f))
-        val triangle = Path().apply { moveTo(d * .5f, d * .48f); lineTo(d * .82f, d * .86f); lineTo(d * .18f, d * .86f); close() }
+        val triangle = Path().apply {
+            moveTo(d * .5f, d * .48f)
+            lineTo(d * .82f, d * .86f)
+            lineTo(d * .18f, d * .86f)
+            close()
+        }
         drawPath(triangle, Color(0xFFB2C9A9), style = Stroke(d * .045f))
     }
 }

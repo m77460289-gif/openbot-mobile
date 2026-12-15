@@ -1,4 +1,5 @@
 package run.openbot.mobile
+
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -7,12 +8,18 @@ import run.openbot.mobile.data.local.AgentProfileDatabase
 import run.openbot.mobile.data.repository.AgentProfilesRepository
 import run.openbot.mobile.feature.shell.OpenbotApp
 import run.openbot.mobile.feature.shell.OpenbotViewModel
+import run.openbot.mobile.platform.runtime.termux.TermuxRuntimeGateway
 import run.openbot.mobile.ui.theme.OpenbotTheme
+
 class MainActivity : ComponentActivity() {
     private val viewModelFactory by lazy {
         val database = AgentProfileDatabase(applicationContext)
-        OpenbotViewModel.Factory(AgentProfilesRepository(database))
+        OpenbotViewModel.Factory(
+            AgentProfilesRepository(database),
+            TermuxRuntimeGateway(applicationContext)
+        )
     }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
