@@ -86,6 +86,19 @@ class OpenbotViewModel(
 
     fun refreshTermuxStatus() = termuxRuntimeGateway.refresh()
 
+    fun openTermuxInstallPage() {
+        if (!termuxRuntimeGateway.openTermuxInstallPage()) {
+            mutableUiState.update {
+                it.copy(
+                    runtimeStatus = it.runtimeStatus.copy(
+                        notice = TermuxRuntimeNotice.TERMUX_INSTALL_OPEN_FAILED,
+                        detail = null
+                    )
+                )
+            }
+        }
+    }
+
     fun openTermux() {
         if (!termuxRuntimeGateway.openTermux()) {
             mutableUiState.update {
@@ -117,6 +130,8 @@ class OpenbotViewModel(
     fun inspectDebianEnvironment() = termuxRuntimeGateway.inspectDebianEnvironment()
 
     fun testDebianStartup() = termuxRuntimeGateway.testDebianStartup()
+
+    fun installDebianEnvironment() = termuxRuntimeGateway.installDebianEnvironment()
 
     class Factory(
         private val repository: AgentProfilesRepository,

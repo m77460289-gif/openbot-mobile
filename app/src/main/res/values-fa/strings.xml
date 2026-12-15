@@ -109,4 +109,6 @@
     <string name="notice_debian_startup_failed">Debian در فهرست نصب‌شده‌ها وجود دارد، اما آزمایش راه‌اندازی موفق نشد. خروجی را بررسی و دوباره تلاش کن.</string>
     <string name="language_subtitle">زبان نمایش رابط OpenBot را انتخاب کن</string>
     <string name="language_system_current">پیروی از زبان دستگاه · %1$s</string>
+
+    <string name="debian_install_failed_state">نصب ناموفق</string>
 </resources>

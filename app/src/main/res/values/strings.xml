@@ -111,4 +111,6 @@ This is an explicit security permission. It gives OpenBot command access to the 
     <string name="notice_debian_startup_failed">Debian is listed as installed, but its shell did not pass the startup check. Review the output and retry.</string>
     <string name="language_subtitle">Choose how OpenBot displays its interface</string>
     <string name="language_system_current">Following device language · %1$s</string>
+
+    <string name="debian_install_failed_state">Installation failed</string>
 </resources>

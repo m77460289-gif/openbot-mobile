@@ -92,7 +92,9 @@ fun OpenbotApp(viewModel: OpenbotViewModel) {
             Spacer(Modifier.height(16.dp))
             when (state.destination) {
                 AppDestination.DASHBOARD ->
-                    Dashboard(state.agentProfiles.size, state.runtimeStatus)
+                    Dashboard(state.agentProfiles.size, state.runtimeStatus) {
+                        viewModel.selectDestination(AppDestination.SETTINGS)
+                    }
                 AppDestination.AGENTS ->
                     AgentsScreen(state.agentProfiles, viewModel)
                 AppDestination.WORKSPACES ->
@@ -109,11 +111,13 @@ fun OpenbotApp(viewModel: OpenbotViewModel) {
                     SettingsScreen(
                         status = state.runtimeStatus,
                         onRefresh = viewModel::refreshTermuxStatus,
+                        onInstallTermux = viewModel::openTermuxInstallPage,
                         onOpenTermux = viewModel::openTermux,
                         onOpenPermissions = viewModel::openAppPermissionSettings,
                         onTestConnection = viewModel::testTermuxConnection,
                         onInspectDebian = viewModel::inspectDebianEnvironment,
-                        onTestDebian = viewModel::testDebianStartup
+                        onTestDebian = viewModel::testDebianStartup,
+                        onInstallDebian = viewModel::installDebianEnvironment
                     )
             }
         }
@@ -153,17 +157,24 @@ fun OpenbotApp(viewModel: OpenbotViewModel) {
 }
 
 @Composable
-private fun Dashboard(agentCount: Int, runtimeStatus: TermuxRuntimeStatus) {
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+private fun Dashboard(
+    agentCount: Int,
+    runtimeStatus: TermuxRuntimeStatus,
+    onOpenSettings: () -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
         Card(
             colors = CardDefaults.cardColors(containerColor = Panel),
-            shape = RoundedCornerShape(20.dp)
+            shape = RoundedCornerShape(24.dp)
         ) {
             Column(
                 Modifier.fillMaxWidth().padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                GeometryMark(Modifier.size(100.dp).align(Alignment.CenterHorizontally))
+                GeometryMark(Modifier.size(88.dp).align(Alignment.CenterHorizontally))
                 Text(
                     stringResource(R.string.dashboard_hero_title),
                     style = MaterialTheme.typography.titleLarge
@@ -172,6 +183,31 @@ private fun Dashboard(agentCount: Int, runtimeStatus: TermuxRuntimeStatus) {
                     stringResource(R.string.dashboard_hero_body),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            stringResource(R.string.runtime_overview_title),
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            runtimeSummary(runtimeStatus),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    RuntimeStatusPill(
+                        text = if (runtimeStatus.isConnected) {
+                            stringResource(R.string.runtime_ready)
+                        } else {
+                            stringResource(R.string.runtime_setup_required)
+                        },
+                        success = runtimeStatus.isConnected
+                    )
+                }
+                Button(onClick = onOpenSettings, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.open_runtime_settings))
+                }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -196,18 +232,52 @@ private fun Dashboard(agentCount: Int, runtimeStatus: TermuxRuntimeStatus) {
 @Composable
 private fun SettingsScreen(
     status: TermuxRuntimeStatus,
-    onRefresh: () -> Unit,
+    onInstallTermux: () -> Unit,
     onOpenTermux: () -> Unit,
     onOpenPermissions: () -> Unit,
+    onRefresh: () -> Unit,
     onTestConnection: () -> Unit,
     onInspectDebian: () -> Unit,
-    onTestDebian: () -> Unit
+    onTestDebian: () -> Unit,
+    onInstallDebian: () -> Unit
 ) {
+    var showDebianInstallConfirmation by rememberSaveable { mutableStateOf(false) }
+
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         LanguageSettings()
+
+        if (!status.isInstalled) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Panel),
+                shape = RoundedCornerShape(20.dp)
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.Download, contentDescription = null, tint = Accent)
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            stringResource(R.string.termux_install_title),
+                            style = MaterialTheme.typography.titleLarge
+                        )
+                    }
+                    Text(stringResource(R.string.termux_missing_body))
+                    Button(onClick = onInstallTermux, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.install_termux))
+                    }
+                    Text(
+                        stringResource(R.string.termux_source_warning),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+        }
 
         Card(
             colors = CardDefaults.cardColors(containerColor = Panel),
@@ -233,9 +303,7 @@ private fun SettingsScreen(
                         success = status.isConnected
                     )
                 }
-
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
                 StatusLine(
                     stringResource(R.string.termux_app),
                     if (status.isInstalled) stringResource(R.string.detected)
@@ -247,7 +315,9 @@ private fun SettingsScreen(
                     else stringResource(R.string.not_granted)
                 )
 
-                if (!status.hasRunCommandPermission || !status.isConnected) {
+                if (status.isInstalled &&
+                    (!status.hasRunCommandPermission || !status.isConnected)
+                ) {
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
                         shape = RoundedCornerShape(14.dp)
@@ -272,24 +342,26 @@ private fun SettingsScreen(
                     }
                 }
 
-                OutlinedButton(onClick = onOpenTermux, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.open_termux))
-                }
-                OutlinedButton(onClick = onOpenPermissions, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.open_app_permissions))
+                if (status.isInstalled) {
+                    OutlinedButton(onClick = onOpenTermux, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.open_termux))
+                    }
+                    OutlinedButton(onClick = onOpenPermissions, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.open_app_permissions))
+                    }
+                    Button(
+                        onClick = onTestConnection,
+                        enabled = status.canTestConnection,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            if (status.isTesting) stringResource(R.string.testing)
+                            else stringResource(R.string.test_termux_connection)
+                        )
+                    }
                 }
                 OutlinedButton(onClick = onRefresh, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.refresh_status))
-                }
-                Button(
-                    onClick = onTestConnection,
-                    enabled = status.canTestConnection,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        if (status.isTesting) stringResource(R.string.testing)
-                        else stringResource(R.string.test_termux_connection)
-                    )
                 }
 
                 status.notice?.let { notice ->
@@ -298,7 +370,8 @@ private fun SettingsScreen(
                         color = if (
                             notice == TermuxRuntimeNotice.CONNECTION_SUCCESS ||
                             notice == TermuxRuntimeNotice.DEBIAN_INSTALLED ||
-                            notice == TermuxRuntimeNotice.DEBIAN_STARTUP_SUCCESS
+                            notice == TermuxRuntimeNotice.DEBIAN_STARTUP_SUCCESS ||
+                            notice == TermuxRuntimeNotice.DEBIAN_INSTALL_SUCCESS
                         ) Accent else MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -307,7 +380,7 @@ private fun SettingsScreen(
                 }
                 if (status.output != null &&
                     status.notice != TermuxRuntimeNotice.DEBIAN_STARTUP_SUCCESS &&
-                    status.notice != TermuxRuntimeNotice.DEBIAN_STARTUP_FAILED
+                    status.notice != TermuxRuntimeNotice.DEBIAN_INSTALL_SUCCESS
                 ) {
                     Text(stringResource(R.string.connection_output), style = MaterialTheme.typography.labelLarge)
                     CodeSurface(status.output)
@@ -340,7 +413,13 @@ private fun SettingsScreen(
                             status.debianState == DebianEnvironmentState.STARTUP_VERIFIED
                     )
                 }
-
+                if (!status.isConnected) {
+                    Text(
+                        stringResource(R.string.debian_needs_termux_connection),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
                 Button(
                     onClick = onInspectDebian,
                     enabled = status.canInspectDebian,
@@ -351,31 +430,78 @@ private fun SettingsScreen(
                         else stringResource(R.string.check_debian_status)
                     )
                 }
-
-                Button(
-                    onClick = onTestDebian,
-                    enabled = status.canTestDebian,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+                if (status.canInstallDebian) {
+                    Button(
+                        onClick = { showDebianInstallConfirmation = true },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Outlined.Download, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.install_debian))
+                    }
+                }
+                if (status.isInstallingDebian) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                     Text(
-                        if (status.isTestingDebian) stringResource(R.string.debian_test_starting)
-                        else stringResource(R.string.debian_test_start)
+                        stringResource(R.string.debian_installing),
+                        color = Accent,
+                        style = MaterialTheme.typography.bodyMedium
                     )
                 }
-
+                if (status.canTestDebian) {
+                    OutlinedButton(
+                        onClick = onTestDebian,
+                        enabled = !status.isTestingDebian,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            if (status.isTestingDebian) stringResource(R.string.debian_test_starting)
+                            else stringResource(R.string.debian_test_start)
+                        )
+                    }
+                }
                 Text(
-                    stringResource(R.string.debian_check_read_only),
+                    if (status.isInstallingDebian) {
+                        stringResource(R.string.debian_install_wait_note)
+                    } else {
+                        stringResource(R.string.debian_check_read_only)
+                    },
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall
                 )
-
-                if (status.notice == TermuxRuntimeNotice.DEBIAN_STARTUP_SUCCESS ||
-                    status.notice == TermuxRuntimeNotice.DEBIAN_STARTUP_FAILED
+                if (
+                    status.notice == TermuxRuntimeNotice.DEBIAN_STARTUP_SUCCESS ||
+                    status.notice == TermuxRuntimeNotice.DEBIAN_STARTUP_FAILED ||
+                    status.notice == TermuxRuntimeNotice.DEBIAN_INSTALL_SUCCESS ||
+                    status.notice == TermuxRuntimeNotice.DEBIAN_INSTALL_FAILED
                 ) {
                     status.output?.let { CodeSurface(it) }
                 }
             }
         }
+    }
+
+    if (showDebianInstallConfirmation) {
+        AlertDialog(
+            onDismissRequest = { showDebianInstallConfirmation = false },
+            title = { Text(stringResource(R.string.debian_install_confirm_title)) },
+            text = { Text(stringResource(R.string.debian_install_confirm_body)) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showDebianInstallConfirmation = false
+                        onInstallDebian()
+                    }
+                ) {
+                    Text(stringResource(R.string.debian_install_confirm_action))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDebianInstallConfirmation = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
     }
 }
 
@@ -530,7 +656,10 @@ private fun AgentsScreen(profiles: List<AgentProfile>, viewModel: OpenbotViewMod
                 stringResource(R.string.no_agent_profiles_description)
             )
         }
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             items(profiles, key = { it.id }) { profile ->
                 Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
                     Column(Modifier.fillMaxWidth().padding(14.dp)) {
@@ -689,6 +818,7 @@ private fun runtimeNoticeText(notice: TermuxRuntimeNotice): String {
         TermuxRuntimeNotice.CONNECTION_FAILED -> R.string.notice_connection_failed
         TermuxRuntimeNotice.CONNECTION_TIMEOUT -> R.string.notice_connection_timeout
         TermuxRuntimeNotice.TERMUX_OPEN_FAILED -> R.string.notice_termux_open_failed
+        TermuxRuntimeNotice.TERMUX_INSTALL_OPEN_FAILED -> R.string.notice_termux_install_open_failed
         TermuxRuntimeNotice.APP_SETTINGS_OPEN_FAILED -> R.string.notice_settings_open_failed
         TermuxRuntimeNotice.DEBIAN_CHECK_WAITING -> R.string.notice_debian_waiting
         TermuxRuntimeNotice.PROOT_DISTRO_MISSING -> R.string.notice_proot_missing
@@ -698,6 +828,9 @@ private fun runtimeNoticeText(notice: TermuxRuntimeNotice): String {
         TermuxRuntimeNotice.DEBIAN_STARTUP_WAITING -> R.string.notice_debian_startup_waiting
         TermuxRuntimeNotice.DEBIAN_STARTUP_SUCCESS -> R.string.notice_debian_startup_success
         TermuxRuntimeNotice.DEBIAN_STARTUP_FAILED -> R.string.notice_debian_startup_failed
+        TermuxRuntimeNotice.DEBIAN_INSTALL_WAITING -> R.string.notice_debian_install_waiting
+        TermuxRuntimeNotice.DEBIAN_INSTALL_SUCCESS -> R.string.notice_debian_install_success
+        TermuxRuntimeNotice.DEBIAN_INSTALL_FAILED -> R.string.notice_debian_install_failed
     }
     return stringResource(resourceId)
 }
@@ -711,6 +844,8 @@ private fun debianStatusText(state: DebianEnvironmentState): String {
         DebianEnvironmentState.DEBIAN_NOT_INSTALLED -> R.string.debian_not_installed
         DebianEnvironmentState.INSTALLED -> R.string.debian_installed
         DebianEnvironmentState.STARTING -> R.string.debian_starting
+        DebianEnvironmentState.INSTALLING -> R.string.debian_installing
+        DebianEnvironmentState.INSTALL_FAILED -> R.string.notice_debian_install_failed
         DebianEnvironmentState.STARTUP_VERIFIED -> R.string.debian_startup_verified
         DebianEnvironmentState.ERROR -> R.string.debian_check_failed
     }

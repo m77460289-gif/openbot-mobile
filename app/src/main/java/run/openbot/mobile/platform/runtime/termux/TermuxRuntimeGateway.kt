@@ -27,8 +27,12 @@ enum class TermuxRuntimeNotice {
     CONNECTION_FAILED,
     CONNECTION_TIMEOUT,
     TERMUX_OPEN_FAILED,
+    TERMUX_INSTALL_OPEN_FAILED,
     APP_SETTINGS_OPEN_FAILED,
     DEBIAN_CHECK_WAITING,
+    DEBIAN_INSTALL_WAITING,
+    DEBIAN_INSTALL_SUCCESS,
+    DEBIAN_INSTALL_FAILED,
     PROOT_DISTRO_MISSING,
     DEBIAN_NOT_INSTALLED,
     DEBIAN_INSTALLED,
@@ -44,6 +48,7 @@ enum class DebianEnvironmentState {
     PROOT_DISTRO_MISSING,
     DEBIAN_NOT_INSTALLED,
     INSTALLED,
+    INSTALLING,
     STARTING,
     STARTUP_VERIFIED,
     ERROR
@@ -56,6 +61,7 @@ data class TermuxRuntimeStatus(
     val isConnected: Boolean = false,
     val isCheckingDebian: Boolean = false,
     val isTestingDebian: Boolean = false,
+    val isInstallingDebian: Boolean = false,
     val notice: TermuxRuntimeNotice? = null,
     val detail: String? = null,
     val output: String? = null,
@@ -65,7 +71,21 @@ data class TermuxRuntimeStatus(
         get() = isInstalled && hasRunCommandPermission && !isTesting
 
     val canInspectDebian: Boolean
-        get() = isConnected && !isCheckingDebian && !isTesting && !isTestingDebian
+        get() = isConnected &&
+            !isCheckingDebian &&
+            !isTesting &&
+            !isTestingDebian &&
+            !isInstallingDebian
+
+    val canInstallDebian: Boolean
+        get() = isConnected &&
+            (debianState == DebianEnvironmentState.PROOT_DISTRO_MISSING ||
+                debianState == DebianEnvironmentState.DEBIAN_NOT_INSTALLED ||
+                debianState == DebianEnvironmentState.ERROR) &&
+            !isTesting &&
+            !isCheckingDebian &&
+            !isTestingDebian &&
+            !isInstallingDebian
 
     val canTestDebian: Boolean
         get() = isConnected &&
@@ -73,13 +93,15 @@ data class TermuxRuntimeStatus(
                 debianState == DebianEnvironmentState.STARTUP_VERIFIED) &&
             !isTesting &&
             !isCheckingDebian &&
-            !isTestingDebian
+            !isTestingDebian &&
+            !isInstallingDebian
 }
 
 enum class TermuxOperation {
     CONNECTION_TEST,
     DEBIAN_INSPECTION,
-    DEBIAN_STARTUP_TEST
+    DEBIAN_STARTUP_TEST,
+    DEBIAN_INSTALLATION
 }
 
 data class TermuxCommandResult(
@@ -103,6 +125,10 @@ data class TermuxCommandResult(
         errorCode == RESULT_OK && exitCode == 0 &&
             stdout.contains(DEBIAN_STARTUP_TOKEN)
 
+    fun isDebianInstallationSuccessful(): Boolean =
+        errorCode == RESULT_OK && exitCode == 0 &&
+            stdout.contains(DEBIAN_INSTALL_TOKEN)
+
     fun isProotDistroInstalled(): Boolean =
         stdout.contains(PROOT_DISTRO_AVAILABLE_TOKEN)
 
@@ -117,6 +143,7 @@ data class TermuxCommandResult(
         const val DEBIAN_INSTALLED_TOKEN = "OPENBOT_DEBIAN_INSTALLED"
         const val DEBIAN_MISSING_TOKEN = "OPENBOT_DEBIAN_NOT_INSTALLED"
         const val DEBIAN_STARTUP_TOKEN = "OPENBOT_DEBIAN_START_OK"
+        const val DEBIAN_INSTALL_TOKEN = "OPENBOT_DEBIAN_INSTALL_OK"
     }
 }
 
@@ -162,9 +189,20 @@ class TermuxRuntimeGateway(context: Context) {
                 isConnected = current.isConnected && installed && hasPermission,
                 isTesting = current.isTesting && installed && hasPermission,
                 isCheckingDebian = current.isCheckingDebian && installed && hasPermission,
-                isTestingDebian = current.isTestingDebian && installed && hasPermission
+                isTestingDebian = current.isTestingDebian && installed && hasPermission,
+                isInstallingDebian = current.isInstallingDebian && installed && hasPermission
             )
         }
+    }
+
+    fun openTermuxInstallPage(): Boolean {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(TERMUX_INSTALL_URL))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+        return runCatching {
+            appContext.startActivity(intent)
+            true
+        }.getOrDefault(false)
     }
 
     fun openTermux(): Boolean {
@@ -250,6 +288,32 @@ class TermuxRuntimeGateway(context: Context) {
         dispatchCommand(TermuxOperation.DEBIAN_INSPECTION)
     }
 
+    fun installDebianEnvironment() {
+        refresh()
+        val current = mutableState.value
+
+        if (!current.isConnected) {
+            mutableState.update {
+                it.copy(notice = TermuxRuntimeNotice.CONNECTION_FAILED, detail = null)
+            }
+            return
+        }
+
+        if (!current.canInstallDebian || activeRequestId != null) return
+
+        mutableState.update {
+            it.copy(
+                isInstallingDebian = true,
+                debianState = DebianEnvironmentState.INSTALLING,
+                notice = TermuxRuntimeNotice.DEBIAN_INSTALL_WAITING,
+                detail = null,
+                output = null
+            )
+        }
+
+        dispatchCommand(TermuxOperation.DEBIAN_INSTALLATION)
+    }
+
     fun testDebianStartup() {
         refresh()
         val current = mutableState.value
@@ -327,8 +391,17 @@ class TermuxRuntimeGateway(context: Context) {
                         ". /etc/os-release 2>/dev/null || true; " +
                         "printf \"OS=%s\\n\" \"\${PRETTY_NAME:-Debian}\"; " +
                         "printf \"ARCH=%s\\n\" \"$(uname -m)\"'"
-            }
 
+                TermuxOperation.DEBIAN_INSTALLATION ->
+                    "pkg update -y && " +
+                        "pkg install -y proot-distro && " +
+                        "proot-distro install debian && " +
+                        "proot-distro login debian -- /bin/sh -c " +
+                        "'printf \"%s\\n\" OPENBOT_DEBIAN_INSTALL_OK; " +
+                        ". /etc/os-release 2>/dev/null || true; " +
+                        "printf \"OS=%s\\n\" \"\${PRETTY_NAME:-Debian}\"; " +
+                        "printf \"ARCH=%s\\n\" \"$(uname -m)\"'"
+            }
             val commandIntent = Intent(ACTION_RUN_COMMAND).apply {
                 setClassName(TERMUX_PACKAGE_NAME, TERMUX_RUN_COMMAND_SERVICE)
                 putExtra(EXTRA_COMMAND_PATH, "\$PREFIX/bin/sh")
@@ -342,6 +415,7 @@ class TermuxRuntimeGateway(context: Context) {
                         TermuxOperation.CONNECTION_TEST -> "OpenBot connection test"
                         TermuxOperation.DEBIAN_INSPECTION -> "OpenBot Debian status check"
                         TermuxOperation.DEBIAN_STARTUP_TEST -> "OpenBot Debian startup test"
+                        TermuxOperation.DEBIAN_INSTALLATION -> "OpenBot Debian environment installation"
                     }
                 )
                 putExtra(
@@ -353,6 +427,8 @@ class TermuxRuntimeGateway(context: Context) {
                             "Checks whether proot-distro and the Debian container are installed. Does not install or modify packages."
                         TermuxOperation.DEBIAN_STARTUP_TEST ->
                             "Starts the existing Debian container and reads OS and architecture information. Does not install or modify packages."
+                        TermuxOperation.DEBIAN_INSTALLATION ->
+                            "After user confirmation, updates Termux package indexes, installs proot-distro, downloads Debian and verifies its shell. Uses network data and may take several minutes."
                     }
                 )
                 putExtra(EXTRA_PENDING_INTENT, resultPendingIntent)
@@ -407,12 +483,12 @@ class TermuxRuntimeGateway(context: Context) {
                     return
                 }
 
-                val state = when {
+                val nextState = when {
                     !result.isProotDistroInstalled() -> DebianEnvironmentState.PROOT_DISTRO_MISSING
                     result.isDebianInstalled() -> DebianEnvironmentState.INSTALLED
                     else -> DebianEnvironmentState.DEBIAN_NOT_INSTALLED
                 }
-                val notice = when (state) {
+                val notice = when (nextState) {
                     DebianEnvironmentState.PROOT_DISTRO_MISSING ->
                         TermuxRuntimeNotice.PROOT_DISTRO_MISSING
                     DebianEnvironmentState.INSTALLED ->
@@ -423,7 +499,7 @@ class TermuxRuntimeGateway(context: Context) {
                 mutableState.update {
                     it.copy(
                         isCheckingDebian = false,
-                        debianState = state,
+                        debianState = nextState,
                         notice = notice,
                         detail = result.errorMessage.takeIf { text -> text.isNotBlank() },
                         output = cleanInspectionOutput(result.stdout)
@@ -451,6 +527,27 @@ class TermuxRuntimeGateway(context: Context) {
                     )
                 }
             }
+
+            TermuxOperation.DEBIAN_INSTALLATION -> {
+                val successful = result.isDebianInstallationSuccessful()
+                mutableState.update {
+                    it.copy(
+                        isInstallingDebian = false,
+                        debianState = if (successful) {
+                            DebianEnvironmentState.STARTUP_VERIFIED
+                        } else {
+                            DebianEnvironmentState.ERROR
+                        },
+                        notice = if (successful) {
+                            TermuxRuntimeNotice.DEBIAN_INSTALL_SUCCESS
+                        } else {
+                            TermuxRuntimeNotice.DEBIAN_INSTALL_FAILED
+                        },
+                        detail = result.errorMessage.takeIf { text -> text.isNotBlank() },
+                        output = if (successful) cleanInstallOutput(result.stdout) else formatOutput(result)
+                    )
+                }
+            }
         }
     }
 
@@ -467,6 +564,9 @@ class TermuxRuntimeGateway(context: Context) {
 
     private fun cleanStartupOutput(stdout: String): String? =
         cleanOutput(stdout, STARTUP_MARKERS)
+
+    private fun cleanInstallOutput(stdout: String): String? =
+        cleanOutput(stdout, INSTALL_MARKERS)
 
     private fun cleanOutput(stdout: String, markers: List<String>): String? {
         return stdout.lineSequence()
@@ -488,6 +588,7 @@ class TermuxRuntimeGateway(context: Context) {
                 isTesting = false,
                 isCheckingDebian = false,
                 isTestingDebian = false,
+                isInstallingDebian = false,
                 notice = notice,
                 detail = detail
             )
@@ -500,6 +601,12 @@ class TermuxRuntimeGateway(context: Context) {
             TermuxOperation.CONNECTION_TEST -> TermuxRuntimeNotice.CONNECTION_TIMEOUT
             TermuxOperation.DEBIAN_INSPECTION -> TermuxRuntimeNotice.DEBIAN_CHECK_FAILED
             TermuxOperation.DEBIAN_STARTUP_TEST -> TermuxRuntimeNotice.DEBIAN_STARTUP_FAILED
+            TermuxOperation.DEBIAN_INSTALLATION -> TermuxRuntimeNotice.DEBIAN_INSTALL_FAILED
+        }
+        val timeoutMillis = if (operation == TermuxOperation.DEBIAN_INSTALLATION) {
+            DEBIAN_INSTALL_TIMEOUT_MILLIS
+        } else {
+            COMMAND_TIMEOUT_MILLIS
         }
         commandTimeout = Runnable {
             if (activeOperation == operation) {
@@ -510,9 +617,11 @@ class TermuxRuntimeGateway(context: Context) {
                         isTesting = false,
                         isCheckingDebian = false,
                         isTestingDebian = false,
+                        isInstallingDebian = false,
                         isConnected = if (operation == TermuxOperation.CONNECTION_TEST) false else it.isConnected,
                         debianState = when (operation) {
-                            TermuxOperation.DEBIAN_INSPECTION -> DebianEnvironmentState.ERROR
+                            TermuxOperation.DEBIAN_INSPECTION,
+                            TermuxOperation.DEBIAN_INSTALLATION -> DebianEnvironmentState.ERROR
                             TermuxOperation.DEBIAN_STARTUP_TEST -> DebianEnvironmentState.INSTALLED
                             TermuxOperation.CONNECTION_TEST -> it.debianState
                         },
@@ -522,7 +631,7 @@ class TermuxRuntimeGateway(context: Context) {
                 }
             }
             commandTimeout = null
-        }.also { mainHandler.postDelayed(it, COMMAND_TIMEOUT_MILLIS) }
+        }.also { mainHandler.postDelayed(it, timeoutMillis) }
     }
 
     private fun clearActiveCommand() {
@@ -539,6 +648,7 @@ class TermuxRuntimeGateway(context: Context) {
     companion object {
         const val TERMUX_PACKAGE_NAME = "com.termux"
         const val RUN_COMMAND_PERMISSION = "com.termux.permission.RUN_COMMAND"
+        const val TERMUX_INSTALL_URL = "https://github.com/termux/termux-app/releases/latest"
         const val ACTION_RUN_COMMAND = "com.termux.RUN_COMMAND"
         const val TERMUX_RUN_COMMAND_SERVICE = "com.termux.app.RunCommandService"
         const val RESULT_RECEIVER_ACTION = "run.openbot.mobile.TERMUX_COMMAND_RESULT"
@@ -553,8 +663,9 @@ class TermuxRuntimeGateway(context: Context) {
         private const val EXTRA_COMMAND_DESCRIPTION = "com.termux.RUN_COMMAND_COMMAND_DESCRIPTION"
         private const val EXTRA_PENDING_INTENT = "com.termux.RUN_COMMAND_PENDING_INTENT"
         private const val RUNNER_APP_SHELL = "app-shell"
-        private const val MAX_OUTPUT_LENGTH = 4_000
+        private const val MAX_OUTPUT_LENGTH = 8_000
         private const val COMMAND_TIMEOUT_MILLIS = 30_000L
+        private const val DEBIAN_INSTALL_TIMEOUT_MILLIS = 30 * 60 * 1_000L
         private val INSPECTION_MARKERS = listOf(
             TermuxCommandResult.PROOT_DISTRO_MISSING_TOKEN,
             TermuxCommandResult.PROOT_DISTRO_AVAILABLE_TOKEN,
@@ -562,6 +673,7 @@ class TermuxRuntimeGateway(context: Context) {
             TermuxCommandResult.DEBIAN_MISSING_TOKEN
         )
         private val STARTUP_MARKERS = listOf(TermuxCommandResult.DEBIAN_STARTUP_TOKEN)
+        private val INSTALL_MARKERS = listOf(TermuxCommandResult.DEBIAN_INSTALL_TOKEN)
         private val nextRequestCode = AtomicInteger((System.currentTimeMillis() and 0x7fffffff).toInt())
     }
 }

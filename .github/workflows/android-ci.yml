@@ -86,6 +86,19 @@ jobs:
       - name: Run unit tests and assemble APK
         run: ./gradlew --no-daemon testDebugUnitTest assembleDebug
 
+      - name: Verify APK signing certificate
+        if: steps.stable-signing.outputs.enabled == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
+          EXPECTED_CERT="$(keytool -exportcert -keystore "${OPENBOT_DEBUG_KEYSTORE_PATH}" -storetype PKCS12 -storepass "${OPENBOT_DEBUG_STORE_PASSWORD}" -alias "${OPENBOT_DEBUG_KEY_ALIAS}" | sha256sum | cut -d' ' -f1 | tr '[:upper:]' '[:lower:]')"
+          ACTUAL_CERT="$("${ANDROID_HOME}/build-tools/36.0.0/apksigner" verify --print-certs "${APK_PATH}" | awk '/Signer #1 certificate SHA-256 digest:/ {print $NF}' | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+          if [[ -z "${ACTUAL_CERT}" || "${EXPECTED_CERT}" != "${ACTUAL_CERT}" ]]; then
+            echo "::error::APK signer does not match the persistent OpenBot signing key."
+            exit 1
+          fi
+
       - name: Report missing stable signing secret
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && steps.stable-signing.outputs.enabled != 'true'
         run: echo "::warning::Tests and build completed, but no APK was published. Add OPENBOT_DEBUG_SIGNING_BUNDLE in repository Actions secrets to enable consistently signed releases."
