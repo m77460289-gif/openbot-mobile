@@ -1,43 +1,57 @@
 # Termux integration
 
-## Supported bridge
+## Required bridge configuration
 
-OpenBot uses Termux's documented com.termux.RUN_COMMAND service API. This avoids root access and does not require direct access to Termux's private application data directory.
+OpenBot connects to Termux through the official RUN_COMMAND service. The API requires:
 
-The first bridge milestone only sends one fixed smoke-test command:
+- Termux 0.109 or newer when the caller needs command results.
+- The Android permission com.termux.permission.RUN_COMMAND granted to OpenBot.
+- allow-external-apps = true in ~/.termux/termux.properties.
 
-    printf %s OPENBOT_TERMUX_BRIDGE_OK
+OpenBot does not require root access.
 
-The command is invoked as an argument array to Termux's sh; user input is not interpolated into the command. The result is returned through a one-shot mutable PendingIntent to an app-private, non-exported BroadcastReceiver.
+## First-time setup
 
-## Required setup
-
-1. Install the official Termux app from a trusted official distribution. The package must be com.termux.
-2. Open Termux once so its initial environment is created.
-3. In Termux, create the configuration directory if needed, then edit ~/.termux/termux.properties:
+1. Install and open the official Termux app.
+2. Run the following command in Termux:
 
        mkdir -p ~/.termux
        nano ~/.termux/termux.properties
 
-4. Add or update the following property without deleting other settings:
+3. Add or update this property without deleting other existing settings:
 
        allow-external-apps = true
 
-5. Save the file and restart Termux.
-6. Use Termux 0.109 or newer for command result callbacks.
-7. Open Android Settings → Apps → OpenBot Mobile → Permissions → Additional permissions. Grant Run commands in Termux environment.
-8. Open OpenBot Mobile → Settings → Local runtime, refresh status and run the connection test.
+4. Save the file and fully restart Termux.
+5. In Android Settings → Apps → OpenBot Mobile → Permissions → Additional permissions, grant **Run commands in Termux environment**.
+6. Open OpenBot Mobile → Settings → Local runtime and run **Test Termux connection**.
+
+OpenBot displays a one-time security notice on first launch and explains what the permission enables. The permission is powerful: it permits the app to execute commands inside Termux. Only grant it to applications you trust.
+
+## Connection-test behavior
+
+The connection-test command is fixed and read-only. Termux can include terminal transcript text such as "[Process completed - press Enter]" after the command output. OpenBot therefore validates that the unique OPENBOT_TERMUX_BRIDGE_OK marker is present in the successful result instead of requiring stdout to equal the marker byte-for-byte.
+
+The command is explicitly routed to Termux's app-shell runner and background mode. This keeps the smoke test out of an interactive terminal session.
+
+## Debian inspection
+
+After the bridge succeeds, the app can run a second fixed, read-only command. It checks whether proot-distro exists and lists installed container names using:
+
+       proot-distro list -q
+
+It does not install packages, download an image or modify the Termux environment. The output is used to identify whether Debian is already installed. The following milestone will add a user-confirmed Debian bootstrap flow.
 
 ## Security boundaries
 
-- Termux execution is disabled until the app detects Termux and the Android permission is granted.
-- The smoke test is fixed and read-only; it does not execute profile names, user-provided shell text or workspace commands.
-- Results are capped before they reach the UI and the waiting state expires after 20 seconds.
-- The result receiver is not exported.
-- Enabling allow-external-apps permits external command requests from apps that also hold Termux's RUN_COMMAND permission. Grant that Android permission only to apps the device owner trusts.
+- The app requires the explicit Android RUN_COMMAND permission and the Termux allow-external-apps setting.
+- Commands used by the bridge and Debian inspection are fixed constants. The app does not insert Agent names, executable names or arbitrary user-entered text into shell commands.
+- The result receiver is non-exported.
+- Each request has a unique request ID so a late or stale response cannot be mistaken for the result of a newer request.
+- Command responses are bounded before display and each operation has a timeout.
 
-## Current limitations
+Official Termux documentation:
+https://github.com/termux/termux-app/wiki/RUN_COMMAND-Intent
 
-A successful smoke test proves only that OpenBot can call Termux's command service and receive its response. It does not prove Debian PRoot is installed, does not create a PTY, and does not launch OpenCode or another agent. Those are later milestones.
-
-The Termux bridge API and setup requirements are documented by the Termux project: https://github.com/termux/termux-app/wiki/RUN_COMMAND-Intent
+Official proot-distro documentation:
+https://github.com/termux/proot-distro

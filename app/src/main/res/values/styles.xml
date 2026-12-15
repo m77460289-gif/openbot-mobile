@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.OpenBotMobile" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="colorPrimary">#B8F3D2</item>
+        <item name="colorPrimaryDark">#0A0E0C</item>
+        <item name="colorAccent">#B8F3D2</item>
+        <item name="android:statusBarColor">#0A0E0C</item>
+        <item name="android:navigationBarColor">#0A0E0C</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+</resources>

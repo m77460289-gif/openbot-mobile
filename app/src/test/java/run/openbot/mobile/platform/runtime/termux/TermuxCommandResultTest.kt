@@ -6,8 +6,10 @@ import org.junit.Test
 
 class TermuxCommandResultTest {
     @Test
-    fun connectionTestRequiresSuccessfulExitAndExactMarker() {
-        val result = successfulResult()
+    fun connectionTestAcceptsTermuxTranscriptFooterAfterMarker() {
+        val result = successfulResult().copy(
+            stdout = "OPENBOT_TERMUX_BRIDGE_OK\n[Process completed - press Enter]"
+        )
 
         assertTrue(result.isConnectionTestSuccessful())
     }
@@ -33,7 +35,34 @@ class TermuxCommandResultTest {
         assertFalse(result.isConnectionTestSuccessful())
     }
 
+    @Test
+    fun debianInspectionRecognizesMissingProotDistro() {
+        val result = successfulResult().copy(
+            stdout = TermuxCommandResult.PROOT_DISTRO_MISSING_TOKEN
+        )
+
+        assertTrue(result.isDebianInspectionSuccessful())
+        assertFalse(result.isProotDistroInstalled())
+        assertFalse(result.isDebianInstalled())
+    }
+
+    @Test
+    fun debianInspectionRecognizesInstalledDebian() {
+        val result = successfulResult().copy(
+            stdout = listOf(
+                TermuxCommandResult.PROOT_DISTRO_AVAILABLE_TOKEN,
+                TermuxCommandResult.DEBIAN_INSTALLED_TOKEN,
+                "debian"
+            ).joinToString("\n")
+        )
+
+        assertTrue(result.isDebianInspectionSuccessful())
+        assertTrue(result.isProotDistroInstalled())
+        assertTrue(result.isDebianInstalled())
+    }
+
     private fun successfulResult() = TermuxCommandResult(
+        requestId = 123,
         stdout = TermuxCommandResult.CONNECTION_TEST_TOKEN,
         stderr = "",
         exitCode = 0,

@@ -15,6 +15,7 @@ import run.openbot.mobile.data.repository.AgentProfilesRepository
 import run.openbot.mobile.platform.runtime.termux.TermuxRuntimeGateway
 import run.openbot.mobile.platform.runtime.termux.TermuxRuntimeResultBus
 import run.openbot.mobile.platform.runtime.termux.TermuxRuntimeStatus
+import run.openbot.mobile.platform.runtime.termux.TermuxRuntimeNotice
 
 class OpenbotViewModel(
     private val agentProfilesRepository: AgentProfilesRepository,
@@ -31,9 +32,9 @@ class OpenbotViewModel(
         }
         viewModelScope.launch {
             runCatching { agentProfilesRepository.refresh() }
-                .onFailure { error ->
+                .onFailure {
                     mutableUiState.update {
-                        it.copy(errorMessage = error.message ?: "Could not load agent profiles.")
+                        it.copy(errorMessage = "Could not load agent profiles.")
                     }
                 }
         }
@@ -52,10 +53,6 @@ class OpenbotViewModel(
         if (destination == AppDestination.SETTINGS) termuxRuntimeGateway.refresh()
     }
 
-    fun showCreateAgentDialog(show: Boolean) {
-        mutableUiState.update { it.copy(isCreateAgentDialogVisible = show, errorMessage = null) }
-    }
-
     fun clearError() {
         mutableUiState.update { it.copy(errorMessage = null) }
     }
@@ -65,10 +62,12 @@ class OpenbotViewModel(
             runCatching {
                 agentProfilesRepository.createProfile(name, provider, customExecutable)
             }.onSuccess {
-                mutableUiState.update { it.copy(isCreateAgentDialogVisible = false, errorMessage = null) }
-            }.onFailure { error ->
                 mutableUiState.update {
-                    it.copy(errorMessage = error.message ?: "Could not save this agent profile.")
+                    it.copy(isCreateAgentDialogVisible = false, errorMessage = null)
+                }
+            }.onFailure {
+                mutableUiState.update {
+                    it.copy(errorMessage = "Could not save this agent profile.")
                 }
             }
         }
@@ -77,9 +76,9 @@ class OpenbotViewModel(
     fun deleteAgent(profile: AgentProfile) {
         viewModelScope.launch {
             runCatching { agentProfilesRepository.deleteProfile(profile.id) }
-                .onFailure { error ->
+                .onFailure {
                     mutableUiState.update {
-                        it.copy(errorMessage = error.message ?: "Could not remove this profile.")
+                        it.copy(errorMessage = "Could not remove this profile.")
                     }
                 }
         }
@@ -90,7 +89,12 @@ class OpenbotViewModel(
     fun openTermux() {
         if (!termuxRuntimeGateway.openTermux()) {
             mutableUiState.update {
-                it.copy(runtimeStatus = it.runtimeStatus.copy(resultMessage = "Termux could not be opened. Verify that the official Termux app is installed."))
+                it.copy(
+                    runtimeStatus = it.runtimeStatus.copy(
+                        notice = TermuxRuntimeNotice.TERMUX_OPEN_FAILED,
+                        detail = null
+                    )
+                )
             }
         }
     }
@@ -98,12 +102,19 @@ class OpenbotViewModel(
     fun openAppPermissionSettings() {
         if (!termuxRuntimeGateway.openAppPermissionSettings()) {
             mutableUiState.update {
-                it.copy(runtimeStatus = it.runtimeStatus.copy(resultMessage = "Android app settings could not be opened on this device."))
+                it.copy(
+                    runtimeStatus = it.runtimeStatus.copy(
+                        notice = TermuxRuntimeNotice.APP_SETTINGS_OPEN_FAILED,
+                        detail = null
+                    )
+                )
             }
         }
     }
 
     fun testTermuxConnection() = termuxRuntimeGateway.runConnectionTest()
+
+    fun inspectDebianEnvironment() = termuxRuntimeGateway.inspectDebianEnvironment()
 
     class Factory(
         private val repository: AgentProfilesRepository,
@@ -125,10 +136,10 @@ data class OpenbotUiState(
     val runtimeStatus: TermuxRuntimeStatus = TermuxRuntimeStatus()
 )
 
-enum class AppDestination(val label: String) {
-    DASHBOARD("Home"),
-    AGENTS("Agents"),
-    WORKSPACES("Workspaces"),
-    QUEUE("Queue"),
-    SETTINGS("Settings")
+enum class AppDestination {
+    DASHBOARD,
+    AGENTS,
+    WORKSPACES,
+    QUEUE,
+    SETTINGS
 }
