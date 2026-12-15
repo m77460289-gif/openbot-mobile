@@ -121,6 +121,29 @@ class TermuxCommandResultTest {
         )
     }
 
+    @Test
+    fun debianInspectionRecognizesAnActiveInstallation() {
+        val result = successfulResult().copy(
+            stdout = listOf(
+                TermuxCommandResult.DEBIAN_INSTALL_IN_PROGRESS_TOKEN,
+                TermuxCommandResult.PROOT_DISTRO_MISSING_TOKEN
+            ).joinToString("\n")
+        )
+
+        assertTrue(result.isDebianInspectionSuccessful())
+        assertTrue(result.isDebianInstallationInProgress())
+    }
+
+    @Test
+    fun interruptedInstallationMarkerIsNotTreatedAsCompletedInstallation() {
+        val result = successfulResult().copy(
+            stdout = TermuxCommandResult.DEBIAN_INSTALL_IN_PROGRESS_TOKEN
+        )
+
+        assertFalse(result.isDebianInstallationSuccessful())
+        assertTrue(result.isDebianInstallationInProgress())
+    }
+
     private fun successfulResult() = TermuxCommandResult(
         requestId = 123,
         stdout = TermuxCommandResult.CONNECTION_TEST_TOKEN,

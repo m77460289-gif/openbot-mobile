@@ -1,44 +1,55 @@
-# OpenBot Mobile — independent Android implementation
+# OpenBot Mobile — Android-native local AI workspace
 
-The Android phone is the execution host. The intended local runtime is Termux + Debian PRoot. This is not a Windows remote-control client and does not require a Windows computer.
+The Android phone is the execution host. OpenBot uses Termux and Debian PRoot for terminal-based tools. It is not a Windows remote-control client and does not require a separate host computer.
 
-## Current implementation: 0.2.5
+## Current implementation: 0.2.6
 
-- Native Kotlin and Jetpack Compose Android app with Persian and English UI.
-- Updated dashboard with local-runtime overview and direct setup entry.
-- Organized settings cards and a language dropdown (System, فارسی, English).
-- Official Termux download entry when Termux is not installed.
-- Termux package and RUN_COMMAND permission detection.
-- Fixed Termux bridge connection test with transcript-safe result validation.
-- Read-only detection of proot-distro and Debian.
-- User-confirmed Debian bootstrap: update Termux package indexes, install proot-distro, install Debian, and verify the container shell, OS release and CPU architecture.
-- 30-minute bounded install timeout; installation completion is never inferred from a UI spinner.
-- Stable debug signing using OPENBOT_DEBUG_SIGNING_BUNDLE, with CI certificate fingerprint verification before publishing.
-- Local SQLite agent profiles.
+- Native Kotlin and Jetpack Compose UI with Persian and English localization.
+- Redesigned dashboard, runtime status cards, agent cards and execution-history screen.
+- Local agent profiles and SQLite execution history.
+- Termux detection, official download entry, RUN_COMMAND permission guidance and connection verification.
+- Persistent setup state: Termux verification and Debian status are saved locally and restored on launch.
+- Automatic, silent runtime checks: connection health is re-verified at most once every 24 hours; Debian is checked once every 24 hours, with a shorter recovery check while an interrupted installation is pending.
+- Deferrable Termux and Debian setup steps. Choosing **Not now** is saved locally; the step can be resumed from Settings.
+- User-confirmed Debian bootstrap: update Termux package indexes, install proot-distro, install Debian and verify the container shell, OS release and CPU architecture.
+- Interrupted-install recovery: an in-progress installation marker is persisted; before another install is offered, the app checks whether the Termux installation process is still running.
+- First CLI execution milestone: a saved agent profile can open a new Debian terminal session in Termux using a fixed command wrapper and separate argument array.
+- Execution history stores the profile, timestamps, status and exit code; the terminal transcript and credentials are not stored in the local run-history database.
+- Stable debug APK signing with CI certificate fingerprint verification before upload and release.
 
-Not implemented yet:
+## Important runtime boundary
 
-- Interactive PTY and full terminal rendering.
-- Launch, stop and supervise arbitrary approved CLI tools.
-- AI provider credentials, model connections, real workspaces, durable queue and agent messaging.
-- In-app cancellation of an active Termux package installation.
+The first CLI execution milestone opens the Termux terminal as a separate Android activity. Interactive keyboard input and the terminal display stay in Termux. OpenBot tracks the run and receives its exit result when that terminal session ends. An embedded PTY terminal inside the OpenBot UI, live terminal streaming, session reattachment and in-app process cancellation are not implemented yet.
+
+A saved agent profile is only configuration. It does not prove that the CLI has been installed, authenticated or configured inside Debian. If a CLI executable is missing, the first execution will fail and the result will appear in execution history.
 
 ## First-time setup
 
-1. Install Termux from one official source: GitHub Releases or F-Droid. Do not switch sources for updates; their signing keys differ.
-2. Open Termux once.
-3. In OpenBot → Settings, follow the RUN_COMMAND setup instructions and test the bridge.
-4. Select **Check Debian status**. If Debian is missing, OpenBot shows a Debian installation button.
-5. Confirm installation. OpenBot updates Termux package indexes, installs proot-distro, downloads the Debian root filesystem and verifies Debian startup.
-6. Verify Debian startup before configuring CLI tools.
+1. Install Termux from one official source: GitHub Releases or F-Droid. Do not switch sources for updates because their signing certificates differ.
+2. Open Termux once and allow its initial bootstrap to finish.
+3. In OpenBot → Settings, follow the instructions for `allow-external-apps = true` and grant the Android `RUN_COMMAND` permission.
+4. Return to OpenBot. The Termux bridge is verified automatically; the app remembers the result on this device.
+5. OpenBot checks for `proot-distro` and Debian. If Debian is missing, choose **Install Debian environment** and confirm the operation.
+6. The app verifies Debian startup. The status is saved locally and is restored on subsequent launches.
+
+Setup can be deferred with **Not now**. The choice is saved; it is not shown as a repeated blocking dialog. Reopen Settings and select **Continue setup** when ready.
+
+## Run a CLI agent
+
+1. Create an agent profile with the executable name installed inside Debian (for example, `opencode`).
+2. Wait until the local runtime status is ready.
+3. Select **Run in Debian terminal** on that profile.
+4. Termux opens a new interactive terminal session. Work in that terminal; when the command ends, its status and exit code appear in OpenBot → Runs.
+
+The app deliberately does not construct shell commands from a profile's executable string or argument text. The executable name and working directory are validated, and user arguments are passed as separate process arguments. Interactive output remains in Termux and is not written to the execution-history database.
 
 ## Google Play Protect
 
-A sideloaded APK may display **App scan recommended** when Play Protect has not seen the application before. This is a Google security prompt, not a malware verdict. Select **Scan app** and wait for Google's result. An app cannot legitimately remove or suppress this system security check. Stable signing reduces update incompatibility, but does not register a sideloaded app with Google Play Protect or guarantee that the prompt will disappear.
+A sideloaded APK may display **App scan recommended** if Play Protect has not seen the app before. This is a system security prompt, not a malware verdict. Choose **Scan app** and review Google's result. OpenBot cannot bypass or suppress this Android security check. Stable signing prevents accidental update-key changes, but does not guarantee that Play Protect recognizes a sideloaded APK.
 
 ## Stable APK signing and updates
 
-Every distributed APK is signed with the same persistent key. CI checks the APK certificate SHA-256 against the repository keystore before upload or release. Never commit or share the private signing bundle. With the same signing key, Android can apply subsequent updates without removing the app.
+CI signs each debug APK with the same persistent key and compares the APK certificate SHA-256 fingerprint with the repository keystore before publishing. Never commit or share the private signing bundle. The APK is a pre-release debug build, not a production Play Store release.
 
 ## Build
 
@@ -50,4 +61,4 @@ Run:
     ./gradlew testDebugUnitTest
     ./gradlew assembleDebug
 
-The debug APK is written to app/build/outputs/apk/debug/app-debug.apk.
+The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.

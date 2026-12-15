@@ -3,11 +3,15 @@ package run.openbot.mobile.feature.shell
 import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
@@ -17,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -25,11 +30,18 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import java.text.DateFormat
+import java.util.Date
 import androidx.core.os.LocaleListCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import run.openbot.mobile.R
 import run.openbot.mobile.core.model.AgentProfile
 import run.openbot.mobile.core.model.AgentProvider
+import run.openbot.mobile.core.model.AgentRun
+import run.openbot.mobile.core.model.AgentRunStatus
 import run.openbot.mobile.platform.runtime.termux.DebianEnvironmentState
 import run.openbot.mobile.platform.runtime.termux.TermuxRuntimeNotice
 import run.openbot.mobile.platform.runtime.termux.TermuxRuntimeStatus
@@ -42,6 +54,7 @@ private val Accent = Color(0xFFB8F3D2)
 fun OpenbotApp(viewModel: OpenbotViewModel) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val preferences = remember(context) {
         context.getSharedPreferences("openbot_mobile_preferences", Context.MODE_PRIVATE)
     }
@@ -49,83 +62,130 @@ fun OpenbotApp(viewModel: OpenbotViewModel) {
         mutableStateOf(!preferences.getBoolean("runtime_onboarding_seen", false))
     }
 
-    fun closeOnboarding() {
+    fun closeOnboarding(deferSetup: Boolean) {
         preferences.edit().putBoolean("runtime_onboarding_seen", true).apply()
+        if (deferSetup) viewModel.deferTermuxSetup()
         showRuntimeOnboarding = false
+    }
+
+    DisposableEffect(lifecycleOwner, viewModel) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) viewModel.onAppResumed()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     Scaffold(
         containerColor = Page,
         bottomBar = {
-            NavigationBar(containerColor = Panel) {
+            NavigationBar(
+                containerColor = Color(0xFF0D1711),
+                tonalElevation = 10.dp
+            ) {
                 AppDestination.entries.forEach { destination ->
                     val icon = when (destination) {
                         AppDestination.DASHBOARD -> Icons.Outlined.Dashboard
                         AppDestination.AGENTS -> Icons.Outlined.SmartToy
                         AppDestination.WORKSPACES -> Icons.Outlined.FolderOpen
-                        AppDestination.QUEUE -> Icons.Outlined.Timeline
+                        AppDestination.QUEUE -> Icons.Outlined.History
                         AppDestination.SETTINGS -> Icons.Outlined.Settings
                     }
                     NavigationBarItem(
                         selected = state.destination == destination,
                         onClick = { viewModel.selectDestination(destination) },
                         icon = { Icon(icon, contentDescription = destinationLabel(destination)) },
-                        label = { Text(destinationLabel(destination)) }
+                        label = { Text(destinationLabel(destination), maxLines = 1) }
                     )
                 }
             }
         }
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).padding(18.dp)) {
-            Text("OPENBOT", color = Accent, style = MaterialTheme.typography.labelLarge)
-            Text(
-                screenTitle(state.destination),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold
+        Column(
+            Modifier
+                .fillMaxSize()
+                .background(Page)
+                .padding(padding)
+                .padding(horizontal = 18.dp)
+        ) {
+            AppHeader(
+                title = screenTitle(state.destination),
+                runtimeStatus = state.runtimeStatus
             )
             state.errorMessage?.let { message ->
-                Text(message, color = MaterialTheme.colorScheme.error)
-                TextButton(onClick = viewModel::clearError) {
-                    Text(stringResource(R.string.dismiss))
+                Surface(
+                    color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.18f),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            message,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        TextButton(onClick = viewModel::clearError) {
+                            Text(stringResource(R.string.dismiss))
+                        }
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+            }
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                when (state.destination) {
+                    AppDestination.DASHBOARD ->
+                        Dashboard(
+                            agentCount = state.agentProfiles.size,
+                            runCount = state.agentRuns.size,
+                            runtimeStatus = state.runtimeStatus,
+                            onOpenSettings = { viewModel.selectDestination(AppDestination.SETTINGS) },
+                            onOpenAgents = { viewModel.selectDestination(AppDestination.AGENTS) },
+                            onOpenRuns = { viewModel.selectDestination(AppDestination.QUEUE) }
+                        )
+                    AppDestination.AGENTS ->
+                        AgentsScreen(
+                            profiles = state.agentProfiles,
+                            runs = state.agentRuns,
+                            runtimeStatus = state.runtimeStatus,
+                            viewModel = viewModel,
+                            onOpenRuns = { viewModel.selectDestination(AppDestination.QUEUE) }
+                        )
+                    AppDestination.WORKSPACES ->
+                        Placeholder(
+                            stringResource(R.string.workspace_placeholder_title),
+                            stringResource(R.string.workspace_placeholder_body),
+                            Icons.Outlined.FolderOpen
+                        )
+                    AppDestination.QUEUE ->
+                        AgentRunsScreen(state.agentRuns)
+                    AppDestination.SETTINGS ->
+                        SettingsScreen(
+                            status = state.runtimeStatus,
+                            onRefresh = viewModel::refreshTermuxStatus,
+                            onInstallTermux = viewModel::openTermuxInstallPage,
+                            onOpenTermux = viewModel::openTermux,
+                            onOpenPermissions = viewModel::openAppPermissionSettings,
+                            onTestConnection = viewModel::testTermuxConnection,
+                            onInspectDebian = viewModel::inspectDebianEnvironment,
+                            onInstallDebian = viewModel::installDebianEnvironment,
+                            onDeferTermux = viewModel::deferTermuxSetup,
+                            onResumeTermux = viewModel::resumeTermuxSetup,
+                            onDeferDebian = viewModel::deferDebianSetup,
+                            onResumeDebian = viewModel::resumeDebianSetup
+                        )
                 }
             }
-            Spacer(Modifier.height(16.dp))
-            when (state.destination) {
-                AppDestination.DASHBOARD ->
-                    Dashboard(state.agentProfiles.size, state.runtimeStatus) {
-                        viewModel.selectDestination(AppDestination.SETTINGS)
-                    }
-                AppDestination.AGENTS ->
-                    AgentsScreen(state.agentProfiles, viewModel)
-                AppDestination.WORKSPACES ->
-                    Placeholder(
-                        stringResource(R.string.workspace_placeholder_title),
-                        stringResource(R.string.workspace_placeholder_body)
-                    )
-                AppDestination.QUEUE ->
-                    Placeholder(
-                        stringResource(R.string.queue_placeholder_title),
-                        stringResource(R.string.queue_placeholder_body)
-                    )
-                AppDestination.SETTINGS ->
-                    SettingsScreen(
-                        status = state.runtimeStatus,
-                        onRefresh = viewModel::refreshTermuxStatus,
-                        onInstallTermux = viewModel::openTermuxInstallPage,
-                        onOpenTermux = viewModel::openTermux,
-                        onOpenPermissions = viewModel::openAppPermissionSettings,
-                        onTestConnection = viewModel::testTermuxConnection,
-                        onInspectDebian = viewModel::inspectDebianEnvironment,
-                        onTestDebian = viewModel::testDebianStartup,
-                        onInstallDebian = viewModel::installDebianEnvironment
-                    )
-            }
+            Spacer(Modifier.height(8.dp))
         }
     }
 
     if (showRuntimeOnboarding) {
         AlertDialog(
-            onDismissRequest = ::closeOnboarding,
+            onDismissRequest = { closeOnboarding(deferSetup = true) },
             title = { Text(stringResource(R.string.onboarding_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -141,14 +201,14 @@ fun OpenbotApp(viewModel: OpenbotViewModel) {
             },
             confirmButton = {
                 Button(onClick = {
-                    closeOnboarding()
+                    closeOnboarding(deferSetup = false)
                     viewModel.selectDestination(AppDestination.SETTINGS)
                 }) {
                     Text(stringResource(R.string.setup_now))
                 }
             },
             dismissButton = {
-                TextButton(onClick = ::closeOnboarding) {
+                TextButton(onClick = { closeOnboarding(deferSetup = true) }) {
                     Text(stringResource(R.string.later))
                 }
             }
@@ -157,75 +217,250 @@ fun OpenbotApp(viewModel: OpenbotViewModel) {
 }
 
 @Composable
+private fun AppHeader(title: String, runtimeStatus: TermuxRuntimeStatus) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 18.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(46.dp)
+                .clip(RoundedCornerShape(15.dp))
+                .background(Brush.linearGradient(listOf(Color(0xFF234C34), Color(0xFF142A1D)))),
+            contentAlignment = Alignment.Center
+        ) {
+            GeometryMark(Modifier.size(34.dp))
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                "OPENBOT",
+                color = Accent,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                title,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1
+            )
+        }
+        RuntimeStatusPill(
+            text = when {
+                runtimeStatus.isLaunchingAgent -> stringResource(R.string.run_launching)
+                runtimeStatus.isRuntimeReady -> stringResource(R.string.dashboard_runtime_ready)
+                else -> stringResource(R.string.dashboard_runtime_setup)
+            },
+            success = runtimeStatus.isRuntimeReady || runtimeStatus.isLaunchingAgent
+        )
+    }
+}
+
+@Composable
 private fun Dashboard(
     agentCount: Int,
+    runCount: Int,
     runtimeStatus: TermuxRuntimeStatus,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    onOpenAgents: () -> Unit,
+    onOpenRuns: () -> Unit
 ) {
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Card(
-            colors = CardDefaults.cardColors(containerColor = Panel),
-            shape = RoundedCornerShape(24.dp)
-        ) {
-            Column(
-                Modifier.fillMaxWidth().padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                GeometryMark(Modifier.size(88.dp).align(Alignment.CenterHorizontally))
-                Text(
-                    stringResource(R.string.dashboard_hero_title),
-                    style = MaterialTheme.typography.titleLarge
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(28.dp))
+                .background(
+                    Brush.linearGradient(
+                        listOf(
+                            Color(0xFF1D3A2A),
+                            Color(0xFF14271D),
+                            Color(0xFF101A14)
+                        )
+                    )
                 )
+                .border(1.dp, Color(0xFF3D624B), RoundedCornerShape(28.dp))
+                .padding(20.dp)
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(
+                            stringResource(R.string.dashboard_eyebrow),
+                            color = Color(0xFFB9E8C9),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            stringResource(R.string.dashboard_hero_title),
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFFF0F8F2)
+                        )
+                    }
+                    GeometryMark(Modifier.size(82.dp))
+                }
                 Text(
                     stringResource(R.string.dashboard_hero_body),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = Color(0xFFC0D1C4),
+                    style = MaterialTheme.typography.bodyMedium
                 )
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                HorizontalDivider(color = Color(0xFF496552))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(
-                            stringResource(R.string.runtime_overview_title),
+                            stringResource(R.string.dashboard_runtime_heading),
+                            color = Color(0xFFE8F5EA),
                             style = MaterialTheme.typography.titleMedium
                         )
                         Text(
                             runtimeSummary(runtimeStatus),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = Color(0xFFB7CABC),
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
                     RuntimeStatusPill(
-                        text = if (runtimeStatus.isConnected) {
-                            stringResource(R.string.runtime_ready)
-                        } else {
-                            stringResource(R.string.runtime_setup_required)
+                        text = when {
+                            runtimeStatus.isLaunchingAgent -> stringResource(R.string.run_launching)
+                            runtimeStatus.isRuntimeReady -> stringResource(R.string.dashboard_runtime_ready)
+                            else -> stringResource(R.string.dashboard_runtime_setup)
                         },
-                        success = runtimeStatus.isConnected
+                        success = runtimeStatus.isRuntimeReady || runtimeStatus.isLaunchingAgent
                     )
                 }
-                Button(onClick = onOpenSettings, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.open_runtime_settings))
+                Button(
+                    onClick = if (runtimeStatus.isRuntimeReady) onOpenAgents else onOpenSettings,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Text(
+                        if (runtimeStatus.canLaunchAgents) {
+                            stringResource(R.string.dashboard_open_agents)
+                        } else {
+                            stringResource(R.string.dashboard_open_settings)
+                        }
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Icon(Icons.Outlined.ArrowForward, contentDescription = null)
                 }
             }
         }
+
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Metric(
-                stringResource(R.string.metric_agent_profiles),
-                agentCount.toString(),
-                Modifier.weight(1f)
+            DashboardMetric(
+                label = stringResource(R.string.metric_agent_profiles),
+                value = agentCount.toString(),
+                icon = Icons.Outlined.SmartToy,
+                modifier = Modifier.weight(1f)
             )
-            Metric(
-                stringResource(R.string.metric_runtime),
-                runtimeSummary(runtimeStatus),
-                Modifier.weight(1f)
+            DashboardMetric(
+                label = stringResource(R.string.dashboard_recent_runs),
+                value = runCount.toString(),
+                icon = Icons.Outlined.History,
+                modifier = Modifier.weight(1f),
+                onClick = onOpenRuns
             )
         }
-        Placeholder(
-            stringResource(R.string.next_milestone),
-            stringResource(R.string.next_milestone_description)
-        )
+
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            DashboardActionTile(
+                title = stringResource(R.string.nav_agents),
+                subtitle = stringResource(R.string.add_agent),
+                icon = Icons.Outlined.SmartToy,
+                modifier = Modifier.weight(1f),
+                onClick = onOpenAgents
+            )
+            DashboardActionTile(
+                title = stringResource(R.string.nav_runs),
+                subtitle = stringResource(R.string.runs_title),
+                icon = Icons.Outlined.Terminal,
+                modifier = Modifier.weight(1f),
+                onClick = onOpenRuns
+            )
+        }
+
+        Card(
+            colors = CardDefaults.cardColors(containerColor = Panel),
+            shape = RoundedCornerShape(22.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        ) {
+            Column(
+                Modifier.fillMaxWidth().padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                Text(
+                    stringResource(R.string.next_milestone),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    stringResource(R.string.next_milestone_description),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DashboardMetric(
+    label: String,
+    value: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null
+) {
+    Card(
+        modifier = modifier.then(if (onClick != null) Modifier else Modifier),
+        onClick = onClick ?: {},
+        enabled = onClick != null,
+        colors = CardDefaults.cardColors(containerColor = Panel),
+        shape = RoundedCornerShape(20.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(15.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(icon, contentDescription = null, tint = Accent)
+            Text(value, color = Accent, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
+private fun DashboardActionTile(
+    title: String,
+    subtitle: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Card(
+        onClick = onClick,
+        modifier = modifier,
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF16221A)),
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(icon, contentDescription = null, tint = Accent)
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(title, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleSmall)
+                Text(subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+            }
+            Icon(Icons.Outlined.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 
@@ -238,37 +473,54 @@ private fun SettingsScreen(
     onRefresh: () -> Unit,
     onTestConnection: () -> Unit,
     onInspectDebian: () -> Unit,
-    onTestDebian: () -> Unit,
-    onInstallDebian: () -> Unit
+    onInstallDebian: () -> Unit,
+    onDeferTermux: () -> Unit,
+    onResumeTermux: () -> Unit,
+    onDeferDebian: () -> Unit,
+    onResumeDebian: () -> Unit
 ) {
     var showDebianInstallConfirmation by rememberSaveable { mutableStateOf(false) }
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        LanguageSettings()
+        SectionHeader(
+            title = stringResource(R.string.runtime_section),
+            subtitle = stringResource(R.string.termux_bridge_subtitle)
+        )
 
-        if (!status.isInstalled) {
+        if (!status.isInstalled && status.isTermuxSetupDeferred) {
+            SetupDeferredCard(
+                title = stringResource(R.string.termux_setup_deferred_title),
+                body = stringResource(R.string.termux_setup_deferred_body),
+                onResume = onResumeTermux
+            )
+        } else if (!status.isInstalled) {
             Card(
                 colors = CardDefaults.cardColors(containerColor = Panel),
-                shape = RoundedCornerShape(20.dp)
+                shape = RoundedCornerShape(22.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
                 Column(
                     Modifier.fillMaxWidth().padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(11.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Outlined.Download, contentDescription = null, tint = Accent)
                         Spacer(Modifier.width(10.dp))
-                        Text(
-                            stringResource(R.string.termux_install_title),
-                            style = MaterialTheme.typography.titleLarge
-                        )
+                        Text(stringResource(R.string.termux_install_title), style = MaterialTheme.typography.titleLarge)
+                        Spacer(Modifier.weight(1f))
+                        RuntimeStatusPill(stringResource(R.string.not_detected), success = false)
                     }
-                    Text(stringResource(R.string.termux_missing_body))
+                    Text(stringResource(R.string.termux_missing_body), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Button(onClick = onInstallTermux, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Outlined.Download, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.install_termux))
+                    }
+                    TextButton(onClick = onDeferTermux, modifier = Modifier.align(Alignment.End)) {
+                        Text(stringResource(R.string.setup_later))
                     }
                     Text(
                         stringResource(R.string.termux_source_warning),
@@ -279,206 +531,289 @@ private fun SettingsScreen(
             }
         }
 
-        Card(
-            colors = CardDefaults.cardColors(containerColor = Panel),
-            shape = RoundedCornerShape(20.dp)
-        ) {
-            Column(
-                Modifier.fillMaxWidth().padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+        if (status.isInstalled && !status.hasRunCommandPermission && status.isTermuxSetupDeferred) {
+            SetupDeferredCard(
+                title = stringResource(R.string.termux_setup_deferred_title),
+                body = stringResource(R.string.termux_setup_deferred_body),
+                onResume = onResumeTermux
+            )
+        } else if (status.isInstalled && !status.hasRunCommandPermission) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Panel),
+                shape = RoundedCornerShape(22.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.Terminal, contentDescription = null, tint = Accent)
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.termux_bridge), style = MaterialTheme.typography.titleLarge)
-                        Text(
-                            stringResource(R.string.termux_bridge_subtitle),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                    RuntimeStatusPill(
-                        text = runtimeSummary(status),
-                        success = status.isConnected
-                    )
-                }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                StatusLine(
-                    stringResource(R.string.termux_app),
-                    if (status.isInstalled) stringResource(R.string.detected)
-                    else stringResource(R.string.not_detected)
-                )
-                StatusLine(
-                    stringResource(R.string.run_command_permission),
-                    if (status.hasRunCommandPermission) stringResource(R.string.granted)
-                    else stringResource(R.string.not_granted)
-                )
-
-                if (status.isInstalled &&
-                    (!status.hasRunCommandPermission || !status.isConnected)
+                Column(
+                    Modifier.fillMaxWidth().padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        Column(
-                            Modifier.fillMaxWidth().padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(9.dp)
-                        ) {
-                            Text(stringResource(R.string.termux_setup_heading), style = MaterialTheme.typography.titleMedium)
-                            Text(stringResource(R.string.termux_setup_line_1))
-                            CodeSurface(stringResource(R.string.termux_setup_command))
-                            Text(stringResource(R.string.termux_setup_line_2))
-                            CodeSurface(stringResource(R.string.termux_allow_external))
-                            Text(stringResource(R.string.termux_setup_line_3))
-                            Text(stringResource(R.string.termux_setup_line_4))
-                            Text(
-                                stringResource(R.string.termux_setup_security_note),
-                                color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.Security, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
+                        Spacer(Modifier.width(10.dp))
+                        Text(stringResource(R.string.termux_bridge), style = MaterialTheme.typography.titleLarge)
+                        Spacer(Modifier.weight(1f))
+                        RuntimeStatusPill(stringResource(R.string.runtime_permission_required), success = false)
                     }
-                }
-
-                if (status.isInstalled) {
-                    OutlinedButton(onClick = onOpenTermux, modifier = Modifier.fillMaxWidth()) {
-                        Text(stringResource(R.string.open_termux))
-                    }
-                    OutlinedButton(onClick = onOpenPermissions, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.termux_setup_heading), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.termux_setup_line_1))
+                    CodeSurface(stringResource(R.string.termux_setup_command))
+                    Text(stringResource(R.string.termux_setup_line_2))
+                    CodeSurface(stringResource(R.string.termux_allow_external))
+                    Text(stringResource(R.string.termux_setup_line_3))
+                    Text(stringResource(R.string.termux_setup_line_4))
+                    Button(onClick = onOpenPermissions, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.open_app_permissions))
                     }
-                    Button(
-                        onClick = onTestConnection,
-                        enabled = status.canTestConnection,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            if (status.isTesting) stringResource(R.string.testing)
-                            else stringResource(R.string.test_termux_connection)
-                        )
+                    TextButton(onClick = onDeferTermux, modifier = Modifier.align(Alignment.End)) {
+                        Text(stringResource(R.string.setup_later))
                     }
-                }
-                OutlinedButton(onClick = onRefresh, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.refresh_status))
-                }
-
-                status.notice?.let { notice ->
                     Text(
-                        runtimeNoticeText(notice),
-                        color = if (
-                            notice == TermuxRuntimeNotice.CONNECTION_SUCCESS ||
-                            notice == TermuxRuntimeNotice.DEBIAN_INSTALLED ||
-                            notice == TermuxRuntimeNotice.DEBIAN_STARTUP_SUCCESS ||
-                            notice == TermuxRuntimeNotice.DEBIAN_INSTALL_SUCCESS
-                        ) Accent else MaterialTheme.colorScheme.onSurface
-                    )
-                }
-                status.detail?.let {
-                    Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                if (status.output != null &&
-                    status.notice != TermuxRuntimeNotice.DEBIAN_STARTUP_SUCCESS &&
-                    status.notice != TermuxRuntimeNotice.DEBIAN_INSTALL_SUCCESS
-                ) {
-                    Text(stringResource(R.string.connection_output), style = MaterialTheme.typography.labelLarge)
-                    CodeSurface(status.output)
-                }
-            }
-        }
-
-        Card(
-            colors = CardDefaults.cardColors(containerColor = Panel),
-            shape = RoundedCornerShape(20.dp)
-        ) {
-            Column(
-                Modifier.fillMaxWidth().padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.Storage, contentDescription = null, tint = Accent)
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.debian_environment), style = MaterialTheme.typography.titleLarge)
-                        Text(
-                            stringResource(R.string.debian_card_subtitle),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                    RuntimeStatusPill(
-                        text = debianStatusText(status.debianState),
-                        success = status.debianState == DebianEnvironmentState.INSTALLED ||
-                            status.debianState == DebianEnvironmentState.STARTUP_VERIFIED
-                    )
-                }
-                if (!status.isConnected) {
-                    Text(
-                        stringResource(R.string.debian_needs_termux_connection),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        stringResource(R.string.termux_setup_security_note),
+                        color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
-                Button(
-                    onClick = onInspectDebian,
-                    enabled = status.canInspectDebian,
-                    modifier = Modifier.fillMaxWidth()
+            }
+        }
+
+        if (status.isInstalled && status.hasRunCommandPermission) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Panel),
+                shape = RoundedCornerShape(22.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(
-                        if (status.isCheckingDebian) stringResource(R.string.checking_debian)
-                        else stringResource(R.string.check_debian_status)
-                    )
-                }
-                if (status.canInstallDebian) {
-                    Button(
-                        onClick = { showDebianInstallConfirmation = true },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(Icons.Outlined.Download, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.install_debian))
-                    }
-                }
-                if (status.isInstallingDebian) {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                    Text(
-                        stringResource(R.string.debian_installing),
-                        color = Accent,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-                if (status.canTestDebian) {
-                    OutlinedButton(
-                        onClick = onTestDebian,
-                        enabled = !status.isTestingDebian,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            if (status.isTestingDebian) stringResource(R.string.debian_test_starting)
-                            else stringResource(R.string.debian_test_start)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.Terminal, contentDescription = null, tint = Accent)
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.termux_bridge), style = MaterialTheme.typography.titleLarge)
+                            Text(
+                                stringResource(R.string.termux_bridge_subtitle),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                        RuntimeStatusPill(
+                            text = if (status.isConnected) stringResource(R.string.granted)
+                            else stringResource(R.string.runtime_not_connected),
+                            success = status.isConnected
                         )
                     }
-                }
-                Text(
-                    if (status.isInstallingDebian) {
-                        stringResource(R.string.debian_install_wait_note)
-                    } else {
-                        stringResource(R.string.debian_check_read_only)
-                    },
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall
-                )
-                if (
-                    status.notice == TermuxRuntimeNotice.DEBIAN_STARTUP_SUCCESS ||
-                    status.notice == TermuxRuntimeNotice.DEBIAN_STARTUP_FAILED ||
-                    status.notice == TermuxRuntimeNotice.DEBIAN_INSTALL_SUCCESS ||
-                    status.notice == TermuxRuntimeNotice.DEBIAN_INSTALL_FAILED
-                ) {
-                    status.output?.let { CodeSurface(it) }
+                    StatusLine(
+                        stringResource(R.string.termux_app),
+                        stringResource(R.string.detected)
+                    )
+                    StatusLine(
+                        stringResource(R.string.run_command_permission),
+                        stringResource(R.string.granted)
+                    )
+                    when {
+                        status.isTesting -> {
+                            LinearProgressIndicator(Modifier.fillMaxWidth())
+                            Text(stringResource(R.string.connection_auto_verifying), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        status.isConnected -> {
+                            StatusLine(
+                                stringResource(R.string.connection_verified_saved),
+                                stringResource(R.string.granted)
+                            )
+                            Text(
+                                stringResource(R.string.connection_recheck_hint),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            TextButton(onClick = onTestConnection, modifier = Modifier.align(Alignment.End)) {
+                                Text(stringResource(R.string.connection_retry))
+                            }
+                        }
+                        else -> {
+                            Text(
+                                if (status.lastConnectionAttemptAtMillis == 0L) {
+                                    stringResource(R.string.connection_auto_verifying)
+                                } else {
+                                    stringResource(R.string.notice_connection_failed)
+                                },
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Button(
+                                onClick = onTestConnection,
+                                enabled = status.canTestConnection,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(stringResource(R.string.connection_retry))
+                            }
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedButton(onClick = onOpenTermux, modifier = Modifier.weight(1f)) {
+                            Text(stringResource(R.string.open_termux))
+                        }
+                        OutlinedButton(onClick = onRefresh, modifier = Modifier.weight(1f)) {
+                            Text(stringResource(R.string.refresh_status))
+                        }
+                    }
+                    status.notice?.takeIf {
+                        it == TermuxRuntimeNotice.CONNECTION_DENIED ||
+                            it == TermuxRuntimeNotice.CONNECTION_TIMEOUT ||
+                            it == TermuxRuntimeNotice.CONNECTION_START_FAILED
+                    }?.let {
+                        Text(runtimeNoticeText(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    }
                 }
             }
         }
+
+        SectionHeader(
+            title = stringResource(R.string.debian_environment),
+            subtitle = stringResource(R.string.debian_card_subtitle)
+        )
+        if (status.debianState == DebianEnvironmentState.PROOT_DISTRO_MISSING ||
+            status.debianState == DebianEnvironmentState.DEBIAN_NOT_INSTALLED
+        ) {
+            if (status.isDebianSetupDeferred) {
+                SetupDeferredCard(
+                    title = stringResource(R.string.debian_setup_deferred_title),
+                    body = stringResource(R.string.debian_setup_deferred_body),
+                    onResume = onResumeDebian
+                )
+            } else {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = Panel),
+                    shape = RoundedCornerShape(22.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(11.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Outlined.Storage, contentDescription = null, tint = Accent)
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(stringResource(R.string.debian_environment), style = MaterialTheme.typography.titleLarge)
+                                Text(debianStatusText(status.debianState), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            RuntimeStatusPill(debianStatusText(status.debianState), success = false)
+                        }
+                        if (!status.isConnected) {
+                            Text(
+                                stringResource(R.string.debian_needs_termux_connection),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Button(
+                            onClick = { showDebianInstallConfirmation = true },
+                            enabled = status.canInstallDebian,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Outlined.Download, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.install_debian))
+                        }
+                        TextButton(onClick = onDeferDebian, modifier = Modifier.align(Alignment.End)) {
+                            Text(stringResource(R.string.setup_later))
+                        }
+                        Text(
+                            stringResource(R.string.debian_check_read_only),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+            }
+        } else {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Panel),
+                shape = RoundedCornerShape(22.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Outlined.Storage, contentDescription = null, tint = Accent)
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(R.string.debian_environment), style = MaterialTheme.typography.titleLarge)
+                            Text(debianStatusText(status.debianState), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        RuntimeStatusPill(
+                            text = debianStatusText(status.debianState),
+                            success = status.debianState == DebianEnvironmentState.STARTUP_VERIFIED
+                        )
+                    }
+                    when (status.debianState) {
+                        DebianEnvironmentState.NOT_CHECKED -> {
+                            if (status.isConnected) {
+                                LinearProgressIndicator(Modifier.fillMaxWidth())
+                                Text(stringResource(R.string.debian_auto_checking), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            } else {
+                                Text(stringResource(R.string.debian_needs_termux_connection), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                        DebianEnvironmentState.CHECKING -> {
+                            LinearProgressIndicator(Modifier.fillMaxWidth())
+                            Text(stringResource(R.string.debian_auto_checking), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        DebianEnvironmentState.INSTALLING -> {
+                            LinearProgressIndicator(Modifier.fillMaxWidth())
+                            Text(stringResource(R.string.debian_installing), color = Accent)
+                        }
+                        DebianEnvironmentState.STARTING,
+                        DebianEnvironmentState.INSTALLED -> {
+                            LinearProgressIndicator(Modifier.fillMaxWidth())
+                            Text(stringResource(R.string.debian_startup_verifying), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        DebianEnvironmentState.STARTUP_VERIFIED -> {
+                            Text(
+                                stringResource(R.string.debian_ready_saved),
+                                color = Accent,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Text(
+                                stringResource(R.string.debian_recheck_hint),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            status.output?.let { CodeSurface(it) }
+                        }
+                        DebianEnvironmentState.ERROR -> {
+                            Text(
+                                runtimeNoticeText(status.notice ?: TermuxRuntimeNotice.DEBIAN_CHECK_FAILED),
+                                color = MaterialTheme.colorScheme.error
+                            )
+                            Button(
+                                onClick = onInspectDebian,
+                                enabled = status.canInspectDebian,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(stringResource(R.string.debian_check_again))
+                            }
+                            status.output?.let { CodeSurface(it) }
+                        }
+                        DebianEnvironmentState.PROOT_DISTRO_MISSING,
+                        DebianEnvironmentState.DEBIAN_NOT_INSTALLED -> Unit
+                    }
+                }
+            }
+        }
+
+        SectionHeader(
+            title = stringResource(R.string.appearance_section),
+            subtitle = stringResource(R.string.language_subtitle)
+        )
+        LanguageSettings()
+        Text(
+            stringResource(R.string.play_protect_note_body),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(horizontal = 4.dp)
+        )
     }
 
     if (showDebianInstallConfirmation) {
@@ -490,6 +825,7 @@ private fun SettingsScreen(
                 Button(
                     onClick = {
                         showDebianInstallConfirmation = false
+                        onResumeDebian()
                         onInstallDebian()
                     }
                 ) {
@@ -502,6 +838,38 @@ private fun SettingsScreen(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun SectionHeader(title: String, subtitle: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun SetupDeferredCard(title: String, body: String, onResume: () -> Unit) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF18241C)),
+        shape = RoundedCornerShape(20.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Outlined.PauseCircleOutline, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(body, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            }
+            TextButton(onClick = onResume) {
+                Text(stringResource(R.string.continue_setup))
+            }
+        }
     }
 }
 
@@ -637,53 +1005,120 @@ private fun RuntimeStatusPill(text: String, success: Boolean) {
 }
 
 @Composable
-private fun AgentsScreen(profiles: List<AgentProfile>, viewModel: OpenbotViewModel) {
-    var showDialog by remember { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+private fun AgentsScreen(
+    profiles: List<AgentProfile>,
+    runs: List<AgentRun>,
+    runtimeStatus: TermuxRuntimeStatus,
+    viewModel: OpenbotViewModel,
+    onOpenRuns: () -> Unit
+) {
+    var showDialog by rememberSaveable { mutableStateOf(false) }
+
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(R.string.agents_title),
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.weight(1f)
-            )
-            Button(onClick = { showDialog = true }) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(stringResource(R.string.agents_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                Text(
+                    stringResource(R.string.agent_profile_only),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Button(onClick = { showDialog = true }, shape = RoundedCornerShape(14.dp)) {
+                Icon(Icons.Outlined.Add, contentDescription = null)
+                Spacer(Modifier.width(6.dp))
                 Text(stringResource(R.string.add_agent))
             }
         }
+
         if (profiles.isEmpty()) {
             Placeholder(
                 stringResource(R.string.no_agent_profiles),
-                stringResource(R.string.no_agent_profiles_description)
+                stringResource(R.string.no_agent_profiles_description),
+                Icons.Outlined.SmartToy
             )
-        }
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth().weight(1f),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            items(profiles, key = { it.id }) { profile ->
-                Card(colors = CardDefaults.cardColors(containerColor = Panel)) {
-                    Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                        Text(profile.name, style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            agentProviderName(profile.provider) + " · " + profile.executable,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            stringResource(R.string.profile_saved_not_running),
-                            color = MaterialTheme.colorScheme.tertiary,
-                            style = MaterialTheme.typography.labelSmall
-                        )
-                        TextButton(
-                            onClick = { viewModel.deleteAgent(profile) },
-                            modifier = Modifier.align(Alignment.End)
+        } else {
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                items(profiles, key = { it.id }) { profile ->
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = Panel),
+                        shape = RoundedCornerShape(20.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    ) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Text(stringResource(R.string.remove))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Surface(
+                                    color = Color(0xFF1C3224),
+                                    shape = RoundedCornerShape(13.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Outlined.SmartToy,
+                                        contentDescription = null,
+                                        tint = Accent,
+                                        modifier = Modifier.padding(10.dp).size(24.dp)
+                                    )
+                                }
+                                Spacer(Modifier.width(11.dp))
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(profile.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                    Text(
+                                        agentProviderName(profile.provider) + " · " + profile.executable,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+                                RuntimeStatusPill(
+                                    text = stringResource(R.string.profile_saved_not_running),
+                                    success = false
+                                )
+                            }
+                            Button(
+                                onClick = { viewModel.launchAgent(profile) },
+                                enabled = runtimeStatus.canLaunchAgents,
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Icon(Icons.Outlined.PlayArrow, contentDescription = null)
+                                Spacer(Modifier.width(8.dp))
+                                Text(stringResource(R.string.agent_launch_in_termux))
+                            }
+                            if (!runtimeStatus.canLaunchAgents) {
+                                Text(
+                                    stringResource(R.string.agent_runtime_required),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                            TextButton(
+                                onClick = { viewModel.deleteAgent(profile) },
+                                modifier = Modifier.align(Alignment.End)
+                            ) {
+                                Text(stringResource(R.string.remove))
+                            }
                         }
                     }
                 }
             }
         }
+
+        OutlinedButton(onClick = onOpenRuns, modifier = Modifier.fillMaxWidth()) {
+            Icon(Icons.Outlined.History, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.agent_runs_count, runs.size))
+        }
+        Text(
+            stringResource(R.string.agent_run_help),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall
+        )
     }
+
     if (showDialog) {
         CreateAgentDialog(
             onDismiss = { showDialog = false },
@@ -693,6 +1128,79 @@ private fun AgentsScreen(profiles: List<AgentProfile>, viewModel: OpenbotViewMod
             }
         )
     }
+}
+
+@Composable
+private fun AgentRunsScreen(runs: List<AgentRun>) {
+    if (runs.isEmpty()) {
+        Placeholder(
+            stringResource(R.string.runs_empty_title),
+            stringResource(R.string.runs_empty_body),
+            Icons.Outlined.History
+        )
+        return
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        item {
+            SectionHeader(
+                title = stringResource(R.string.runs_title),
+                subtitle = stringResource(R.string.agent_runs_count, runs.size)
+            )
+        }
+        items(runs, key = { it.id }) { run ->
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Panel),
+                shape = RoundedCornerShape(18.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().padding(15.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(run.agentName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            Text(run.executable, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                        }
+                        val success = run.status == AgentRunStatus.SUCCEEDED
+                        RuntimeStatusPill(runStatusText(run.status), success)
+                    }
+                    Text(
+                        stringResource(
+                            R.string.run_started_at,
+                            DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(run.startedAtEpochMillis))
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                    run.exitCode?.let {
+                        Text(
+                            stringResource(R.string.run_exit_code, it),
+                            color = if (it == 0) Accent else MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    }
+                    run.errorMessage?.takeIf(String::isNotBlank)?.let {
+                        Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun runStatusText(status: AgentRunStatus): String {
+    val id = when (status) {
+        AgentRunStatus.RUNNING -> R.string.run_running
+        AgentRunStatus.SUCCEEDED -> R.string.run_succeeded
+        AgentRunStatus.FAILED -> R.string.run_failed
+    }
+    return stringResource(id)
 }
 
 @Composable
@@ -749,27 +1257,23 @@ private fun CreateAgentDialog(
 }
 
 @Composable
-private fun Placeholder(title: String, detail: String) {
+private fun Placeholder(
+    title: String,
+    detail: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector = Icons.Outlined.Info
+) {
     Card(
         colors = CardDefaults.cardColors(containerColor = Panel),
-        shape = RoundedCornerShape(18.dp)
+        shape = RoundedCornerShape(20.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(
-            Modifier.fillMaxWidth().padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            Modifier.fillMaxWidth().padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
-@Composable
-private fun Metric(label: String, value: String, modifier: Modifier = Modifier) {
-    Card(modifier, colors = CardDefaults.cardColors(containerColor = Panel)) {
-        Column(Modifier.padding(14.dp)) {
-            Text(value, color = Accent, style = MaterialTheme.typography.titleLarge)
-            Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(icon, contentDescription = null, tint = Accent, modifier = Modifier.size(28.dp))
+            Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
@@ -831,6 +1335,10 @@ private fun runtimeNoticeText(notice: TermuxRuntimeNotice): String {
         TermuxRuntimeNotice.DEBIAN_INSTALL_WAITING -> R.string.notice_debian_install_waiting
         TermuxRuntimeNotice.DEBIAN_INSTALL_SUCCESS -> R.string.notice_debian_install_success
         TermuxRuntimeNotice.DEBIAN_INSTALL_FAILED -> R.string.notice_debian_install_failed
+        TermuxRuntimeNotice.AGENT_SESSION_WAITING -> R.string.run_launching
+        TermuxRuntimeNotice.AGENT_SESSION_FINISHED -> R.string.run_succeeded
+        TermuxRuntimeNotice.AGENT_SESSION_FAILED -> R.string.run_failed
+        TermuxRuntimeNotice.AGENT_SESSION_START_FAILED -> R.string.notice_connection_start_failed
     }
     return stringResource(resourceId)
 }
@@ -857,7 +1365,7 @@ private fun screenTitle(destination: AppDestination): String {
         AppDestination.DASHBOARD -> R.string.mobile_workspace
         AppDestination.AGENTS -> R.string.nav_agents
         AppDestination.WORKSPACES -> R.string.nav_workspaces
-        AppDestination.QUEUE -> R.string.nav_queue
+        AppDestination.QUEUE -> R.string.runs_title
         AppDestination.SETTINGS -> R.string.nav_settings
     }
     return stringResource(resourceId)
@@ -869,7 +1377,7 @@ private fun destinationLabel(destination: AppDestination): String {
         AppDestination.DASHBOARD -> R.string.nav_home
         AppDestination.AGENTS -> R.string.nav_agents
         AppDestination.WORKSPACES -> R.string.nav_workspaces
-        AppDestination.QUEUE -> R.string.nav_queue
+        AppDestination.QUEUE -> R.string.nav_runs
         AppDestination.SETTINGS -> R.string.nav_settings
     }
     return stringResource(resourceId)

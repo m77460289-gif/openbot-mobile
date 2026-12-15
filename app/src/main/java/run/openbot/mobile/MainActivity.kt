@@ -5,7 +5,9 @@ import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.viewmodel.compose.viewModel
 import run.openbot.mobile.data.local.AgentProfileDatabase
+import run.openbot.mobile.data.local.AgentRunDatabase
 import run.openbot.mobile.data.repository.AgentProfilesRepository
+import run.openbot.mobile.data.repository.AgentRunsRepository
 import run.openbot.mobile.feature.shell.OpenbotApp
 import run.openbot.mobile.feature.shell.OpenbotViewModel
 import run.openbot.mobile.platform.runtime.termux.TermuxRuntimeGateway
@@ -16,6 +18,7 @@ class MainActivity : AppCompatActivity() {
         val database = AgentProfileDatabase(applicationContext)
         OpenbotViewModel.Factory(
             AgentProfilesRepository(database),
+            AgentRunsRepository(AgentRunDatabase(applicationContext)),
             TermuxRuntimeGateway(applicationContext)
         )
     }

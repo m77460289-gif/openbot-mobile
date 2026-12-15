@@ -153,4 +153,46 @@ This is an explicit security permission. It gives OpenBot command access to the 
     
     
     
+
+    <string name="dashboard_eyebrow">YOUR LOCAL AI WORKSPACE</string>
+    <string name="dashboard_runtime_heading">Local runtime</string>
+    <string name="dashboard_runtime_ready">Runtime ready</string>
+    <string name="dashboard_runtime_setup">One-time setup</string>
+    <string name="dashboard_open_agents">Open agents</string>
+    <string name="dashboard_open_settings">Runtime settings</string>
+    <string name="dashboard_recent_runs">Recent executions</string>
+    <string name="dashboard_no_runs">Your CLI executions will appear here.</string>
+    <string name="termux_setup_deferred_title">Termux setup paused</string>
+    <string name="termux_setup_deferred_body">The setup reminder is paused. You can continue whenever you are ready.</string>
+    <string name="debian_setup_deferred_title">Debian setup paused</string>
+    <string name="debian_setup_deferred_body">Debian installation was postponed. Open this step when you want to continue.</string>
+    <string name="continue_setup">Continue setup</string>
+    <string name="setup_later">Not now</string>
+    <string name="connection_auto_verifying">Checking the Termux connection automatically…</string>
+    <string name="connection_verified_saved">Connection verified and saved on this device.</string>
+    <string name="connection_retry">Retry connection</string>
+    <string name="connection_recheck_hint">No repeated test is needed. Recheck only if the connection stops working.</string>
+    <string name="debian_auto_checking">Checking the saved Debian environment…</string>
+    <string name="debian_startup_verifying">Debian detected. Verifying its startup automatically…</string>
+    <string name="debian_ready_saved">Debian startup verified. This status is saved on this device.</string>
+    <string name="debian_check_again">Check Debian status again</string>
+    <string name="debian_recheck_hint">The environment is remembered. A manual check is only needed after changes inside Termux.</string>
+    <string name="runs_title">Execution history</string>
+    <string name="nav_runs">Runs</string>
+    <string name="runs_empty_title">No CLI sessions yet</string>
+    <string name="runs_empty_body">Launch an agent from the Agents tab. Each Termux terminal session will be recorded here.</string>
+    <string name="run_launching">Opening Termux terminal…</string>
+    <string name="run_running">Session request sent to Termux</string>
+    <string name="run_succeeded">Finished successfully</string>
+    <string name="run_failed">Exited with an error</string>
+    <string name="run_exit_code">Exit code: %1$d</string>
+    <string name="run_started_at">Started %1$s</string>
+    <string name="agent_launch_in_termux">Run in Debian terminal</string>
+    <string name="agent_runtime_required">Verify the Debian runtime before launching this CLI.</string>
+    <string name="agent_profile_only">Profile saved · CLI installation is not verified.</string>
+    <string name="agent_run_help">This opens a real Termux terminal session and runs the selected Debian CLI. Interactive input and output stay in Termux. On Android 10+, Termux may need its optional Display over other apps permission; otherwise open the Termux notification.</string>
+    <string name="agent_runs_count">Execution history · %1$d</string>
+    <string name="appearance_section">Appearance</string>
+    <string name="runtime_section">Runtime setup</string>
+    <string name="play_protect_note_body">Play Protect may recommend scanning APKs installed outside Google Play. This is a system security check, not a malware verdict. Choose Scan app and review Google's result. OpenBot cannot bypass or suppress this check.</string>
 </resources>

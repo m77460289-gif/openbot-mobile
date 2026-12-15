@@ -11,7 +11,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import run.openbot.mobile.core.model.AgentProfile
 import run.openbot.mobile.core.model.AgentProvider
+import run.openbot.mobile.core.model.AgentRun
 import run.openbot.mobile.data.repository.AgentProfilesRepository
+import run.openbot.mobile.data.repository.AgentRunsRepository
 import run.openbot.mobile.platform.runtime.termux.TermuxRuntimeGateway
 import run.openbot.mobile.platform.runtime.termux.TermuxRuntimeResultBus
 import run.openbot.mobile.platform.runtime.termux.TermuxRuntimeStatus
@@ -19,6 +21,7 @@ import run.openbot.mobile.platform.runtime.termux.TermuxRuntimeNotice
 
 class OpenbotViewModel(
     private val agentProfilesRepository: AgentProfilesRepository,
+    private val agentRunsRepository: AgentRunsRepository,
     private val termuxRuntimeGateway: TermuxRuntimeGateway
 ) : ViewModel() {
     private val mutableUiState = MutableStateFlow(OpenbotUiState())
@@ -44,13 +47,30 @@ class OpenbotViewModel(
             }
         }
         viewModelScope.launch {
-            TermuxRuntimeResultBus.results.collect(termuxRuntimeGateway::acceptCommandResult)
+            runCatching { refreshAgentRuns() }
+                .onFailure {
+                    mutableUiState.update {
+                        it.copy(errorMessage = "Could not load execution history.")
+                    }
+                }
+        }
+        viewModelScope.launch {
+            TermuxRuntimeResultBus.results.collect { result ->
+                termuxRuntimeGateway.acceptCommandResult(result)
+                if (result.runId != null) refreshAgentRuns()
+            }
         }
     }
 
     fun selectDestination(destination: AppDestination) {
         mutableUiState.update { it.copy(destination = destination, errorMessage = null) }
         if (destination == AppDestination.SETTINGS) termuxRuntimeGateway.refresh()
+        if (destination == AppDestination.QUEUE) viewModelScope.launch { refreshAgentRuns() }
+    }
+
+    fun onAppResumed() {
+        termuxRuntimeGateway.onAppResumed()
+        viewModelScope.launch { refreshAgentRuns() }
     }
 
     fun clearError() {
@@ -65,9 +85,9 @@ class OpenbotViewModel(
                 mutableUiState.update {
                     it.copy(isCreateAgentDialogVisible = false, errorMessage = null)
                 }
-            }.onFailure {
-                mutableUiState.update {
-                    it.copy(errorMessage = "Could not save this agent profile.")
+            }.onFailure { error ->
+                mutableUiState.update { state ->
+                    state.copy(errorMessage = error.message ?: "Could not save this agent profile.")
                 }
             }
         }
@@ -82,6 +102,40 @@ class OpenbotViewModel(
                     }
                 }
         }
+    }
+
+    fun launchAgent(profile: AgentProfile) {
+        viewModelScope.launch {
+            val run = runCatching { agentRunsRepository.createRun(profile) }
+                .getOrElse {
+                    mutableUiState.update { state ->
+                        state.copy(errorMessage = "Could not create an execution record.")
+                    }
+                    return@launch
+                }
+
+            mutableUiState.update { state ->
+                state.copy(agentRuns = listOf(run) + state.agentRuns)
+            }
+
+            if (!termuxRuntimeGateway.launchAgentSession(profile, run.id)) {
+                runCatching {
+                    agentRunsRepository.failRun(
+                        run.id,
+                        "Termux is not connected or Debian startup has not been verified."
+                    )
+                }
+                refreshAgentRuns()
+                mutableUiState.update {
+                    it.copy(errorMessage = "The CLI session could not be started. Check the local runtime status.")
+                }
+            }
+        }
+    }
+
+    private suspend fun refreshAgentRuns() {
+        val runs = agentRunsRepository.refresh()
+        mutableUiState.update { it.copy(agentRuns = runs) }
     }
 
     fun refreshTermuxStatus() = termuxRuntimeGateway.refresh()
@@ -125,22 +179,25 @@ class OpenbotViewModel(
         }
     }
 
+    fun deferTermuxSetup() = termuxRuntimeGateway.deferTermuxSetup()
+    fun resumeTermuxSetup() = termuxRuntimeGateway.resumeTermuxSetup()
+    fun deferDebianSetup() = termuxRuntimeGateway.deferDebianSetup()
+    fun resumeDebianSetup() = termuxRuntimeGateway.resumeDebianSetup()
+
     fun testTermuxConnection() = termuxRuntimeGateway.runConnectionTest()
-
     fun inspectDebianEnvironment() = termuxRuntimeGateway.inspectDebianEnvironment()
-
     fun testDebianStartup() = termuxRuntimeGateway.testDebianStartup()
-
     fun installDebianEnvironment() = termuxRuntimeGateway.installDebianEnvironment()
 
     class Factory(
         private val repository: AgentProfilesRepository,
+        private val runsRepository: AgentRunsRepository,
         private val termuxRuntimeGateway: TermuxRuntimeGateway
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             require(modelClass.isAssignableFrom(OpenbotViewModel::class.java))
-            return OpenbotViewModel(repository, termuxRuntimeGateway) as T
+            return OpenbotViewModel(repository, runsRepository, termuxRuntimeGateway) as T
         }
     }
 }
@@ -148,6 +205,7 @@ class OpenbotViewModel(
 data class OpenbotUiState(
     val destination: AppDestination = AppDestination.DASHBOARD,
     val agentProfiles: List<AgentProfile> = emptyList(),
+    val agentRuns: List<AgentRun> = emptyList(),
     val isCreateAgentDialogVisible: Boolean = false,
     val errorMessage: String? = null,
     val runtimeStatus: TermuxRuntimeStatus = TermuxRuntimeStatus()
