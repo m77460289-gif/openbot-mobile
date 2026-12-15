@@ -194,5 +194,5 @@ This is an explicit security permission. It gives OpenBot command access to the 
     <string name="agent_runs_count">Execution history · %1$d</string>
     <string name="appearance_section">Appearance</string>
     <string name="runtime_section">Runtime setup</string>
-    <string name="play_protect_note_body">Play Protect may recommend scanning APKs installed outside Google Play. This is a system security check, not a malware verdict. Choose Scan app and review Google's result. OpenBot cannot bypass or suppress this check.</string>
+    <string name="play_protect_note_body">Play Protect may recommend scanning an APK installed outside Google Play. This is a system security check, not a malware verdict. Choose Scan app and review the result from Google. OpenBot cannot bypass or suppress this check.</string>
 </resources>
