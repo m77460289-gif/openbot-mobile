@@ -1,5 +1,10 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
+
 val stableDebugKeystorePath = providers.environmentVariable("OPENBOT_DEBUG_KEYSTORE_PATH").orNull
 val stableDebugStorePassword = providers.environmentVariable("OPENBOT_DEBUG_STORE_PASSWORD").orNull
 val stableDebugKeyPassword = providers.environmentVariable("OPENBOT_DEBUG_KEY_PASSWORD").orNull
@@ -10,11 +15,6 @@ val hasStableDebugSigning = listOf(
     stableDebugKeyPassword,
     stableDebugKeyAlias
 ).all { !it.isNullOrBlank() }
-
-plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.plugin.compose")
-}
 
 android {
     namespace = "run.openbot.mobile"
