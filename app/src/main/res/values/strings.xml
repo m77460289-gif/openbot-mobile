@@ -113,4 +113,24 @@ This is an explicit security permission. It gives OpenBot command access to the 
     <string name="language_system_current">Following device language · %1$s</string>
 
     <string name="debian_install_failed_state">Installation failed</string>
+
+    <string name="runtime_overview_title">Local runtime</string>
+    <string name="runtime_ready">Ready</string>
+    <string name="runtime_setup_required">Setup needed</string>
+    <string name="open_runtime_settings">Open runtime settings</string>
+    <string name="termux_install_title">Termux is required</string>
+    <string name="termux_missing_body">Install the official Termux app first. OpenBot uses it to run terminal tools locally on this device.</string>
+    <string name="install_termux">Open official Termux download</string>
+    <string name="termux_source_warning">Use one official source consistently (GitHub Releases or F-Droid). Do not switch sources for updates because their signing keys differ.</string>
+    <string name="notice_termux_install_open_failed">Could not open the official Termux download page.</string>
+    <string name="debian_needs_termux_connection">Connect Termux and grant RUN_COMMAND before checking or installing Debian.</string>
+    <string name="install_debian">Install Debian environment</string>
+    <string name="debian_install_confirm_title">Install Debian in Termux?</string>
+    <string name="debian_install_confirm_body">OpenBot will update Termux package indexes, install proot-distro, download the Debian root filesystem and verify that Debian starts. This uses network data and can take several minutes. Use Wi-Fi when possible. No root access is required.</string>
+    <string name="debian_install_confirm_action">Start installation</string>
+    <string name="debian_installing">Installing proot-distro and Debian… Keep Termux installed and allow the process to finish.</string>
+    <string name="debian_install_wait_note">Installation is running inside Termux. Do not reinstall or remove the Termux environment while it is in progress.</string>
+    <string name="notice_debian_install_waiting">Debian installation started. Termux is downloading and preparing the Linux environment…</string>
+    <string name="notice_debian_install_success">Debian was installed and started successfully. Its OS and CPU architecture were verified.</string>
+    <string name="notice_debian_install_failed">Debian installation did not complete. Review the command output, check the Termux repository/network, then check status and retry.</string>
 </resources>
