@@ -35,13 +35,26 @@ Not implemented yet:
 - AI provider credentials, model connections or network requests.
 - Real workspace file access, session persistence, queues or agent messaging.
 
-## Build requirements
+## Build
+
+Requirements:
 
 - JDK 17 or newer.
-- Android SDK Platform 36 and matching build tools.
-- Gradle 9.6.0 or a compatible Gradle installation.
+- Android SDK Platform 36 and Build Tools 36.0.0.
+- Network access to Google Maven, Maven Central and the Gradle distribution host on the first build.
 
-The Gradle wrapper binary is not checked in this initial scaffold. Generate it with `gradle wrapper --gradle-version 9.6.0 --distribution-type bin`, then run `./gradlew testDebugUnitTest` and `./gradlew assembleDebug`.
+The official Gradle Wrapper is included and pins Gradle 9.6.0 with distribution checksum verification. Run:
+
+```bash
+./gradlew testDebugUnitTest
+./gradlew assembleDebug
+```
+
+The debug APK is produced at:
+
+`app/build/outputs/apk/debug/app-debug.apk`
+
+GitHub Actions runs unit tests and assembles the debug APK on pushes, pull requests and manual workflow dispatches. The APK is retained as a workflow artifact for seven days.
 
 ## Package
 
