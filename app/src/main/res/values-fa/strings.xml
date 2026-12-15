@@ -132,23 +132,23 @@
     <string name="notice_debian_install_success">Debian با موفقیت نصب و اجرا شد. سیستم‌عامل و معماری پردازنده آن نیز تأیید شدند.</string>
     <string name="notice_debian_install_failed">نصب Debian کامل نشد. خروجی فرمان، مخزن Termux و اتصال اینترنت را بررسی کن؛ سپس وضعیت را دوباره بررسی و نصب را تکرار کن.</string>
 
-    <string name="runtime_overview_title">محیط اجرای محلی</string>
-    <string name="runtime_ready">آماده</string>
-    <string name="runtime_setup_required">نیازمند راه‌اندازی</string>
-    <string name="open_runtime_settings">رفتن به تنظیمات محیط اجرا</string>
-    <string name="termux_install_title">Termux موردنیاز است</string>
-    <string name="termux_missing_body">ابتدا برنامه رسمی Termux را نصب کن. OpenBot برای اجرای ابزارهای ترمینالی روی همین گوشی از آن استفاده می‌کند.</string>
-    <string name="install_termux">باز کردن صفحه رسمی دانلود Termux</string>
-    <string name="termux_source_warning">همیشه از یک منبع رسمی ثابت (GitHub Releases یا F-Droid) استفاده کن. برای به‌روزرسانی بین این دو منبع جابه‌جا نشو؛ کلیدهای امضای آن‌ها متفاوت است.</string>
-    <string name="notice_termux_install_open_failed">باز کردن صفحه رسمی دانلود Termux ممکن نشد.</string>
-    <string name="debian_needs_termux_connection">برای بررسی یا نصب Debian ابتدا Termux را متصل کن و مجوز RUN_COMMAND را بده.</string>
-    <string name="install_debian">نصب محیط Debian</string>
-    <string name="debian_install_confirm_title">Debian در Termux نصب شود؟</string>
-    <string name="debian_install_confirm_body">OpenBot فهرست بسته‌های Termux را به‌روزرسانی می‌کند، proot-distro را نصب می‌کند، فایل‌سیستم Debian را دانلود می‌کند و راه‌اندازی Debian را آزمایش می‌کند. این کار از اینترنت استفاده می‌کند و ممکن است چند دقیقه طول بکشد. بهتر است از Wi-Fi استفاده کنی. دسترسی روت لازم نیست.</string>
-    <string name="debian_install_confirm_action">شروع نصب</string>
-    <string name="debian_installing">در حال نصب proot-distro و Debian… Termux را حذف نکن و اجازه بده عملیات کامل شود.</string>
-    <string name="debian_install_wait_note">نصب داخل Termux در حال انجام است. تا پایان عملیات محیط Termux را حذف یا دوباره نصب نکن.</string>
-    <string name="notice_debian_install_waiting">نصب Debian شروع شد. Termux در حال دانلود و آماده‌سازی محیط لینوکس است…</string>
-    <string name="notice_debian_install_success">Debian با موفقیت نصب و اجرا شد. سیستم‌عامل و معماری پردازنده آن نیز تأیید شدند.</string>
-    <string name="notice_debian_install_failed">نصب Debian کامل نشد. خروجی فرمان، مخزن Termux و اتصال اینترنت را بررسی کن؛ سپس وضعیت را دوباره بررسی و نصب را تکرار کن.</string>
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
 </resources>
