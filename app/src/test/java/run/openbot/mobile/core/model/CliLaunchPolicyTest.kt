@@ -26,7 +26,7 @@ class CliLaunchPolicyTest {
         assertEquals("login", args[0])
         assertEquals("debian", args[1])
         assertEquals("/bin/sh", args[3])
-        assertEquals("cd \"\$1\" && shift && exec \"\$@\", args[5])
+        assertEquals("cd \"\$1\" && shift && exec \"\$@\"", args[5])
         assertEquals("/root/project", args[7])
         assertEquals("opencode", args[8])
         assertEquals("--model", args[9])

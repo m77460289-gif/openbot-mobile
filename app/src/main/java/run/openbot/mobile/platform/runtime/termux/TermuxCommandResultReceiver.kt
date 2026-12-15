@@ -3,6 +3,7 @@ package run.openbot.mobile.platform.runtime.termux
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -37,7 +38,7 @@ class TermuxCommandResultReceiver : BroadcastReceiver() {
         val pendingResult = goAsync()
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             try {
-                runCatching {
+                val persistenceResult = runCatching {
                     val database = AgentRunDatabase(context)
                     try {
                         val completed = database.completeRun(
@@ -53,6 +54,9 @@ class TermuxCommandResultReceiver : BroadcastReceiver() {
                         database.close()
                     }
                 }
+                persistenceResult.exceptionOrNull()?.let { error ->
+                    Log.e(TAG, "Could not save CLI session result.", error)
+                }
                 TermuxRuntimeResultBus.publish(result)
             } finally {
                 pendingResult.finish()
@@ -61,6 +65,7 @@ class TermuxCommandResultReceiver : BroadcastReceiver() {
     }
 
     private companion object {
+        const val TAG = "OpenBotRuntime"
         const val INVALID_REQUEST_ID = -1
         const val EXTRA_RESULT_BUNDLE = "result"
         const val EXTRA_STDOUT = "stdout"

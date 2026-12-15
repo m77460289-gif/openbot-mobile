@@ -119,11 +119,16 @@ class OpenbotViewModel(
             }
 
             if (!termuxRuntimeGateway.launchAgentSession(profile, run.id)) {
-                runCatching {
+                val persistenceResult = runCatching {
                     agentRunsRepository.failRun(
                         run.id,
                         "Termux is not connected or Debian startup has not been verified."
                     )
+                }
+                if (persistenceResult.isFailure) {
+                    mutableUiState.update { state ->
+                        state.copy(errorMessage = "The failed launch could not be saved to execution history.")
+                    }
                 }
                 refreshAgentRuns()
                 mutableUiState.update {
