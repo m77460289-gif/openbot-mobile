@@ -28,30 +28,31 @@ OpenBot does not require root access.
 
 OpenBot displays a one-time security notice on first launch and explains what the permission enables. The permission is powerful: it permits the app to execute commands inside Termux. Only grant it to applications you trust.
 
-## Connection-test behavior
+## Debian status inspection
 
-The connection-test command is fixed and read-only. Termux can include terminal transcript text such as "[Process completed - press Enter]" after the command output. OpenBot therefore validates that the unique OPENBOT_TERMUX_BRIDGE_OK marker is present in the successful result instead of requiring stdout to equal the marker byte-for-byte.
-
-The command is explicitly routed to Termux's app-shell runner and background mode. This keeps the smoke test out of an interactive terminal session.
-
-## Debian inspection
-
-After the bridge succeeds, the app can run a second fixed, read-only command. It checks whether proot-distro exists and lists installed container names using:
+After the Termux bridge succeeds, OpenBot can run a fixed, read-only check:
 
        proot-distro list -q
 
-It does not install packages, download an image or modify the Termux environment. The output is used to identify whether Debian is already installed. The following milestone will add a user-confirmed Debian bootstrap flow.
+This checks whether proot-distro exists and whether a Debian container is registered. It does not install packages or change the environment.
+
+## Debian startup verification
+
+When Debian is listed as installed, OpenBot can launch the existing container with a single non-interactive command:
+
+       proot-distro login debian -- /bin/sh -c '<read-only diagnostic>'
+
+The diagnostic reads /etc/os-release and uname -m and emits a unique success marker. It does not run apt, install packages, change files or start a persistent shell session. A successful check proves that the installed Debian rootfs can start and execute a basic shell command; it does not yet prove that a user-selected agent CLI is installed.
 
 ## Security boundaries
 
 - The app requires the explicit Android RUN_COMMAND permission and the Termux allow-external-apps setting.
-- Commands used by the bridge and Debian inspection are fixed constants. The app does not insert Agent names, executable names or arbitrary user-entered text into shell commands.
+- Commands used by the bridge, Debian inspection and startup verification are fixed constants. Agent names, executable names and arbitrary user-entered text are never interpolated into shell commands.
 - The result receiver is non-exported.
 - Each request has a unique request ID so a late or stale response cannot be mistaken for the result of a newer request.
 - Command responses are bounded before display and each operation has a timeout.
 
-Official Termux documentation:
-https://github.com/termux/termux-app/wiki/RUN_COMMAND-Intent
+Official documentation:
 
-Official proot-distro documentation:
-https://github.com/termux/proot-distro
+- Termux RUN_COMMAND: https://github.com/termux/termux-app/wiki/RUN_COMMAND-Intent
+- PRoot-Distro: https://github.com/termux/proot-distro

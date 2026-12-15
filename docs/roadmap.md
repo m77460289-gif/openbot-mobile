@@ -6,7 +6,7 @@
 - Input validation and unit tests.
 - Green CI baseline and automated GitHub pre-release workflow.
 
-## 1. Termux bridge — implemented, device verification in progress
+## 1. Termux bridge — implemented
 - Detect Termux and RUN_COMMAND permission.
 - Explain and gate the allow-external-apps setting.
 - Fixed read-only command bridge with result IDs, transcript-safe marker validation and timeouts.
@@ -14,13 +14,13 @@
 - Persian and English language support.
 - Read-only proot-distro and Debian installation inspection.
 
-## 2. Debian PRoot bootstrap — next
-- User-confirmed installation of proot-distro and Debian.
-- Progress, bounded logs, cancellation and recoverable failure states.
-- Verify Debian entry point, architecture and package manager.
-- Never run installation or package upgrades silently.
+## 2. Debian environment — startup verification added
+- Verify the installed Debian container starts and can execute a shell command.
+- Read OS release and CPU architecture.
+- Keep diagnostics read-only and bounded.
+- Next: controlled Debian bootstrap only for devices where Debian is missing.
 
-## 3. Process and terminal runtime
+## 3. Process and terminal runtime — next
 - Process/session lifecycle contract.
 - Launch allowlisted CLI executables without shell interpolation.
 - PTY attach, resize, input, output, exit and reconnection.

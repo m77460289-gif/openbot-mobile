@@ -116,6 +116,8 @@ class OpenbotViewModel(
 
     fun inspectDebianEnvironment() = termuxRuntimeGateway.inspectDebianEnvironment()
 
+    fun testDebianStartup() = termuxRuntimeGateway.testDebianStartup()
+
     class Factory(
         private val repository: AgentProfilesRepository,
         private val termuxRuntimeGateway: TermuxRuntimeGateway

@@ -96,4 +96,17 @@
     <string name="provider_claude">Claude Code</string>
     <string name="provider_gemini">Gemini CLI</string>
     <string name="provider_custom">سفارشی</string>
+
+    <string name="termux_bridge_subtitle">وضعیت مجوز و ارتباط فرمان محلی</string>
+    <string name="debian_card_subtitle">بررسی وجود محیط و عیب‌یابی راه‌اندازی</string>
+    <string name="debian_check_read_only">این آزمایش فقط محیط نصب‌شده را باز می‌کند و نسخه سیستم‌عامل و معماری پردازنده را می‌خواند؛ هیچ بسته‌ای نصب یا تغییر داده نمی‌شود.</string>
+    <string name="debian_test_start">آزمایش راه‌اندازی Debian</string>
+    <string name="debian_test_starting">در حال راه‌اندازی Debian…</string>
+    <string name="debian_starting">در حال راه‌اندازی</string>
+    <string name="debian_startup_verified">راه‌اندازی تأیید شد</string>
+    <string name="notice_debian_startup_waiting">در حال باز کردن محیط Debian نصب‌شده و بررسی سیستم‌عامل آن…</string>
+    <string name="notice_debian_startup_success">Debian با موفقیت اجرا شد. پوسته، اطلاعات سیستم‌عامل و معماری پردازنده تأیید شدند.</string>
+    <string name="notice_debian_startup_failed">Debian در فهرست نصب‌شده‌ها وجود دارد، اما آزمایش راه‌اندازی موفق نشد. خروجی را بررسی و دوباره تلاش کن.</string>
+    <string name="language_subtitle">زبان نمایش رابط OpenBot را انتخاب کن</string>
+    <string name="language_system_current">پیروی از زبان دستگاه · %1$s</string>
 </resources>

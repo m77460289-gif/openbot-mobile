@@ -79,7 +79,7 @@ fun OpenbotApp(viewModel: OpenbotViewModel) {
         Column(Modifier.fillMaxSize().padding(padding).padding(18.dp)) {
             Text("OPENBOT", color = Accent, style = MaterialTheme.typography.labelLarge)
             Text(
-                stringResource(R.string.mobile_workspace),
+                screenTitle(state.destination),
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -112,7 +112,8 @@ fun OpenbotApp(viewModel: OpenbotViewModel) {
                         onOpenTermux = viewModel::openTermux,
                         onOpenPermissions = viewModel::openAppPermissionSettings,
                         onTestConnection = viewModel::testTermuxConnection,
-                        onInspectDebian = viewModel::inspectDebianEnvironment
+                        onInspectDebian = viewModel::inspectDebianEnvironment,
+                        onTestDebian = viewModel::testDebianStartup
                     )
             }
         }
@@ -199,28 +200,42 @@ private fun SettingsScreen(
     onOpenTermux: () -> Unit,
     onOpenPermissions: () -> Unit,
     onTestConnection: () -> Unit,
-    onInspectDebian: () -> Unit
+    onInspectDebian: () -> Unit,
+    onTestDebian: () -> Unit
 ) {
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text(stringResource(R.string.nav_settings), style = MaterialTheme.typography.headlineSmall)
         LanguageSettings()
 
         Card(
             colors = CardDefaults.cardColors(containerColor = Panel),
-            shape = RoundedCornerShape(18.dp)
+            shape = RoundedCornerShape(20.dp)
         ) {
             Column(
-                Modifier.fillMaxWidth().padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                Modifier.fillMaxWidth().padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(stringResource(R.string.termux_bridge), style = MaterialTheme.typography.titleLarge)
-                Text(
-                    runtimeSummary(status),
-                    color = if (status.isConnected) Accent else MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.Terminal, contentDescription = null, tint = Accent)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.termux_bridge), style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            stringResource(R.string.termux_bridge_subtitle),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    RuntimeStatusPill(
+                        text = runtimeSummary(status),
+                        success = status.isConnected
+                    )
+                }
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
                 StatusLine(
                     stringResource(R.string.termux_app),
                     if (status.isInstalled) stringResource(R.string.detected)
@@ -233,22 +248,28 @@ private fun SettingsScreen(
                 )
 
                 if (!status.hasRunCommandPermission || !status.isConnected) {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Text(
-                        stringResource(R.string.termux_setup_heading),
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    Text(stringResource(R.string.termux_setup_line_1))
-                    CodeSurface(stringResource(R.string.termux_setup_command))
-                    Text(stringResource(R.string.termux_setup_line_2))
-                    CodeSurface(stringResource(R.string.termux_allow_external))
-                    Text(stringResource(R.string.termux_setup_line_3))
-                    Text(stringResource(R.string.termux_setup_line_4))
-                    Text(
-                        stringResource(R.string.termux_setup_security_note),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodySmall
-                    )
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(9.dp)
+                        ) {
+                            Text(stringResource(R.string.termux_setup_heading), style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.termux_setup_line_1))
+                            CodeSurface(stringResource(R.string.termux_setup_command))
+                            Text(stringResource(R.string.termux_setup_line_2))
+                            CodeSurface(stringResource(R.string.termux_allow_external))
+                            Text(stringResource(R.string.termux_setup_line_3))
+                            Text(stringResource(R.string.termux_setup_line_4))
+                            Text(
+                                stringResource(R.string.termux_setup_security_note),
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
                 }
 
                 OutlinedButton(onClick = onOpenTermux, modifier = Modifier.fillMaxWidth()) {
@@ -276,30 +297,50 @@ private fun SettingsScreen(
                         runtimeNoticeText(notice),
                         color = if (
                             notice == TermuxRuntimeNotice.CONNECTION_SUCCESS ||
-                            notice == TermuxRuntimeNotice.DEBIAN_INSTALLED
+                            notice == TermuxRuntimeNotice.DEBIAN_INSTALLED ||
+                            notice == TermuxRuntimeNotice.DEBIAN_STARTUP_SUCCESS
                         ) Accent else MaterialTheme.colorScheme.onSurface
                     )
                 }
                 status.detail?.let {
                     Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                status.output?.let {
+                if (status.output != null &&
+                    status.notice != TermuxRuntimeNotice.DEBIAN_STARTUP_SUCCESS &&
+                    status.notice != TermuxRuntimeNotice.DEBIAN_STARTUP_FAILED
+                ) {
                     Text(stringResource(R.string.connection_output), style = MaterialTheme.typography.labelLarge)
-                    CodeSurface(it)
+                    CodeSurface(status.output)
                 }
             }
         }
 
         Card(
             colors = CardDefaults.cardColors(containerColor = Panel),
-            shape = RoundedCornerShape(18.dp)
+            shape = RoundedCornerShape(20.dp)
         ) {
             Column(
-                Modifier.fillMaxWidth().padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                Modifier.fillMaxWidth().padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(stringResource(R.string.debian_environment), style = MaterialTheme.typography.titleLarge)
-                Text(debianStatusText(status.debianState))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.Storage, contentDescription = null, tint = Accent)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.debian_environment), style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            stringResource(R.string.debian_card_subtitle),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    RuntimeStatusPill(
+                        text = debianStatusText(status.debianState),
+                        success = status.debianState == DebianEnvironmentState.INSTALLED ||
+                            status.debianState == DebianEnvironmentState.STARTUP_VERIFIED
+                    )
+                }
+
                 Button(
                     onClick = onInspectDebian,
                     enabled = status.canInspectDebian,
@@ -310,8 +351,140 @@ private fun SettingsScreen(
                         else stringResource(R.string.check_debian_status)
                     )
                 }
+
+                Button(
+                    onClick = onTestDebian,
+                    enabled = status.canTestDebian,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        if (status.isTestingDebian) stringResource(R.string.debian_test_starting)
+                        else stringResource(R.string.debian_test_start)
+                    )
+                }
+
                 Text(
-                    stringResource(R.string.notice_debian_waiting),
+                    stringResource(R.string.debian_check_read_only),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
+                )
+
+                if (status.notice == TermuxRuntimeNotice.DEBIAN_STARTUP_SUCCESS ||
+                    status.notice == TermuxRuntimeNotice.DEBIAN_STARTUP_FAILED
+                ) {
+                    status.output?.let { CodeSurface(it) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LanguageSettings() {
+    val configuration = LocalConfiguration.current
+    val systemLanguageTag = configuration.locales[0].language
+    val explicitLocale = AppCompatDelegate.getApplicationLocales().get(0)?.language
+    val selectedLanguage = when {
+        explicitLocale == null -> "system"
+        explicitLocale.startsWith("fa") -> "fa"
+        else -> "en"
+    }
+    val effectiveLanguage = if (systemLanguageTag.startsWith("fa")) {
+        stringResource(R.string.language_persian)
+    } else {
+        stringResource(R.string.language_english)
+    }
+    val selectedLabel = when (selectedLanguage) {
+        "fa" -> stringResource(R.string.language_persian)
+        "en" -> stringResource(R.string.language_english)
+        else -> stringResource(R.string.language_system)
+    }
+    var expanded by rememberSaveable { mutableStateOf(false) }
+
+    Card(
+        colors = CardDefaults.cardColors(containerColor = Panel),
+        shape = RoundedCornerShape(20.dp)
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.Language, contentDescription = null, tint = Accent)
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.language), style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        stringResource(R.string.language_subtitle),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+
+            Box {
+                OutlinedButton(
+                    onClick = { expanded = true },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 13.dp)
+                ) {
+                    Icon(Icons.Outlined.Translate, contentDescription = null)
+                    Spacer(Modifier.width(12.dp))
+                    Text(selectedLabel, modifier = Modifier.weight(1f))
+                    Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null)
+                }
+
+                DropdownMenu(
+                    expanded = expanded,
+                    onDismissRequest = { expanded = false },
+                    modifier = Modifier.width(260.dp)
+                ) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.language_system)) },
+                        leadingIcon = { Icon(Icons.Outlined.PhoneAndroid, contentDescription = null) },
+                        trailingIcon = {
+                            if (selectedLanguage == "system") {
+                                Icon(Icons.Outlined.Check, contentDescription = null, tint = Accent)
+                            }
+                        },
+                        onClick = {
+                            expanded = false
+                            AppCompatDelegate.setApplicationLocales(LocaleListCompat.getEmptyLocaleList())
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.language_persian)) },
+                        leadingIcon = { Icon(Icons.Outlined.Translate, contentDescription = null) },
+                        trailingIcon = {
+                            if (selectedLanguage == "fa") {
+                                Icon(Icons.Outlined.Check, contentDescription = null, tint = Accent)
+                            }
+                        },
+                        onClick = {
+                            expanded = false
+                            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("fa"))
+                        }
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.language_english)) },
+                        leadingIcon = { Icon(Icons.Outlined.Translate, contentDescription = null) },
+                        trailingIcon = {
+                            if (selectedLanguage == "en") {
+                                Icon(Icons.Outlined.Check, contentDescription = null, tint = Accent)
+                            }
+                        },
+                        onClick = {
+                            expanded = false
+                            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("en"))
+                        }
+                    )
+                }
+            }
+
+            if (selectedLanguage == "system") {
+                Text(
+                    stringResource(R.string.language_system_current, effectiveLanguage),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall
                 )
@@ -321,52 +494,19 @@ private fun SettingsScreen(
 }
 
 @Composable
-private fun LanguageSettings() {
-    val configuration = LocalConfiguration.current
-    val appLocaleTags = AppCompatDelegate.getApplicationLocales().toLanguageTags()
-    val language = when {
-        appLocaleTags.isBlank() -> "system"
-        appLocaleTags.startsWith("fa") -> "fa"
-        else -> "en"
-    }
-    val systemLanguage = configuration.locales[0].language
-    val currentLanguageLabel = when {
-        language == "system" && systemLanguage == "fa" -> stringResource(R.string.language_persian)
-        language == "system" -> stringResource(R.string.language_english)
-        language == "fa" -> stringResource(R.string.language_persian)
-        else -> stringResource(R.string.language_english)
-    }
-
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.language), style = MaterialTheme.typography.titleMedium)
+private fun RuntimeStatusPill(text: String, success: Boolean) {
+    Surface(
+        color = if (success) Accent.copy(alpha = 0.13f)
+        else MaterialTheme.colorScheme.surfaceVariant,
+        shape = RoundedCornerShape(50)
+    ) {
         Text(
-            currentLanguageLabel,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodySmall
+            text = text,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            color = if (success) Accent else MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(
-                selected = language == "system",
-                onClick = {
-                    AppCompatDelegate.setApplicationLocales(LocaleListCompat.getEmptyLocaleList())
-                },
-                label = { Text(stringResource(R.string.language_system)) }
-            )
-            FilterChip(
-                selected = language == "fa",
-                onClick = {
-                    AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("fa"))
-                },
-                label = { Text(stringResource(R.string.language_persian)) }
-            )
-            FilterChip(
-                selected = language == "en",
-                onClick = {
-                    AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("en"))
-                },
-                label = { Text(stringResource(R.string.language_english)) }
-            )
-        }
     }
 }
 
@@ -555,6 +695,9 @@ private fun runtimeNoticeText(notice: TermuxRuntimeNotice): String {
         TermuxRuntimeNotice.DEBIAN_NOT_INSTALLED -> R.string.notice_debian_missing
         TermuxRuntimeNotice.DEBIAN_INSTALLED -> R.string.notice_debian_installed
         TermuxRuntimeNotice.DEBIAN_CHECK_FAILED -> R.string.notice_debian_check_failed
+        TermuxRuntimeNotice.DEBIAN_STARTUP_WAITING -> R.string.notice_debian_startup_waiting
+        TermuxRuntimeNotice.DEBIAN_STARTUP_SUCCESS -> R.string.notice_debian_startup_success
+        TermuxRuntimeNotice.DEBIAN_STARTUP_FAILED -> R.string.notice_debian_startup_failed
     }
     return stringResource(resourceId)
 }
@@ -567,7 +710,21 @@ private fun debianStatusText(state: DebianEnvironmentState): String {
         DebianEnvironmentState.PROOT_DISTRO_MISSING -> R.string.proot_distro_missing
         DebianEnvironmentState.DEBIAN_NOT_INSTALLED -> R.string.debian_not_installed
         DebianEnvironmentState.INSTALLED -> R.string.debian_installed
+        DebianEnvironmentState.STARTING -> R.string.debian_starting
+        DebianEnvironmentState.STARTUP_VERIFIED -> R.string.debian_startup_verified
         DebianEnvironmentState.ERROR -> R.string.debian_check_failed
+    }
+    return stringResource(resourceId)
+}
+
+@Composable
+private fun screenTitle(destination: AppDestination): String {
+    val resourceId = when (destination) {
+        AppDestination.DASHBOARD -> R.string.mobile_workspace
+        AppDestination.AGENTS -> R.string.nav_agents
+        AppDestination.WORKSPACES -> R.string.nav_workspaces
+        AppDestination.QUEUE -> R.string.nav_queue
+        AppDestination.SETTINGS -> R.string.nav_settings
     }
     return stringResource(resourceId)
 }

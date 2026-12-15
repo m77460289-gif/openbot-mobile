@@ -98,4 +98,17 @@ This is an explicit security permission. It gives OpenBot command access to the 
     <string name="provider_claude">Claude Code</string>
     <string name="provider_gemini">Gemini CLI</string>
     <string name="provider_custom">Custom</string>
+
+    <string name="termux_bridge_subtitle">Local command channel and permission status</string>
+    <string name="debian_card_subtitle">Container availability and startup diagnostics</string>
+    <string name="debian_check_read_only">The startup test only opens the existing container and reads its OS and CPU architecture. It does not install or change packages.</string>
+    <string name="debian_test_start">Test Debian startup</string>
+    <string name="debian_test_starting">Starting Debian…</string>
+    <string name="debian_starting">Starting</string>
+    <string name="debian_startup_verified">Startup verified</string>
+    <string name="notice_debian_startup_waiting">Starting the existing Debian container and checking its operating system…</string>
+    <string name="notice_debian_startup_success">Debian started successfully. The container shell, OS metadata and CPU architecture were verified.</string>
+    <string name="notice_debian_startup_failed">Debian is listed as installed, but its shell did not pass the startup check. Review the output and retry.</string>
+    <string name="language_subtitle">Choose how OpenBot displays its interface</string>
+    <string name="language_system_current">Following device language · %1$s</string>
 </resources>
