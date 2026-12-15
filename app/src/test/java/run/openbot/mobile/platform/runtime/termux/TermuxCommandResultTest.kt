@@ -98,6 +98,29 @@ class TermuxCommandResultTest {
         assertFalse(result.isDebianInstallationSuccessful())
     }
 
+    @Test
+    fun DebianInstallActionIsAvailableOnlyWhenInspectionConfirmsItIsMissing() {
+        assertTrue(
+            TermuxRuntimeStatus(
+                isConnected = true,
+                debianState = DebianEnvironmentState.DEBIAN_NOT_INSTALLED
+            ).canInstallDebian
+        )
+        assertFalse(
+            TermuxRuntimeStatus(
+                isConnected = true,
+                debianState = DebianEnvironmentState.ERROR
+            ).canInstallDebian
+        )
+        assertFalse(
+            TermuxRuntimeStatus(
+                isConnected = true,
+                isInstallingDebian = true,
+                debianState = DebianEnvironmentState.INSTALLING
+            ).canInstallDebian
+        )
+    }
+
     private fun successfulResult() = TermuxCommandResult(
         requestId = 123,
         stdout = TermuxCommandResult.CONNECTION_TEST_TOKEN,

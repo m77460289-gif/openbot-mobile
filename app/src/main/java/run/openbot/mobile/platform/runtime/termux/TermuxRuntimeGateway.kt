@@ -80,8 +80,7 @@ data class TermuxRuntimeStatus(
     val canInstallDebian: Boolean
         get() = isConnected &&
             (debianState == DebianEnvironmentState.PROOT_DISTRO_MISSING ||
-                debianState == DebianEnvironmentState.DEBIAN_NOT_INSTALLED ||
-                debianState == DebianEnvironmentState.ERROR) &&
+                debianState == DebianEnvironmentState.DEBIAN_NOT_INSTALLED) &&
             !isTesting &&
             !isCheckingDebian &&
             !isTestingDebian &&
@@ -582,14 +581,24 @@ class TermuxRuntimeGateway(context: Context) {
     }
 
     private fun finishWithStartError(notice: TermuxRuntimeNotice, detail: String? = null) {
+        val installationWasRunning = mutableState.value.isInstallingDebian
         clearActiveCommand()
-        mutableState.update {
-            it.copy(
+        mutableState.update { current ->
+            current.copy(
                 isTesting = false,
                 isCheckingDebian = false,
                 isTestingDebian = false,
                 isInstallingDebian = false,
-                notice = notice,
+                debianState = if (installationWasRunning) {
+                    DebianEnvironmentState.ERROR
+                } else {
+                    current.debianState
+                },
+                notice = if (installationWasRunning) {
+                    TermuxRuntimeNotice.DEBIAN_INSTALL_FAILED
+                } else {
+                    notice
+                },
                 detail = detail
             )
         }

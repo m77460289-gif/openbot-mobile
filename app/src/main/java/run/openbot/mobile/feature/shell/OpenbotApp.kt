@@ -845,7 +845,6 @@ private fun debianStatusText(state: DebianEnvironmentState): String {
         DebianEnvironmentState.INSTALLED -> R.string.debian_installed
         DebianEnvironmentState.STARTING -> R.string.debian_starting
         DebianEnvironmentState.INSTALLING -> R.string.debian_installing
-        DebianEnvironmentState.INSTALL_FAILED -> R.string.notice_debian_install_failed
         DebianEnvironmentState.STARTUP_VERIFIED -> R.string.debian_startup_verified
         DebianEnvironmentState.ERROR -> R.string.debian_check_failed
     }
