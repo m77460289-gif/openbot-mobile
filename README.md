@@ -14,7 +14,7 @@ The Android phone is the execution host. OpenBot uses Termux and Debian PRoot fo
 - User-confirmed Debian bootstrap: update Termux package indexes, install proot-distro, install Debian and verify the container shell, OS release and CPU architecture.
 - Interrupted-install recovery: an in-progress installation marker is persisted; before another install is offered, the app checks whether the Termux installation process is still running.
 - First CLI execution milestone: a saved agent profile can open a new Debian terminal session in Termux using a fixed command wrapper and separate argument array.
-- Execution history stores the profile, timestamps, status and exit code; the terminal transcript and credentials are not stored in the local run-history database.
+- Execution history distinguishes the handoff to Termux from the eventual exit result. The OpenBot launch button is released as soon as Termux accepts the session request; terminal transcripts and credentials are not stored in the run-history database.
 - Stable debug APK signing with CI certificate fingerprint verification before upload and release.
 
 ## Important runtime boundary
@@ -39,7 +39,7 @@ Setup can be deferred with **Not now**. The choice is saved; it is not shown as 
 1. Create an agent profile with the executable name installed inside Debian (for example, `opencode`).
 2. Wait until the local runtime status is ready.
 3. Select **Run in Debian terminal** on that profile.
-4. Termux opens a new interactive terminal session. Work in that terminal; when the command ends, its status and exit code appear in OpenBot → Runs.
+4. Termux opens a new interactive terminal session. OpenCode waits at its normal prompt for your instruction. Work in that terminal; when the command ends, its final status and exit code appear in OpenBot → Runs.
 
 The app deliberately does not construct shell commands from a profile's executable string or argument text. The executable name and working directory are validated, and user arguments are passed as separate process arguments. Interactive output remains in Termux and is not written to the execution-history database.
 

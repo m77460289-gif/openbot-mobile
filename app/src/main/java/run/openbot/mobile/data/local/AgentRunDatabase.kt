@@ -42,7 +42,7 @@ class AgentRunDatabase(context: Context) : SQLiteOpenHelper(
             profileId = profile.id,
             agentName = profile.name,
             executable = profile.executable,
-            status = AgentRunStatus.RUNNING,
+            status = AgentRunStatus.STARTING,
             startedAtEpochMillis = now,
             finishedAtEpochMillis = null,
             exitCode = null,
@@ -77,13 +77,30 @@ class AgentRunDatabase(context: Context) : SQLiteOpenHelper(
         return writableDatabase.update(TABLE_RUNS, values, "id = ?", arrayOf(runId)) > 0
     }
 
+    fun markRunOpened(runId: String): Boolean {
+        val values = ContentValues().apply {
+            put("status", AgentRunStatus.OPENED.name)
+        }
+        return writableDatabase.update(
+            TABLE_RUNS,
+            values,
+            "id = ? AND status = ?",
+            arrayOf(runId, AgentRunStatus.STARTING.name)
+        ) > 0
+    }
+
     fun failRun(runId: String, message: String, now: Long = System.currentTimeMillis()): Boolean {
         val values = ContentValues().apply {
             put("status", AgentRunStatus.FAILED.name)
             put("finished_at", now)
             put("error_message", message.take(MAX_ERROR_LENGTH))
         }
-        return writableDatabase.update(TABLE_RUNS, values, "id = ?", arrayOf(runId)) > 0
+        return writableDatabase.update(
+            TABLE_RUNS,
+            values,
+            "id = ? AND status IN (?, ?)",
+            arrayOf(runId, AgentRunStatus.STARTING.name, AgentRunStatus.OPENED.name)
+        ) > 0
     }
 
     fun getRecentRuns(limit: Int = DEFAULT_LIMIT): List<AgentRun> {

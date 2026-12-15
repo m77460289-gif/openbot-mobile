@@ -1,6 +1,8 @@
 package run.openbot.mobile.core.model
 
 enum class AgentRunStatus {
+    STARTING,
+    OPENED,
     RUNNING,
     SUCCEEDED,
     FAILED

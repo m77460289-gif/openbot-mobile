@@ -27,8 +27,11 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import java.text.DateFormat
 import java.util.Date
@@ -78,6 +81,7 @@ fun OpenbotApp(viewModel: OpenbotViewModel) {
 
     Scaffold(
         containerColor = Page,
+        contentColor = MaterialTheme.colorScheme.onBackground,
         bottomBar = {
             NavigationBar(
                 containerColor = Color(0xFF0D1711),
@@ -1017,7 +1021,7 @@ private fun AgentsScreen(
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(stringResource(R.string.agents_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.agent_profiles_heading), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                 Text(
                     stringResource(R.string.agent_profile_only),
                     style = MaterialTheme.typography.bodySmall,
@@ -1052,11 +1056,8 @@ private fun AgentsScreen(
                             Modifier.fillMaxWidth().padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Surface(
-                                    color = Color(0xFF1C3224),
-                                    shape = RoundedCornerShape(13.dp)
-                                ) {
+                            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Surface(color = Color(0xFF1C3224), shape = RoundedCornerShape(13.dp)) {
                                     Icon(
                                         Icons.Outlined.SmartToy,
                                         contentDescription = null,
@@ -1064,20 +1065,36 @@ private fun AgentsScreen(
                                         modifier = Modifier.padding(10.dp).size(24.dp)
                                     )
                                 }
-                                Spacer(Modifier.width(11.dp))
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Text(profile.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                     Text(
-                                        agentProviderName(profile.provider) + " · " + profile.executable,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        style = MaterialTheme.typography.bodySmall
+                                        text = profile.name,
+                                        modifier = Modifier.fillMaxWidth(),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
+                                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                        Text(
+                                            text = "${agentProviderName(profile.provider)} · ${profile.executable}",
+                                            modifier = Modifier.fillMaxWidth(),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
                                 }
-                                RuntimeStatusPill(
-                                    text = stringResource(R.string.profile_saved_not_running),
-                                    success = false
-                                )
                             }
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                RuntimeStatusPill(text = stringResource(R.string.profile_saved_not_running), success = false)
+                            }
+                            Text(
+                                stringResource(R.string.profile_cli_not_verified),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelSmall
+                            )
                             Button(
                                 onClick = { viewModel.launchAgent(profile) },
                                 enabled = runtimeStatus.canLaunchAgents,
@@ -1117,6 +1134,9 @@ private fun AgentsScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall
         )
+        if (runtimeStatus.notice == TermuxRuntimeNotice.AGENT_SESSION_OPENED) {
+            Text(stringResource(R.string.agent_session_opened_hint), color = Accent, style = MaterialTheme.typography.bodySmall)
+        }
     }
 
     if (showDialog) {
@@ -1161,13 +1181,28 @@ private fun AgentRunsScreen(runs: List<AgentRun>) {
                     Modifier.fillMaxWidth().padding(15.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(run.agentName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                            Text(run.executable, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(
+                                run.agentName,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                Text(
+                                    run.executable,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
-                        val success = run.status == AgentRunStatus.SUCCEEDED
-                        RuntimeStatusPill(runStatusText(run.status), success)
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        RuntimeStatusPill(runStatusText(run.status), run.status == AgentRunStatus.SUCCEEDED)
                     }
                     Text(
                         stringResource(
@@ -1196,7 +1231,9 @@ private fun AgentRunsScreen(runs: List<AgentRun>) {
 @Composable
 private fun runStatusText(status: AgentRunStatus): String {
     val id = when (status) {
-        AgentRunStatus.RUNNING -> R.string.run_running
+        AgentRunStatus.STARTING -> R.string.run_launching
+        AgentRunStatus.OPENED -> R.string.run_opened
+        AgentRunStatus.RUNNING -> R.string.run_opened
         AgentRunStatus.SUCCEEDED -> R.string.run_succeeded
         AgentRunStatus.FAILED -> R.string.run_failed
     }
@@ -1336,6 +1373,7 @@ private fun runtimeNoticeText(notice: TermuxRuntimeNotice): String {
         TermuxRuntimeNotice.DEBIAN_INSTALL_SUCCESS -> R.string.notice_debian_install_success
         TermuxRuntimeNotice.DEBIAN_INSTALL_FAILED -> R.string.notice_debian_install_failed
         TermuxRuntimeNotice.AGENT_SESSION_WAITING -> R.string.run_launching
+        TermuxRuntimeNotice.AGENT_SESSION_OPENED -> R.string.run_opened
         TermuxRuntimeNotice.AGENT_SESSION_FINISHED -> R.string.run_succeeded
         TermuxRuntimeNotice.AGENT_SESSION_FAILED -> R.string.run_failed
         TermuxRuntimeNotice.AGENT_SESSION_START_FAILED -> R.string.notice_connection_start_failed

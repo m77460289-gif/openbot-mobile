@@ -118,7 +118,17 @@ class OpenbotViewModel(
                 state.copy(agentRuns = listOf(run) + state.agentRuns)
             }
 
-            if (!termuxRuntimeGateway.launchAgentSession(profile, run.id)) {
+            if (termuxRuntimeGateway.launchAgentSession(profile, run.id)) {
+                val handoffResult = runCatching {
+                    agentRunsRepository.markRunOpened(run.id)
+                }
+                if (handoffResult.isFailure) {
+                    mutableUiState.update { state ->
+                        state.copy(errorMessage = "The Termux handoff could not be saved to execution history.")
+                    }
+                }
+                refreshAgentRuns()
+            } else {
                 val persistenceResult = runCatching {
                     agentRunsRepository.failRun(
                         run.id,

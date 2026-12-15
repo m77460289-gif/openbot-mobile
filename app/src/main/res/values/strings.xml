@@ -81,7 +81,7 @@ This is an explicit security permission. It gives OpenBot command access to the 
     <string name="add_agent">Add agent</string>
     <string name="no_agent_profiles">No agent profiles</string>
     <string name="no_agent_profiles_description">Add a CLI profile. Saving a profile does not install or launch the tool.</string>
-    <string name="profile_saved_not_running">Saved profile · installation and runtime not verified</string>
+    <string name="profile_saved_not_running">Profile saved</string>
     <string name="remove">Remove</string>
     <string name="new_agent_profile">New agent profile</string>
     <string name="agent_name">Name</string>
@@ -182,17 +182,21 @@ This is an explicit security permission. It gives OpenBot command access to the 
     <string name="runs_empty_title">No CLI sessions yet</string>
     <string name="runs_empty_body">Launch an agent from the Agents tab. Each Termux terminal session will be recorded here.</string>
     <string name="run_launching">Opening Termux terminal…</string>
-    <string name="run_running">Session request sent to Termux</string>
+    <string name="run_running">Running in Termux</string>
     <string name="run_succeeded">Finished successfully</string>
     <string name="run_failed">Exited with an error</string>
     <string name="run_exit_code">Exit code: %1$d</string>
     <string name="run_started_at">Started %1$s</string>
-    <string name="agent_launch_in_termux">Run in Debian terminal</string>
+    <string name="agent_launch_in_termux">Open CLI in Termux</string>
     <string name="agent_runtime_required">Verify the Debian runtime before launching this CLI.</string>
     <string name="agent_profile_only">Profile saved · CLI installation is not verified.</string>
-    <string name="agent_run_help">This opens a real Termux terminal session and runs the selected Debian CLI. Interactive input and output stay in Termux. On Android 10+, Termux may need its optional Display over other apps permission; otherwise open the Termux notification.</string>
+    <string name="agent_run_help">OpenCode starts at its normal prompt and waits for your input. Continue working in the Termux session; when you exit the CLI, OpenBot records the final status and exit code.</string>
     <string name="agent_runs_count">Execution history · %1$d</string>
     <string name="appearance_section">Appearance</string>
     <string name="runtime_section">Runtime setup</string>
     <string name="play_protect_note_body">Play Protect may recommend scanning an APK installed outside Google Play. This is a system security check, not a malware verdict. Choose Scan app and review the result from Google. OpenBot cannot bypass or suppress this check.</string>
+    <string name="agent_profiles_heading">Saved agent profiles</string>
+    <string name="profile_cli_not_verified">Saving a profile does not verify that its CLI is installed inside Debian.</string>
+    <string name="run_opened">Sent to Termux</string>
+    <string name="agent_session_opened_hint">The terminal opened in Termux. Use its prompt for input; this button is available again while that session remains open.</string>
 </resources>

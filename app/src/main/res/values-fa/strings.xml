@@ -79,7 +79,7 @@
     <string name="add_agent">افزودن عامل</string>
     <string name="no_agent_profiles">هنوز پروفایل عاملی وجود ندارد</string>
     <string name="no_agent_profiles_description">یک پروفایل CLI بساز. ذخیره پروفایل به معنی نصب یا اجرای ابزار نیست.</string>
-    <string name="profile_saved_not_running">پروفایل ذخیره شده؛ نصب و اجرا هنوز بررسی نشده است</string>
+    <string name="profile_saved_not_running">پروفایل ذخیره شد</string>
     <string name="remove">حذف</string>
     <string name="new_agent_profile">پروفایل عامل جدید</string>
     <string name="agent_name">نام</string>
@@ -180,17 +180,21 @@
     <string name="runs_empty_title">هنوز نشست CLI اجرا نشده است</string>
     <string name="runs_empty_body">از زبانه عامل‌ها یک عامل را اجرا کن. هر نشست ترمینال Termux در اینجا ثبت می‌شود.</string>
     <string name="run_launching">در حال باز کردن ترمینال Termux…</string>
-    <string name="run_running">درخواست نشست به Termux ارسال شد</string>
+    <string name="run_running">در حال اجرا در Termux</string>
     <string name="run_succeeded">با موفقیت پایان یافت</string>
     <string name="run_failed">با خطا پایان یافت</string>
     <string name="run_exit_code">کد خروج: %1$d</string>
     <string name="run_started_at">شروع: %1$s</string>
-    <string name="agent_launch_in_termux">اجرا در ترمینال Debian</string>
+    <string name="agent_launch_in_termux">باز کردن CLI در Termux</string>
     <string name="agent_runtime_required">برای اجرای این CLI ابتدا راه‌اندازی Debian را تأیید کن.</string>
     <string name="agent_profile_only">پروفایل ذخیره شده؛ نصب CLI هنوز تأیید نشده است.</string>
-    <string name="agent_run_help">این عملیات یک نشست واقعی ترمینال Termux باز می‌کند و CLI انتخاب‌شده را در Debian اجرا می‌کند. ورودی و خروجی تعاملی داخل Termux باقی می‌ماند. در اندروید ۱۰ به بعد ممکن است Termux به مجوز اختیاری «نمایش روی برنامه‌های دیگر» نیاز داشته باشد؛ در غیر این صورت اعلان Termux را باز کن.</string>
+    <string name="agent_run_help">OpenCode در صفحهٔ شروع خودش باز می‌شود و منتظر دستور شما می‌ماند؛ این یعنی CLI اجرا شده است. ادامهٔ کار و وارد کردن دستور را داخل Termux انجام بده. پس از خروج از CLI، نتیجه و کد پایان در OpenBot ثبت می‌شود.</string>
     <string name="agent_runs_count">تاریخچه اجراها · %1$d</string>
     <string name="appearance_section">ظاهر برنامه</string>
     <string name="runtime_section">راه‌اندازی محیط اجرا</string>
     <string name="play_protect_note_body">Play Protect ممکن است برای APKهایی که خارج از Google Play نصب می‌شوند، پیشنهاد اسکن نمایش دهد. این یک بررسی امنیتی سیستم است و به معنی تشخیص بدافزار نیست. گزینه Scan app را انتخاب کن و نتیجه گوگل را بررسی کن. OpenBot نمی‌تواند این بررسی اندروید را دور بزند یا غیرفعال کند.</string>
+    <string name="agent_profiles_heading">پروفایل‌های ذخیره‌شده</string>
+    <string name="profile_cli_not_verified">ذخیرهٔ پروفایل به معنی نصب یا تأیید CLI داخل Debian نیست.</string>
+    <string name="run_opened">به Termux ارسال شد</string>
+    <string name="agent_session_opened_hint">ترمینال در Termux باز شده است. دستورها را در همان صفحه وارد کن؛ تا زمانی که نشست باز است هم می‌توانی از اینجا نشست دیگری اجرا کنی.</string>
 </resources>

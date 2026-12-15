@@ -19,6 +19,10 @@ class AgentRunsRepository(private val database: AgentRunDatabase) {
         mutex.withLock { database.insertRun(profile) }
     }
 
+    suspend fun markRunOpened(runId: String): Boolean = withContext(Dispatchers.IO) {
+        mutex.withLock { database.markRunOpened(runId) }
+    }
+
     suspend fun failRun(runId: String, message: String) = withContext(Dispatchers.IO) {
         mutex.withLock { database.failRun(runId, message) }
     }

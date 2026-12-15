@@ -78,7 +78,7 @@ For the first CLI execution milestone, OpenBot validates the profile's executabl
 
 The fixed wrapper changes to the validated working directory and executes the executable through positional arguments. Profile values are not interpolated into shell source.
 
-The user's keyboard input and live terminal output stay in Termux. When the session ends, Termux returns a session transcript and exit code. OpenBot stores only run metadata, status, exit code and a bounded error message; it does not store the terminal transcript or provider credentials. An embedded OpenBot PTY, live terminal streaming, reattachment and in-app process cancellation are future work.
+The user's keyboard input and live terminal output stay in Termux. Termux returns the session transcript and exit code only when the foreground session finishes. OpenBot marks the run as handed off and releases its launch button immediately after the service accepts the request; it does not hold the global runtime command lock for the lifetime of an interactive session. When the session ends, the receiver updates the run to succeeded or failed. OpenBot stores only run metadata, status, exit code and a bounded error message; it does not store the terminal transcript or provider credentials. An embedded OpenBot PTY, live terminal streaming, reattachment and in-app process cancellation are future work.
 
 ## Google Play Protect: App scan recommended
 

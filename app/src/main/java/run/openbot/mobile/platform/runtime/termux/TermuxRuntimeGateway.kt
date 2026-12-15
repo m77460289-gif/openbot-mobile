@@ -43,6 +43,7 @@ enum class TermuxRuntimeNotice {
     DEBIAN_STARTUP_SUCCESS,
     DEBIAN_STARTUP_FAILED,
     AGENT_SESSION_WAITING,
+    AGENT_SESSION_OPENED,
     AGENT_SESSION_FINISHED,
     AGENT_SESSION_FAILED,
     AGENT_SESSION_START_FAILED
@@ -475,8 +476,9 @@ class TermuxRuntimeGateway(context: Context) {
 
         val launchSpec = runCatching { CliLaunchPolicy.create(profile) }.getOrNull() ?: return false
         val requestId = nextRequestCode.incrementAndGet()
-        activeRequestId = requestId
-        activeOperation = TermuxOperation.AGENT_TERMINAL_SESSION
+        mutableState.update {
+            it.copy(isLaunchingAgent = true, notice = TermuxRuntimeNotice.AGENT_SESSION_WAITING, detail = null)
+        }
 
         try {
             val resultIntent = Intent(appContext, TermuxCommandResultReceiver::class.java).apply {
@@ -486,12 +488,7 @@ class TermuxRuntimeGateway(context: Context) {
             }
             val pendingFlags = PendingIntent.FLAG_ONE_SHOT or
                 (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0)
-            val resultPendingIntent = PendingIntent.getBroadcast(
-                appContext,
-                requestId,
-                resultIntent,
-                pendingFlags
-            )
+            val resultPendingIntent = PendingIntent.getBroadcast(appContext, requestId, resultIntent, pendingFlags)
 
             val commandIntent = Intent(ACTION_RUN_COMMAND).apply {
                 setClassName(TERMUX_PACKAGE_NAME, TERMUX_RUN_COMMAND_SERVICE)
@@ -502,20 +499,15 @@ class TermuxRuntimeGateway(context: Context) {
                 putExtra(EXTRA_BACKGROUND, false)
                 putExtra(EXTRA_SESSION_ACTION, SESSION_ACTION_NEW_AND_OPEN)
                 putExtra(EXTRA_COMMAND_LABEL, "OpenBot CLI session")
-                putExtra(
-                    EXTRA_COMMAND_DESCRIPTION,
-                    "Launches the saved CLI profile in a new Debian terminal session. Interactive input and output stay in Termux."
-                )
+                putExtra(EXTRA_COMMAND_DESCRIPTION, "Opens the selected Debian CLI in Termux and waits for interactive user input.")
                 putExtra(EXTRA_PENDING_INTENT, resultPendingIntent)
             }
 
+            // Interactive Termux sessions may remain open for hours. Do not hold
+            // the global runtime command lock until their completion callback.
             appContext.startService(commandIntent)
             mutableState.update {
-                it.copy(
-                    isLaunchingAgent = true,
-                    notice = TermuxRuntimeNotice.AGENT_SESSION_WAITING,
-                    detail = null
-                )
+                it.copy(isLaunchingAgent = false, notice = TermuxRuntimeNotice.AGENT_SESSION_OPENED, detail = null)
             }
             return true
         } catch (error: Exception) {
@@ -523,6 +515,7 @@ class TermuxRuntimeGateway(context: Context) {
             return false
         }
     }
+
 
     private fun dispatchCommand(operation: TermuxOperation) {
         val requestId = nextRequestCode.incrementAndGet()
@@ -631,6 +624,19 @@ class TermuxRuntimeGateway(context: Context) {
     }
 
     fun acceptCommandResult(result: TermuxCommandResult) {
+        if (result.runId != null) {
+            val successful = result.errorCode == TermuxCommandResult.RESULT_OK && result.exitCode == 0
+            mutableState.update {
+                it.copy(
+                    isLaunchingAgent = false,
+                    notice = if (successful) TermuxRuntimeNotice.AGENT_SESSION_FINISHED else TermuxRuntimeNotice.AGENT_SESSION_FAILED,
+                    detail = result.errorMessage.takeIf(String::isNotBlank)
+                        ?: result.exitCode.takeIf { code -> code != 0 }?.let { code -> "Exit code: $code" }
+                )
+            }
+            return
+        }
+
         if (result.requestId != activeRequestId) return
 
         val operation = activeOperation ?: return
