@@ -345,7 +345,7 @@ private fun Dashboard(
                         }
                     )
                     Spacer(Modifier.width(8.dp))
-                    Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null)
+                    Icon(Icons.Outlined.ChevronRight, contentDescription = null)
                 }
             }
         }
