@@ -48,7 +48,7 @@ class RuntimeSetupPolicyTest {
     }
 
     @Test
-    fun DebianInspectionRunsAfterConnectionAndRepeatsOnlyAfterTheHealthWindow() {
+    fun DebianInspectionRunsAfterConnectionAndRepeatsAfterHealthWindowOrTermuxUpdate() {
         val snapshot = RuntimeSetupSnapshot(
             connectionVerifiedForUpdateTime = 200L,
             debianCheckedForUpdateTime = 200L,
@@ -56,7 +56,7 @@ class RuntimeSetupPolicyTest {
         )
 
         assertFalse(RuntimeSetupPolicy.shouldAutoInspectDebian(snapshot, false, 200L, 20_000L))
-        assertFalse(RuntimeSetupPolicy.shouldAutoInspectDebian(snapshot, true, 201L, 20_000L))
+        assertTrue(RuntimeSetupPolicy.shouldAutoInspectDebian(snapshot, true, 201L, 20_000L))
         assertFalse(RuntimeSetupPolicy.shouldAutoInspectDebian(snapshot, true, 200L, 20_000L))
         assertTrue(
             RuntimeSetupPolicy.shouldAutoInspectDebian(
