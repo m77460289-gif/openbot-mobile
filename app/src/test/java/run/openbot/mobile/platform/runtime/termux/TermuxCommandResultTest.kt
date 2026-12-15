@@ -70,6 +70,34 @@ class TermuxCommandResultTest {
         assertFalse(result.isDebianStartupSuccessful())
     }
 
+    @Test
+    fun debianInstallationRequiresSuccessfulExitAndCompletionMarker() {
+        val result = successfulResult().copy(
+            stdout = "OPENBOT_DEBIAN_INSTALL_OK\\nOS=Debian GNU/Linux 13 (trixie)\\nARCH=aarch64"
+        )
+
+        assertTrue(result.isDebianInstallationSuccessful())
+    }
+
+    @Test
+    fun debianInstallationRejectsMissingCompletionMarker() {
+        val result = successfulResult().copy(
+            stdout = "OS=Debian GNU/Linux 13 (trixie)\\nARCH=aarch64"
+        )
+
+        assertFalse(result.isDebianInstallationSuccessful())
+    }
+
+    @Test
+    fun debianInstallationRejectsNonZeroExitCode() {
+        val result = successfulResult().copy(
+            stdout = "OPENBOT_DEBIAN_INSTALL_OK",
+            exitCode = 1
+        )
+
+        assertFalse(result.isDebianInstallationSuccessful())
+    }
+
     private fun successfulResult() = TermuxCommandResult(
         requestId = 123,
         stdout = TermuxCommandResult.CONNECTION_TEST_TOKEN,
