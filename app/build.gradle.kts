@@ -5,7 +5,7 @@ plugins {
 }
 android {
     namespace = "run.openbot.mobile"
-    compileSdk = 36
+    compileSdk = 37
     defaultConfig {
         applicationId = "run.openbot.mobile"
         minSdk = 26
