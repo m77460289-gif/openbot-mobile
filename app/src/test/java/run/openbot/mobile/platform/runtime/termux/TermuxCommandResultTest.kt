@@ -10,37 +10,27 @@ class TermuxCommandResultTest {
         val result = successfulResult().copy(
             stdout = "OPENBOT_TERMUX_BRIDGE_OK\n[Process completed - press Enter]"
         )
-
         assertTrue(result.isConnectionTestSuccessful())
     }
 
     @Test
     fun nonZeroExitCodeIsRejected() {
-        val result = successfulResult().copy(exitCode = 1)
-
-        assertFalse(result.isConnectionTestSuccessful())
+        assertFalse(successfulResult().copy(exitCode = 1).isConnectionTestSuccessful())
     }
 
     @Test
     fun unexpectedOutputIsRejected() {
-        val result = successfulResult().copy(stdout = "shell is running")
-
-        assertFalse(result.isConnectionTestSuccessful())
+        assertFalse(successfulResult().copy(stdout = "shell is running").isConnectionTestSuccessful())
     }
 
     @Test
     fun termuxServiceErrorIsRejected() {
-        val result = successfulResult().copy(errorCode = 0, errorMessage = "permission denied")
-
-        assertFalse(result.isConnectionTestSuccessful())
+        assertFalse(successfulResult().copy(errorCode = 0, errorMessage = "permission denied").isConnectionTestSuccessful())
     }
 
     @Test
     fun debianInspectionRecognizesMissingProotDistro() {
-        val result = successfulResult().copy(
-            stdout = TermuxCommandResult.PROOT_DISTRO_MISSING_TOKEN
-        )
-
+        val result = successfulResult().copy(stdout = TermuxCommandResult.PROOT_DISTRO_MISSING_TOKEN)
         assertTrue(result.isDebianInspectionSuccessful())
         assertFalse(result.isProotDistroInstalled())
         assertFalse(result.isDebianInstalled())
@@ -55,10 +45,29 @@ class TermuxCommandResultTest {
                 "debian"
             ).joinToString("\n")
         )
-
         assertTrue(result.isDebianInspectionSuccessful())
         assertTrue(result.isProotDistroInstalled())
         assertTrue(result.isDebianInstalled())
+    }
+
+    @Test
+    fun debianStartupRequiresSuccessfulExitAndStartupMarker() {
+        val result = successfulResult().copy(
+            stdout = "OPENBOT_DEBIAN_START_OK\nOS=Debian GNU/Linux\nARCH=aarch64"
+        )
+        assertTrue(result.isDebianStartupSuccessful())
+    }
+
+    @Test
+    fun debianStartupRejectsMissingMarker() {
+        val result = successfulResult().copy(stdout = "OS=Debian GNU/Linux\nARCH=aarch64")
+        assertFalse(result.isDebianStartupSuccessful())
+    }
+
+    @Test
+    fun debianStartupRejectsNonZeroExitCode() {
+        val result = successfulResult().copy(exitCode = 127)
+        assertFalse(result.isDebianStartupSuccessful())
     }
 
     private fun successfulResult() = TermuxCommandResult(
