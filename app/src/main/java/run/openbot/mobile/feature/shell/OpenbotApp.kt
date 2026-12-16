@@ -3,6 +3,7 @@ package run.openbot.mobile.feature.shell
 import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -1018,34 +1019,50 @@ private fun AgentsScreen(
 ) {
     var showDialog by rememberSaveable { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(
+        Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(stringResource(R.string.agent_profiles_heading), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Column(
+                Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Text(
+                    stringResource(R.string.agent_profiles_heading),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold
+                )
                 Text(
                     stringResource(R.string.agent_profile_only),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Button(onClick = { showDialog = true }, shape = RoundedCornerShape(14.dp)) {
+            Button(
+                onClick = { showDialog = true },
+                shape = RoundedCornerShape(14.dp)
+            ) {
                 Icon(Icons.Outlined.Add, contentDescription = null)
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(R.string.add_agent))
             }
         }
 
-        if (profiles.isEmpty()) {
-            Placeholder(
-                stringResource(R.string.no_agent_profiles),
-                stringResource(R.string.no_agent_profiles_description),
-                Icons.Outlined.SmartToy
-            )
-        } else {
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
+        LazyColumn(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(bottom = 8.dp)
+        ) {
+            if (profiles.isEmpty()) {
+                item {
+                    Placeholder(
+                        stringResource(R.string.no_agent_profiles),
+                        stringResource(R.string.no_agent_profiles_description),
+                        Icons.Outlined.SmartToy
+                    )
+                }
+            } else {
                 items(profiles, key = { it.id }) { profile ->
                     Card(
                         colors = CardDefaults.cardColors(containerColor = Panel),
@@ -1056,8 +1073,14 @@ private fun AgentsScreen(
                             Modifier.fillMaxWidth().padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Surface(color = Color(0xFF1C3224), shape = RoundedCornerShape(13.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Surface(
+                                    color = Color(0xFF1C3224),
+                                    shape = RoundedCornerShape(13.dp)
+                                ) {
                                     Icon(
                                         Icons.Outlined.SmartToy,
                                         contentDescription = null,
@@ -1066,7 +1089,10 @@ private fun AgentsScreen(
                                     )
                                 }
                                 Spacer(Modifier.width(12.dp))
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Column(
+                                    Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                                ) {
                                     Text(
                                         text = profile.name,
                                         modifier = Modifier.fillMaxWidth(),
@@ -1075,9 +1101,11 @@ private fun AgentsScreen(
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
-                                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                    CompositionLocalProvider(
+                                        LocalLayoutDirection provides LayoutDirection.Ltr
+                                    ) {
                                         Text(
-                                            text = "${agentProviderName(profile.provider)} · ${profile.executable}",
+                                            text = agentProviderName(profile.provider) + " · " + profile.executable,
                                             modifier = Modifier.fillMaxWidth(),
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             style = MaterialTheme.typography.bodySmall,
@@ -1087,8 +1115,14 @@ private fun AgentsScreen(
                                     }
                                 }
                             }
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                                RuntimeStatusPill(text = stringResource(R.string.profile_saved_not_running), success = false)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End
+                            ) {
+                                RuntimeStatusPill(
+                                    text = stringResource(R.string.profile_saved_not_running),
+                                    success = false
+                                )
                             }
                             Text(
                                 stringResource(R.string.profile_cli_not_verified),
@@ -1122,20 +1156,33 @@ private fun AgentsScreen(
                     }
                 }
             }
-        }
 
-        OutlinedButton(onClick = onOpenRuns, modifier = Modifier.fillMaxWidth()) {
-            Icon(Icons.Outlined.History, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.agent_runs_count, runs.size))
-        }
-        Text(
-            stringResource(R.string.agent_run_help),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodySmall
-        )
-        if (runtimeStatus.notice == TermuxRuntimeNotice.AGENT_SESSION_OPENED) {
-            Text(stringResource(R.string.agent_session_opened_hint), color = Accent, style = MaterialTheme.typography.bodySmall)
+            item {
+                OutlinedButton(
+                    onClick = onOpenRuns,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Outlined.History, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.agent_runs_count, runs.size))
+                }
+            }
+            item {
+                Text(
+                    stringResource(R.string.agent_run_help),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            if (runtimeStatus.notice == TermuxRuntimeNotice.AGENT_SESSION_OPENED) {
+                item {
+                    Text(
+                        stringResource(R.string.agent_session_opened_hint),
+                        color = Accent,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
         }
     }
 
@@ -1248,22 +1295,46 @@ private fun CreateAgentDialog(
     var name by remember { mutableStateOf("") }
     var provider by remember { mutableStateOf(AgentProvider.OPENCODE) }
     var executable by remember { mutableStateOf("") }
+    val configuration = LocalConfiguration.current
+    val dialogContentMaxHeight = (configuration.screenHeightDp * 0.52f)
+        .coerceIn(160f, 420f)
+        .dp
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.new_agent_profile)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = dialogContentMaxHeight)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
                     label = { Text(stringResource(R.string.agent_name)) },
-                    singleLine = true
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
                 )
                 AgentProvider.entries.forEach { item ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        RadioButton(selected = provider == item, onClick = { provider = item })
-                        Text(agentProviderName(item))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { provider = item }
+                            .padding(horizontal = 8.dp, vertical = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = agentProviderName(item),
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                        RadioButton(
+                            selected = provider == item,
+                            onClick = { provider = item }
+                        )
                     }
                 }
                 if (provider == AgentProvider.CUSTOM) {
@@ -1271,7 +1342,8 @@ private fun CreateAgentDialog(
                         value = executable,
                         onValueChange = { executable = it },
                         label = { Text(stringResource(R.string.executable_name)) },
-                        singleLine = true
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
                 Text(
