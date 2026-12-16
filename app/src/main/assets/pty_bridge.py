@@ -223,7 +223,7 @@ class PtyBroker:
             ("server:" + self.client_nonce).encode("ascii"),
             hashlib.sha256,
         ).hexdigest()
-        self.queue_frame({"type": "authenticated", "protocol": 1, "proof": proof})
+        self.queue_frame({"type": "authenticated", "protocol": 2, "proof": proof})
 
     def handle_message(self, message):
         if not isinstance(message, dict):
