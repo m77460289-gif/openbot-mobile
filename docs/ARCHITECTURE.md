@@ -1,0 +1,173 @@
+# معماری — Openbot Mobile
+
+## ۱. نمای کلی
+
+```text
+┌────────────────────────────── گوشی اندروید ──────────────────────────────┐
+│                                                                          │
+│  ┌──────────────────────────── اپ Openbot Mobile ──────────────────────┐  │
+│  │ Expo SDK 58 / React Native 0.88 / Expo Router                     │  │
+│  │  app/            صفحات و ناوبری                                   │  │
+│  │  src/components  دیزاین سیستم، Markdown، حباب پیام، Composer      │  │
+│  │  src/store       zustand: settings / session / data               │  │
+│  │  src/lib         ApiClient، HostSocket، db (expo-sqlite)، i18n    │  │
+│  │  SecureStore     آدرس + توکن هاست                                 │  │
+│  │  SQLite          کش عامل/پیام/تأییدیه + outbox + kv               │  │
+│  └───────────────┬───────────────────────────────────────────────────┘  │
+│                  │ HTTP REST + WebSocket (127.0.0.1:4780) + Bearer Token │
+│                  ▼                                                       │
+│  ┌──────────────────────────── هاست محلی (Termux) ────────────────────┐  │
+│  │ Bun + TypeScript                                                  │  │
+│  │  server.ts   Bun.serve: REST، WS hub، auth، throttle، CORS       │  │
+│  │  runtime.ts  HostEngine: عامل‌ها، صف FIFO، turn، تأییدیه، recovery │  │
+│  │  store.ts    لایه SQLite (bun:sqlite)                             │  │
+│  │  events.ts   EventBus: seq، event log، broadcast به WS            │  │
+│  │  acp/        AcpClient (JSON-RPC روی stdio) + OpenCodeProvider    │  │
+│  │  files.ts    مرور/خواندن/نوشتن/آپلود امن در workspace هر عامل     │  │
+│  │  cli.ts      openbot-host start|stop|status|pair|logs|doctor|...  │  │
+│  │  SQLite      ~/.local/share/openbot-mobile/host.db                │  │
+│  │  Workspaces  ~/Openbot_mobile/agents/<id>/                        │  │
+│  └───────────────┬───────────────────────────────────────────────────┘  │
+│                  │ ACP (JSON-RPC 2.0, newline-delimited JSON) روی stdio  │
+│                  ▼                                                       │
+│  ┌──────────────────────── opencode acp ──────────────────────────────┐  │
+│  │ پروسه CLI به‌ازای هر عامل فعال؛ مدل ابری/انتخابی کاربر            │  │
+│  └───────────────────────────────────────────────────────────────────┘  │
+│                                                                          │
+│  فقط اتصال خروجی: درخواست‌های مدل از سمت OpenCode                       │
+└──────────────────────────────────────────────────────────────────────────┘
+```
+
+هیچ سروری در اینترنت واسط نیست؛ هاست فقط روی `127.0.0.1` گوش می‌دهد و اپ روی همان گوشی به آن وصل می‌شود. (در V2 همان پروتکل می‌تواند برای هاست ریموت با TLS استفاده شود.)
+
+---
+
+## ۲. اپ موبایل (`apps/mobile`)
+
+### ۲.۱ ساختار
+
+```text
+apps/mobile/
+  app/
+    _layout.tsx            fonts، bootstrap تنظیمات/نشست، AppState، deep link، اعلان، Toasts
+    index.tsx              redirect: متصل → tabs/agents، وگرنه onboarding
+    onboarding.tsx         راهنمای Termux + دستورها + دکمه اتصال/اسکن
+    connect.tsx            اتصال سریع (URI/JSON) یا دستی (URL/Token/Name) + راهنما
+    scan.tsx               اسکنر QR با expo-camera (+ چراغ قوه)
+    (tabs)/_layout.tsx     تب‌های عامل‌ها و تنظیمات
+    (tabs)/agents.tsx      لیست/جستجو/فیلتر فعال-آرشیو، بنر تأییدیه/آفلاین، FAB، منوی عامل
+    (tabs)/settings.tsx    اتصال، ظاهر/زبان/تم، پیش‌فرض‌ها، اعلان‌ها، عیب‌یابی، درباره
+    agent/new.tsx          فرم ساخت عامل
+    agent/[id]/index.tsx   چت (استریم، صف، تأییدیه، فایل‌ها، ویرایش)
+    agent/[id]/edit.tsx    فرم ویرایش
+    agent/[id]/files.tsx   مرورگر فایل‌های workspace
+    agent/[id]/file.tsx    نمایش/ویرایش متن، پیش‌نمایش تصویر، اشتراک‌گذاری
+    approvals.tsx          تأییدیه‌های در انتظار
+    logs.tsx               عیب‌یابی + گزارش قابل کپی
+  src/
+    components/            Text، Screen، ui، Header، Toasts، Markdown، MessageBubble، ApprovalCard، Composer، AgentForm
+    lib/                   api، client، ws، connection، db، notifications، i18n، theme، status، files، types
+    store/                 settings، session، data
+```
+
+### ۲.۲ استورها (Zustand)
+
+| استور | مسئولیت |
+|---|---|
+| `settings` | زبان (`fa`/`en`، پیش‌فرض `fa`)، تم (`system`/`light`/`dark`)، اعلان‌ها، `defaultApprovalMode`؛ ذخیره در `kv` با کلید `settings.v1` |
+| `session` | `connection` (از SecureStore)، `status` (`idle/connecting/connected/reconnecting/offline`)، `statusDetail`، `info` (پاسخ `/v1/info`)، چرخه عمر `HostSocket`؛ `connect()`، `bootstrap()`، `disconnect()`، `reconnect()`، `refreshInfo()` |
+| `data` | `agents`، `statuses` (وضعیت زنده هر عامل)، `messages` به‌ازای عامل، `hasMore`، `messagesLoaded`، `queue`، `approvals`، `outbox`، `events`، `lastSeq`، `toasts`؛ reducer رویدادها، همگام‌سازی، ارسال خوش‌بینانه، flush outbox |
+
+### ۲.۳ جریان داده
+
+1. **اتصال:** `connect(input)` → `GET /v1/info` با توکن → ذخیره در SecureStore → ساخت `ApiClient` و `HostSocket` → وضعیت `connected`.
+2. **رویدادها:** `HostSocket` پیام‌های JSON را به `data.handleEvent` می‌دهد. رویداد `hello` گذرا است (بدون seq). رویدادهای پایدار `seq` دارند؛ اگر `seq > lastSeq + 1` باشد، `catchUp()` با `GET /v1/events?since=lastSeq` شکاف را پر می‌کند. رویدادهای با `seq <= lastSeq` نادیده گرفته می‌شوند (idempotent).
+3. **قطعی و اتصال مجدد:** `HostSocket` با backoff نمایی تا ۱۵ ثانیه دوباره وصل می‌شود؛ heartbeat با `ping`/`pong` هر ۲۰ ثانیه و تشخیص staleness پس از ۵۵ ثانیه. پس از `onOpen`، `session` دستور `catchUp()` → `flushOutbox()` → `refreshAgents()` → `refreshApprovals()` را اجرا می‌کند. `AppState` در بازگشت به foreground اتصال را تازه می‌کند.
+4. **ارسال پیام:** اپ ابتدا پیام کاربر را خوش‌بینانه با `id = local:<clientMessageId>` و وضعیت `pending` نمایش می‌دهد.
+   - آنلاین: `POST /v1/agents/:id/messages` با `clientMessageId`. پاسخ سرور (یا رویداد `message.created`) پیام محلی را با پیام سرور (تطبیق `clientMessageId`) جایگزین می‌کند. وضعیت پیام کاربر آینه وضعیت turn است: هنگام اجرا `sent`، در پایان `completed`/`failed`/`cancelled`.
+   - آفلاین (`ApiError.isNetworkError`): پیام در جدول `outbox` ذخیره می‌شود؛ در اولین اتصال به ترتیب `created_at` ارسال و پس از تأیید حذف می‌شود. `clientMessageId` تضمین تحویل دقیقاً یک‌بار را در سرور فراهم می‌کند (`duplicate: true`).
+   - Retry: فقط پیام‌های کاربر با وضعیت `failed`/`cancelled` (یا پیام‌های local در outbox) قابل ارسال مجدد هستند؛ سرور همان پیام کاربر را دوباره در صف می‌گذارد و پیام دستیار جدید می‌سازد.
+5. **کش:** عامل‌ها، تا ۶۰ پیام آخر هر عامل (نمایش ۵۰)، و تأییدیه‌ها در SQLite اپ کش می‌شوند. `loadMessages` ابتدا کش را نشان می‌دهد و در صورت آنلاین بودن از سرور تازه می‌کند؛ پیام‌های `local:` که هنوز echo نشده‌اند حفظ می‌شوند.
+6. **اعلان‌ها:** وقتی اپ فعال نیست (`appActive === false`) و تنظیم اعلان روشن است، برای پایان پاسخ دستیار، خطای آن، درخواست تأیید و شکست outbox اعلان محلی نمایش داده می‌شود؛ لمس اعلان به `/agent/[id]` می‌رود.
+
+### ۲.۴ لایه شبکه
+
+- `ApiClient` (`src/lib/api.ts`): `fetch` با هدر `Authorization: Bearer <token>`، timeout با `AbortController`، خطاها به `ApiError { status, code, isNetworkError }` نرمال می‌شوند. `describeApiError` کد خطا را به کلید i18n نگاشت می‌کند.
+- `HostSocket` (`src/lib/ws.ts`): WebSocket با `?token=` (چون پیاده‌سازی‌های WebSocket در RN در پشتیبانی هدر متفاوت‌اند؛ سرور هر دو را می‌پذیرد).
+- `getApiClient()`/`setApiClient()` در `src/lib/client.ts` نمونه singleton را با `connection` همگام نگه می‌دارند. `fileUrl()` برای تصاویر/دانلود با همان هدر استفاده می‌شود.
+
+---
+
+## ۳. هاست (`apps/host`)
+
+### ۳.۱ ماژول‌ها
+
+| فایل | مسئولیت |
+|---|---|
+| `cli.ts` | CLI `openbot-host`: `start` (daemon + لاگ + pid + QR)، `serve`، `stop`، `restart`، `status`، `logs`، `pair`، `token [rotate]`، `doctor`، `uninstall` |
+| `config.ts` | مسیرهای داده/workspace/لاگ/pid، ساخت و اعتبارسنجی `host.json` (پورت، توکن ۲۵۶ بیتی base64url، نام، hostId)، نوشتن اتمیک با مجوز `0600` |
+| `db.ts` | `bun:sqlite`، PRAGMAها (`WAL`, `foreign_keys`, `busy_timeout`, `synchronous=NORMAL`) و مهاجرت‌های نسخه‌دار با `user_version` |
+| `store.ts` | CRUD عامل/نشست/پیام/part/تأییدیه/صف/رویداد/تنظیمات + بازیابی کارهای نیمه‌تمام (`recoverInterrupted`) |
+| `events.ts` | `EventBus`: نوشتن رویداد با `seq` افزایشی و انتشار به مشترک‌ها |
+| `runtime.ts` | `HostEngine`: صف FIFO هر عامل، سقف هم‌زمانی، turn، ترجمه رویدادهای ACP به part/رویداد، تأییدیه‌ها، توقف/لغو، retry، حذف عامل، بازیابی پس از crash |
+| `acp/client.ts` | `AcpClient`: JSON-RPC 2.0 روی stdio (newline-delimited)، درخواست/پاسخ با timeout، handler برای درخواست‌های ورودی (permission)، مدیریت خروج پروسه |
+| `acp/opencode.ts` | `OpencodeProvider`: `initialize`، `session/new`/`session/load`، `session/prompt`، `session/cancel`، اعمال مدل/Effort/حالت، نوشتن `opencode.json` مدیریت‌شده در workspace برای سیاست تأیید، کشف مدل‌ها، ترجمه `session/update` |
+| `files.ts` | resolve امن مسیر داخل workspace (رد `..`، مسیر مطلق، symlink خارج از ریشه)، لیست/خواندن/نوشتن متن/ذخیره آپلود/حذف |
+| `auth.ts` | مقایسه constant-time توکن، `AuthThrottle` برای تلاش‌های ناموفق (۳۰ خطا در ۶۰ ثانیه → بلاک ۳۰ ثانیه) |
+| `logger.ts` | لاگ ساخت‌یافته با redact توکن/secret/query params حساس |
+| `server.ts` | `Bun.serve`: مسیرهای REST، ارتقای WebSocket `/v1/ws`، CORS، مدیریت خطا، همگام‌سازی همگام‌نماهای recovery |
+
+### ۳.۲ چرخه عمر هاست
+
+- `openbot-host start` یک پروسه فرزند `serve --daemon` با `stdin=ignore` و stdout/stderr به `host.log` اجرا می‌کند (با `termux-wake-lock` در صورت وجود)، pid را در `host.pid` می‌نویسد و تا ۸ ثانیه `/v1/health` را poll می‌کند، سپس URI و QR اتصال را چاپ می‌کند. لاگ بزرگ‌تر از ۲MB به `host.log.1` می‌چرخد.
+- `serve` در شروع: باز کردن DB و مهاجرت، `createHost`، گوش دادن روی `127.0.0.1`، سپس `engine.resumePending()`.
+- سیگنال‌های `SIGINT`/`SIGTERM`: `host.stop()` (بستن WSها، kill پروسه‌های ACP، بستن DB) و حذف pid file.
+- `uninstall`: توقف هاست، حذف wrapper فقط اگر نشانگر `Openbot Mobile host wrapper` داشته باشد؛ داده‌ها با `--purge` و workspaceها با `--purge-workspaces` حذف می‌شوند.
+
+### ۳.۳ اجرای یک Turn
+
+1. `POST /v1/agents/:id/messages` با `clientMessageId` اجباری. اگر پیام با همان `clientMessageId` برای آن عامل وجود داشته باشد، همان پیام با `duplicate: true` و وضعیت ۲۰۰ برمی‌گردد. در غیر این صورت پیام کاربر (`status: 'queued'`)، پیام‌های پیوست (parts از نوع `file`) و آیتم صف ساخته می‌شوند و رویدادهای `message.created`/`queue.updated` منتشر می‌شوند.
+2. `HostEngine.pump(agentId)`: اگر turn فعال نباشد و سقف هم‌زمانی جهانی (`OPENBOT_MAX_CONCURRENT_TURNS`، پیش‌فرض ۲) پر نباشد، اولین آیتم `queued` را برمی‌دارد (`running`)، پیام کاربر را `sent` می‌کند و پیام دستیار (`streaming`) می‌سازد.
+3. `OpencodeProvider` پروسه `opencode acp` را در workspace عامل با محیط تمیز اجرا می‌کند (متغیرهای `OPENBOT_*` حذف می‌شوند)، `initialize` و سپس `session/load` (نشست ذخیره‌شده) یا `session/new` را صدا می‌زند. دستورالعمل عامل به‌صورت بخش سیستمی/پرامپت اولیه نشست اعمال می‌شود؛ پیکربندی مدل/Effort/حالت روی نشست اعمال می‌گردد.
+4. `session/prompt` ارسال می‌شود. اعلان‌های `session/update` (متن، thinking، tool_call، tool_call_update، usage) به partها و رویدادهای `part.created`/`part.updated`/`message.delta` ترجمه می‌شوند. `message.delta` فقط برای استریم متن/thinking است و reducer اپ همان را به part اضافه می‌کند.
+5. درخواست `session/request_permission` از سمت agent:
+   - در حالت `auto` یا وقتی سیاست خودکار workspace اجازه می‌دهد، بدون دخالت کاربر پاسخ داده می‌شود.
+   - در حالت `ask`، یک ردیف `approvals` با وضعیت `pending` ساخته و رویداد `approval.requested` منتشر می‌شود؛ پاسخ به `session/prompt` تا تصمیم کاربر معلق می‌ماند. `POST /v1/approvals/:id` با `allow_once` | `allow_always` | `deny` پاسخ ACP را می‌فرستد و `approval.resolved` منتشر می‌کند. `allow_always` سیاست workspace را برای آن ابزار/الگو به‌روز می‌کند.
+   - تغییر `approvalMode` به `auto` هنگام turn فعال، تأییدیه‌های pending را `allow_once` می‌کند.
+6. پایان turn: پیام کاربر به `completed`/`failed`/`cancelled`، پیام دستیار به `completed`/`failed`/`cancelled` (با usage در صورت وجود) به‌روزرسانی می‌شود؛ آیتم صف `done`/`failed`/`cancelled`؛ رویدادهای `message.completed`/`message.updated`/`queue.updated`/`agent.status` منتشر و `pump` برای آیتم بعدی صدا زده می‌شود.
+7. تایمر idle (پیش‌فرض ۱۵ دقیقه) پروسه ACP عامل بیکار را می‌بندد؛ نشست در DB می‌ماند و در turn بعدی با `session/load` ادامه می‌یابد.
+
+### ۳.۴ توقف، لغو و Retry
+
+- `POST /v1/agents/:id/stop` با `{clearQueue?: boolean}`: turn فعال لغو می‌شود (`session/cancel` + علامت `cancelled`؛ در صورت عدم پاسخ در مهلت، پروسه kill می‌شود)، تأییدیه‌های pending آن `cancelled` می‌شوند، پیام دستیار `cancelled` و پیام کاربر آینه آن می‌شود. با `clearQueue=true` همه آیتم‌های `queued` هم `cancelled` می‌شوند.
+- `DELETE /v1/queue/:id`: فقط آیتم `queued` را لغو می‌کند (پیام کاربر `cancelled`).
+- `POST /v1/agents/:id/messages/:mid/retry`: فقط پیام کاربر با وضعیت `failed`/`cancelled`. پیام دوباره `queued` و آیتم صف جدید ساخته می‌شود؛ turn بعدی پیام دستیار جدید می‌سازد.
+- **بازیابی پس از crash:** در شروع هاست، `recoverInterrupted()` انجام می‌شود:
+  - آیتم‌های `running` → `failed` با خطای `Host restarted while processing` و پیام کاربر متناظر → `failed` با همان خطا.
+  - پیام‌های دستیار `streaming` → `failed` با خطای `Host restarted while generating` + یک part از نوع `error` (اگر نبود).
+  - همه تأییدیه‌های `pending` → `cancelled`.
+  - رویدادهای به‌روزرسانی برای پیام‌های بازیابی‌شده منتشر می‌شوند تا اپ تازه‌سازی کند.
+
+### ۳.۵ آداپتور و توسعه‌پذیری
+
+`OpencodeProvider` رابط ارائه‌دهنده را پیاده می‌کند (آماده‌سازی workspace، اجرای turn با callbackهای به‌روزرسانی/permission، لغو، کشف مدل‌ها، dispose). برای V1 (Codex/Claude) کافی است یک provider جدید با همان قرارداد اضافه و در `runtime.ts` بر اساس `agent.provider` انتخاب شود؛ در MVP فقط `opencode` پذیرفته می‌شود.
+
+---
+
+## ۴. بسته Contracts (`packages/contracts`)
+
+منبع واحد حقیقت برای تایپ‌های مشترک اپ و هاست: `Agent`، `Message`، `MessagePart` (`text`/`thinking`/`tool_call`/`file`/`error`)، `Approval`، `QueueItem`، `HostEvent` و انواع رویداد، پاسخ‌های API، ثابت‌ها (`MAX_UPLOAD_BYTES = 10MB`، `MAX_TEXT_FILE_BYTES = 5MB`، رنگ‌ها/ایموجی‌های عامل، `EFFORT_VALUES`، `MODE_VALUES`) و توابع `normalizeHostUrl`، `buildPairingUri`، `parsePairingPayload`، `isTextLikeMime`.
+
+---
+
+## ۵. تصمیمات معماری و چرایی
+
+| تصمیم | دلیل |
+|---|---|
+| هاست جدا از اپ در Termux | دسترسی به CLIهای بومی (OpenCode) و پروسه‌های بلندمدت بدون wrapper بومی پیچیده؛ امکان توسعه با Expo Go |
+| Bun به‌جای Node | `Bun.serve` یکپارچه HTTP+WS، `bun:sqlite` داخلی، `Bun.spawn`، bundle تک‌فایلی؛ مصرف کمتر روی گوشی |
+| یک پروسه ACP به‌ازای هر عامل فعال | جداسازی نشست‌ها/workspaceها و جلوگیری از پیچیدگی multiplexing؛ با idle timeout و سقف هم‌زمانی کنترل می‌شود |
+| SQLite در دو طرف | هاست: منبع حقیقت؛ اپ: cache/outbox/تنظیمات برای آفلاین و شروع سریع |
+| رویدادهای `seq`دار + catch-up | بازیابی شکاف پس از قطعی بدون از دست رفتن یا تکرار رویداد |
+| `clientMessageId` اجباری | idempotency در ارسال مجدد/outbox و جلوگیری از پیام تکراری |
+| کامپوننت‌های داخلی + Vazirmatn/Inter | کنترل کامل RTL، وزن کم، بدون وابستگی به UI Kit ناپایدار |

@@ -1,0 +1,23 @@
+node_modules/
+.expo/
+dist/
+build/
+*.log
+.DS_Store
+.env
+!.env.example
+apps/mobile/android/
+apps/mobile/ios/
+.openbot-mobile/
+*.db
+*.db-shm
+*.db-wal
+
+# Graphify generated graph
+graphify-out/
+
+# Release artifacts and signing material
+*.apk
+*.aab
+*.keystore
+*.jks

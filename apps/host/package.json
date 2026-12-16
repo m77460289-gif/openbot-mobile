@@ -1,0 +1,23 @@
+{
+  "name": "@openbot-mobile/host",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "openbot-host": "./src/cli.ts"
+  },
+  "scripts": {
+    "dev": "bun run src/cli.ts serve",
+    "serve": "bun run src/cli.ts serve",
+    "start": "bun run src/cli.ts start",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "bun test test"
+  },
+  "dependencies": {
+    "@openbot-mobile/contracts": "workspace:*",
+    "qrcode-terminal": "^0.12.0"
+  },
+  "devDependencies": {
+    "@types/qrcode-terminal": "^0.12.2"
+  }
+}

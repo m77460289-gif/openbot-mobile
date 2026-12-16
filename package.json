@@ -1,0 +1,27 @@
+{
+  "name": "openbot_mobile",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "host:dev": "bun run apps/host/src/cli.ts serve",
+    "host:serve": "bun run apps/host/src/cli.ts serve",
+    "host:start": "bun run apps/host/src/cli.ts start",
+    "host:test": "bun test apps/host/test",
+    "host:typecheck": "bun node_modules/typescript/bin/tsc -p apps/host/tsconfig.json --noEmit",
+    "host:build": "bun build apps/host/src/cli.ts --target=bun --outfile=apps/host/dist/host.js",
+    "mobile:start": "bun run --cwd apps/mobile start",
+    "mobile:android": "bun run --cwd apps/mobile android",
+    "mobile:typecheck": "bun run --cwd apps/mobile typecheck",
+    "typecheck": "bun run host:typecheck && bun run mobile:typecheck",
+    "test": "bun test apps/host/test"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "typescript": "~6.0.3"
+  }
+}
