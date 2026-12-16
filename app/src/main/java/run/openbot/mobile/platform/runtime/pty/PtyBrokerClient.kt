@@ -453,6 +453,6 @@ class PtyBrokerClient(
         const val DEFAULT_ROWS = 24
         const val CONNECT_TIMEOUT_MILLIS = 3_000
         const val HANDSHAKE_TIMEOUT_MILLIS = 5_000
-        const val OUTBOUND_QUEUE_CAPACITY = 16
+        const val OUTBOUND_QUEUE_CAPACITY = 8
     }
 }
