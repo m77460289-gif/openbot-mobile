@@ -239,9 +239,11 @@ class PtyBrokerClient(
                 throw IOException("PTY broker authentication failed or protocol version is unsupported.")
             }
 
-            if (state.get() == State.CLOSED) return
             socket.soTimeout = 0
-            state.set(State.CONNECTED)
+            if (!state.compareAndSet(State.CONNECTING, State.CONNECTED)) {
+                socket.close()
+                return
+            }
 
             val writer = Thread({ writeLoop(output) }, "openbot-pty-writer").apply {
                 isDaemon = true
@@ -255,7 +257,7 @@ class PtyBrokerClient(
                     ?: throw IOException("PTY broker connection closed by the host.")
                 if (frame.isNotEmpty()) dispatchMessage(frame)
             }
-        } catch (error: Throwable) {
+        } catch (error: Exception) {
             if (state.get() != State.CLOSED) failure = error
         } finally {
             finishConnection(failure)
