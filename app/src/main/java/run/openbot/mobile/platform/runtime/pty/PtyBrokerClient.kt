@@ -197,7 +197,10 @@ class PtyBrokerClient(
         try {
             val socket = Socket()
             socketReference.set(socket)
-            if (state.get() == State.CLOSED) return
+            if (state.get() == State.CLOSED) {
+                socket.close()
+                return
+            }
 
             socket.tcpNoDelay = true
             socket.keepAlive = true
