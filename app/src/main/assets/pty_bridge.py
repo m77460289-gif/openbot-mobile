@@ -218,7 +218,12 @@ class PtyBroker:
             self.drop_client()
             return
         self.client_authenticated = True
-        self.queue_frame({"type": "authenticated", "protocol": 1})
+        proof = hmac.new(
+            self.token,
+            ("server:" + self.client_nonce).encode("ascii"),
+            hashlib.sha256,
+        ).hexdigest()
+        self.queue_frame({"type": "authenticated", "protocol": 1, "proof": proof})
 
     def handle_message(self, message):
         if not isinstance(message, dict):
