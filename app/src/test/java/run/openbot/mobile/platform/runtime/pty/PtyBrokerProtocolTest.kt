@@ -20,7 +20,7 @@ class PtyBrokerProtocolTest {
     @Test
     fun clientMacMatchesPythonBrokerHmacVector() {
         assertEquals(
-            "61e0b17203bb39affcc811cadb6a76f8e755b8235704f4022ec42dce294113",
+            "61e0b17203bb39affcc811cadb6b6a76f8e755b8235704f4022ec42dce294113",
             PtyBrokerProtocol.clientMac(token, nonce)
         )
     }
