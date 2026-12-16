@@ -10,7 +10,7 @@ import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 
 internal object PtyBrokerProtocol {
-    const val VERSION = 1
+    const val VERSION = 2
     const val MAX_FRAME_BYTES = 96 * 1024
     const val MAX_OUTPUT_FRAME_BYTES = 24 * 1024
     const val MAX_INPUT_FRAME_BYTES = 64 * 1024
