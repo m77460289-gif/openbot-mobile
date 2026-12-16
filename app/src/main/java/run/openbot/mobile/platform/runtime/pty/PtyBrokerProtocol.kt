@@ -32,7 +32,7 @@ internal object PtyBrokerProtocol {
         hmacHex(token, "server:" + nonce)
 
     fun verifyServerProof(token: ByteArray, nonce: String, suppliedProof: String): Boolean {
-        if (!isValidNonce(nonce) || suppliedProof.length != 64) return false
+        if (token.size != TOKEN_SIZE_BYTES || !isValidNonce(nonce) || suppliedProof.length != 64) return false
         if (!suppliedProof.all { it in '0'..'9' || it in 'a'..'f' }) return false
         val expected = serverProof(token, nonce).toByteArray(StandardCharsets.US_ASCII)
         val supplied = suppliedProof.toByteArray(StandardCharsets.US_ASCII)
