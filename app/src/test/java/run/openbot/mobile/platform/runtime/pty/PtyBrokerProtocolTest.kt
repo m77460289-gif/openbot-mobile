@@ -53,8 +53,12 @@ class PtyBrokerProtocolTest {
         val input = ByteArrayInputStream("first\nsecond\n".toByteArray(StandardCharsets.UTF_8))
         val reader = BoundedLineReader(input, maxLineBytes = 16)
 
-        assertEquals("first", String(assertNotNull(reader.readFrame()), StandardCharsets.UTF_8))
-        assertEquals("second", String(assertNotNull(reader.readFrame()), StandardCharsets.UTF_8))
+        val first = reader.readFrame()
+        val second = reader.readFrame()
+        assertNotNull(first)
+        assertNotNull(second)
+        assertEquals("first", String(first!!, StandardCharsets.UTF_8))
+        assertEquals("second", String(second!!, StandardCharsets.UTF_8))
         assertNull(reader.readFrame())
     }
 
@@ -62,7 +66,9 @@ class PtyBrokerProtocolTest {
     fun lineReaderAcceptsFrameAtExactConfiguredLimit() {
         val reader = BoundedLineReader(ByteArrayInputStream("1234\n".toByteArray()), maxLineBytes = 4)
 
-        assertEquals("1234", String(assertNotNull(reader.readFrame()), StandardCharsets.UTF_8))
+        val frame = reader.readFrame()
+        assertNotNull(frame)
+        assertEquals("1234", String(frame!!, StandardCharsets.UTF_8))
     }
 
     @Test
