@@ -132,6 +132,16 @@ bun run export:android        # خروجی در dist/ (با --no-bytecode)
 
 ---
 
+## عیب‌یابی سریع
+
+- **اپ به هاست وصل می‌شود ولی بنر «اتصال به هاست قطع شد» می‌ماند:** اگر VPN/پروکسی روی گوشی فعال است و `127.0.0.1` را هم پروکسی می‌کند، درخواست‌های HTTP کار می‌کنند اما WebSocket ارتقا نمی‌یابد. VPN را خاموش کنید یا localhost را مستثنی کنید. (مشاهده‌شده با pattng/Hiddify روی Android 12)
+- **`adb install` روی MIUI خطای `INSTALL_FAILED_USER_RESTRICTED` می‌دهد:** در Developer options گزینه‌های «Install via USB» و «USB debugging (Security settings)» را روشن کنید؛ اگر باز هم رد شد، APK را از فایل‌منیجر گوشی دستی نصب کنید.
+- **EAS روی fingerprint گیر می‌کند:** با `EAS_SKIP_AUTO_FINGERPRINT=1 eas build ...` اجرا کنید.
+- **EAS هنگام upload خطای `403 AccessDenied ... not available in your location` می‌دهد:** VPN روشن کنید و دوباره build بزنید.
+- **دانلود APK از EAS قطع می‌شود:** با `curl -C - -o app.apk "<artifact-url>"` ادامه دهید.
+
+---
+
 ## مستندات
 
 | سند | محتوا |

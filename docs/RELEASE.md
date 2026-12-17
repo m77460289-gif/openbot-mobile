@@ -5,7 +5,7 @@
 - حساب رایگان [Expo](https://expo.dev) و نصب EAS CLI (`bun add -g eas-cli` یا `npm i -g eas-cli`)
 - حساب Google Play Console (برای انتشار در Play Store؛ برای انتشار مستقیم APK کافی است APK را در GitHub Releases قرار دهید)
 - روی گوشی: Termux + Bun + OpenCode برای تست build نهایی
-- `apps/mobile/app.json` شامل `package: app.openbotmobile.mobile`، `version: 0.1.0`، `versionCode: 1`، `scheme: openbotmobile` و پلاگین‌هاست.
+- `apps/mobile/app.json` شامل `package: app.openbotmobile.mobile`، `version: 0.1.0`، `versionCode: 1` (در EAS با remote versioning خودکار بالا می‌رود)، `scheme: openbotmobile` و پلاگین‌هاست.
 
 > نکته Termux: اگر `eas` روی گوشی اجرا نشد (به‌دلیل نیاز به Node/فضای حافظه)، می‌توانید مخزن را روی یک ماشین با Node 20+ کلون کنید و همان‌جا EAS Build را اجرا کنید؛ کد هاست و اپ تغییری نمی‌کند.
 
@@ -54,6 +54,11 @@ cd android && ./gradlew assembleRelease   # یا bundleRelease
 
 ### نکات فنی build
 
+- **Fingerprint و شبکه موبایل:** اگر EAS روی «Computing the project fingerprint» گیر کرد، با `EAS_SKIP_AUTO_FINGERPRINT=1 eas build ...` اجرا کنید (تأییدشده روی Termux/شبکه موبایل).
+- **محدودیت جغرافیایی آپلود:** خطای `403 AccessDenied ... service is not available in your location` هنگام upload به GCS یعنی IP فعلی اجازه ندارد؛ VPN را روشن کنید و build را دوباره اجرا کنید (آپلود و build در فضای ابری انجام می‌شود).
+- **دانلود خروجی:** URL artifact از `eas build:view <id> --json` گرفته می‌شود؛ اگر دانلود قطع شد با `curl -C - -o app.apk "<url>"` ادامه دهید.
+- **versionCode:** با `versionSource: remote`، مقدار `android.versionCode` در `app.json` نادیده گرفته می‌شود (EAS خودش افزایش می‌دهد و در `expo-constants` قابل خواندن است). عدد محلی را برای buildهای غیر EAS نگه دارید یا حذف کنید.
+- **نصب روی MIUI:** اگر `adb install` با `INSTALL_FAILED_USER_RESTRICTED` رد شد، در Developer options گزینه‌های «Install via USB» و «USB debugging (Security settings)» را روشن کنید؛ در صورت ادامه، APK را از فایل‌منیجر گوشی باز و دستی نصب کنید.
 - پلاگین `expo-build-properties` مقدار `android.usesCleartextTraffic = true` را تنظیم می‌کند تا اتصال HTTP به `127.0.0.1` (هاست محلی) در اندروید ۹+ کار کند. این ترافیک فقط به loopback/شبکه محلی است؛ در صورت تمایل به سخت‌گیری بیشتر می‌توان در `android/app/src/main/res/xml/network_security_config.xml` دامنه را به `127.0.0.1`/`localhost` محدود کرد (نیازمند prebuild و پیکربندی بومی).
 - مجوزها: `CAMERA` و `POST_NOTIFICATIONS` در `app.json` اعلام شده‌اند؛ `RECORD_AUDIO` در `blockedPermissions` است.
 - آیکون/اسپلش از `assets/` خوانده می‌شوند؛ برای تغییر، `bun run scripts/generate-assets.ts` (از ریشه مخزن) را اجرا و دوباره build کنید.
