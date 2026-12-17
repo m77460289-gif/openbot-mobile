@@ -14,7 +14,9 @@
       "resizeMode": "contain",
       "backgroundColor": "#0C0E1A"
     },
-    "assetBundlePatterns": ["**/*"],
+    "assetBundlePatterns": [
+      "**/*"
+    ],
     "android": {
       "package": "app.openbotmobile.mobile",
       "versionCode": 1,
@@ -24,8 +26,14 @@
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
-      "permissions": ["CAMERA", "POST_NOTIFICATIONS"],
-      "blockedPermissions": ["RECORD_AUDIO"]
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.RECORD_AUDIO"
+      ],
+      "blockedPermissions": [
+        "RECORD_AUDIO"
+      ]
     },
     "plugins": [
       "expo-router",
@@ -78,7 +86,15 @@
       "typedRoutes": false
     },
     "extra": {
-      "router": {}
-    }
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "b06445fe-bde6-4f71-84b0-6070ec89162b"
+      }
+    },
+    "owner": "matinhdadi1388"
   }
 }

@@ -24,6 +24,7 @@ eas build:configure            # در صورت نبود eas.json (فایل نم�
 |---|---|---|
 | `development` | development client (داخلی) | تست با ماژول‌های بومی (دوربین/اعلان/فایل) |
 | `preview` | APK داخلی | نصب مستقیم روی گوشی برای تست میدانی |
+| `release-apk` | APK انتشار (autoIncrement) | تست دقیق پیکربندی انتشار و انتشار مستقیم در GitHub Release |
 | `production` | AAB (autoIncrement) | ارسال به Play Store |
 
 ## ۳. ساخت
@@ -33,6 +34,9 @@ cd apps/mobile
 
 # APK برای تست روی گوشی (بدون نیاز به Play Store)
 eas build --platform android --profile preview
+
+# APK با پیکربندی انتشار (autoIncrement، برای تست نهایی/انتشار مستقیم)
+eas build --platform android --profile release-apk
 
 # AAB برای Play Store
 eas build --platform android --profile production
@@ -89,7 +93,7 @@ cd android && ./gradlew assembleRelease   # یا bundleRelease
 
 ### GitHub Release (APK مستقیم)
 
-- [ ] برچسب نسخه (`v0.1.0`) و انتشار APK از پروفایل `preview` + فایل `host.js` + checksum
+- [ ] برچسب نسخه (`v0.1.0`) و انتشار APK از پروفایل `release-apk` (یا `preview` در صورت نیاز) + فایل `host.js` + checksum
 - [ ] یادداشت انتشار: تغییرات، ارتقای دیتابیس (در صورت وجود)، سازگاری هاست
 - [ ] راهنمای نصب سریع در صفحه Release
 
