@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -473,36 +475,45 @@ export function Sheet({
   const rtl = useIsRtl();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <View style={[styles.sheetBackdrop, { backgroundColor: palette.overlay }]}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
-        <View
-          style={[
-            styles.sheetPanel,
-            {
-              backgroundColor: palette.surface,
-              borderColor: palette.border,
-              direction: rtl ? 'rtl' : 'ltr',
-            },
-          ]}
-        >
-          <View style={[styles.sheetHandle, { backgroundColor: palette.borderStrong }]} />
-          {title ? (
-            <View style={styles.sheetHeader}>
-              <Text size={17} weight="bold">
-                {title}
-              </Text>
-              <IconButton icon="close" onPress={onClose} color={palette.textMuted} />
-            </View>
-          ) : null}
-          {scroll ? (
-            <ScrollView style={{ maxHeight: 460 }} contentContainerStyle={{ paddingBottom: spacing.lg }}>
-              {children}
-            </ScrollView>
-          ) : (
-            children
-          )}
+      <KeyboardAvoidingView
+        style={styles.sheetKav}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <View style={[styles.sheetBackdrop, { backgroundColor: palette.overlay }]}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+          <View
+            style={[
+              styles.sheetPanel,
+              {
+                backgroundColor: palette.surface,
+                borderColor: palette.border,
+                direction: rtl ? 'rtl' : 'ltr',
+              },
+            ]}
+          >
+            <View style={[styles.sheetHandle, { backgroundColor: palette.borderStrong }]} />
+            {title ? (
+              <View style={styles.sheetHeader}>
+                <Text size={17} weight="bold">
+                  {title}
+                </Text>
+                <IconButton icon="close" onPress={onClose} color={palette.textMuted} />
+              </View>
+            ) : null}
+            {scroll ? (
+              <ScrollView
+                style={{ maxHeight: 460 }}
+                contentContainerStyle={{ paddingBottom: spacing.lg }}
+                keyboardShouldPersistTaps="handled"
+              >
+                {children}
+              </ScrollView>
+            ) : (
+              children
+            )}
+          </View>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
@@ -730,6 +741,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: 1,
     marginBottom: spacing.lg,
+  },
+  sheetKav: {
+    flex: 1,
   },
   sheetBackdrop: {
     flex: 1,

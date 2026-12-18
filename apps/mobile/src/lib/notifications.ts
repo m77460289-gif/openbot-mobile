@@ -58,9 +58,8 @@ export async function notifyLocal(title: string, body: string, data?: Record<str
         title,
         body,
         data: data ?? {},
-        ...(Platform.OS === 'android' ? { channelId: 'openbot' } : {}),
       },
-      trigger: null,
+      trigger: Platform.OS === 'android' ? { channelId: 'openbot' } : null,
     });
   } catch {
     /* notifications are best-effort */

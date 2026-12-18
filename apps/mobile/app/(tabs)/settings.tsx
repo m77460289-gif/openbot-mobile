@@ -49,7 +49,9 @@ export default function SettingsScreen() {
   const outboxCount = useData((s) => s.outbox.length);
 
   const [checking, setChecking] = useState(false);
-  const [checkResult, setCheckResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const [checkResult, setCheckResult] = useState<
+    { ok: true; version: string } | { ok: false; detail: string | null } | null
+  >(null);
   const [rotateOpen, setRotateOpen] = useState(false);
 
   const checkConnection = async () => {
@@ -58,20 +60,18 @@ export default function SettingsScreen() {
     const result = await useSession.getState().refreshInfo();
     setChecking(false);
     if (result) {
-      setCheckResult({
-        ok: true,
-        text: t('settingsConnectionOk', { version: result.version }),
-      });
+      setCheckResult({ ok: true, version: result.version });
       void useData.getState().refreshAgents();
     } else {
-      setCheckResult({
-        ok: false,
-        text: t('settingsConnectionFailed', {
-          error: useSession.getState().statusDetail ?? t('errNetwork'),
-        }),
-      });
+      setCheckResult({ ok: false, detail: useSession.getState().statusDetail });
     }
   };
+
+  const checkText = checkResult
+    ? checkResult.ok
+      ? t('settingsConnectionOk', { version: checkResult.version })
+      : t('settingsConnectionFailed', { error: checkResult.detail ?? t('errNetwork') })
+    : null;
 
   const toggleNotifications = async (next: boolean) => {
     if (!next) {
@@ -183,7 +183,7 @@ export default function SettingsScreen() {
                 color={checkResult.ok ? palette.success : palette.danger}
               />
               <Text size={12.5} color={checkResult.ok ? palette.success : palette.danger} style={{ flex: 1, lineHeight: 19 }}>
-                {checkResult.text}
+                {checkText}
               </Text>
             </View>
           ) : null}

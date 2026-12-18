@@ -240,6 +240,7 @@ export default function FileScreen() {
                 color: palette.text,
                 backgroundColor: palette.background,
                 fontFamily: mono ? monoFont : textFont,
+                direction: mono ? 'ltr' : rtl ? 'rtl' : 'ltr',
                 textAlign: mono ? 'left' : rtl ? 'right' : 'left',
                 writingDirection: mono ? 'ltr' : rtl ? 'rtl' : 'ltr',
               },
