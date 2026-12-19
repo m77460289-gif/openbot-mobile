@@ -81,7 +81,7 @@ apps/mobile/
 ### ۲.۳ جریان داده
 
 1. **اتصال:** `connect(input)` → `GET /v1/info` با توکن → ذخیره در SecureStore → ساخت `ApiClient` و `HostSocket` → وضعیت `connected`.
-2. **رویدادها:** `HostSocket` پیام‌های JSON را به `data.handleEvent` می‌دهد. رویداد `hello` گذرا است (بدون seq). رویدادهای پایدار `seq` دارند؛ اگر `seq > lastSeq + 1` باشد، `catchUp()` با `GET /v1/events?since=lastSeq` شکاف را پر می‌کند. رویدادهای با `seq <= lastSeq` نادیده گرفته می‌شوند (idempotent).
+2. **رویدادها:** `HostSocket` پیام‌های JSON را به `data.handleEvent` می‌دهد. رویداد `hello` گذرا است (بدون seq). سرور پس از `hello` برای همه عامل‌ها `agent.status` (snapshot با `seq`) منتشر می‌کند تا وضعیت کهنه پس از ری‌استارت هاست همگرا شود. رویدادهای پایدار `seq` دارند؛ اگر `seq > lastSeq + 1` باشد، `catchUp()` با `GET /v1/events?since=lastSeq` شکاف را پر می‌کند. رویدادهای با `seq <= lastSeq` نادیده گرفته می‌شوند (idempotent).
 3. **قطعی و اتصال مجدد:** `HostSocket` با backoff نمایی تا ۱۵ ثانیه دوباره وصل می‌شود؛ heartbeat با `ping`/`pong` هر ۲۰ ثانیه و تشخیص staleness پس از ۵۵ ثانیه. پس از `onOpen`، `session` دستور `catchUp()` → `flushOutbox()` → `refreshAgents()` → `refreshApprovals()` را اجرا می‌کند. `AppState` در بازگشت به foreground اتصال را تازه می‌کند.
 4. **ارسال پیام:** اپ ابتدا پیام کاربر را خوش‌بینانه با `id = local:<clientMessageId>` و وضعیت `pending` نمایش می‌دهد.
    - آنلاین: `POST /v1/agents/:id/messages` با `clientMessageId`. پاسخ سرور (یا رویداد `message.created`) پیام محلی را با پیام سرور (تطبیق `clientMessageId`) جایگزین می‌کند. وضعیت پیام کاربر آینه وضعیت turn است: هنگام اجرا `sent`، در پایان `completed`/`failed`/`cancelled`.
@@ -92,7 +92,7 @@ apps/mobile/
 
 ### ۲.۴ لایه شبکه
 
-- `ApiClient` (`src/lib/api.ts`): `fetch` با هدر `Authorization: Bearer <token>`، timeout با `AbortController`، خطاها به `ApiError { status, code, isNetworkError }` نرمال می‌شوند. `describeApiError` کد خطا را به کلید i18n نگاشت می‌کند.
+- `ApiClient` (`src/lib/api.ts`): `fetch` با هدر `Authorization: Bearer <token>`، timeout با `AbortController`، خطاها به `ApiError { status, code, isNetworkError }` نرمال می‌شوند. `describeApiError` کد خطا را به کلید i18n نگاشت می‌کند. `uploadFile` پیش از ارسال `size > MAX_UPLOAD_BYTES` را با `ApiError('File is too large', 413, 'too_large')` رد می‌کند؛ بدنه multipart با `FormData` و part سازگار با Expo fetch (`{ name, type, bytes: () => new ExpoFile(uri).bytes() }`) ساخته می‌شود و DocumentPicker با `copyToCacheDirectory: false` مسیر مستقیم `content://` می‌دهد (کپی به کش در Expo Go با خطای مجوز فایل رد می‌شد).
 - `HostSocket` (`src/lib/ws.ts`): WebSocket با `?token=` (چون پیاده‌سازی‌های WebSocket در RN در پشتیبانی هدر متفاوت‌اند؛ سرور هر دو را می‌پذیرد).
 - `getApiClient()`/`setApiClient()` در `src/lib/client.ts` نمونه singleton را با `connection` همگام نگه می‌دارند. `fileUrl()` برای تصاویر/دانلود با همان هدر استفاده می‌شود.
 
@@ -146,7 +146,7 @@ apps/mobile/
   - آیتم‌های `running` → `failed` با خطای `Host restarted while processing` و پیام کاربر متناظر → `failed` با همان خطا.
   - پیام‌های دستیار `streaming` → `failed` با خطای `Host restarted while generating` + یک part از نوع `error` (اگر نبود).
   - همه تأییدیه‌های `pending` → `cancelled`.
-  - رویدادهای به‌روزرسانی برای پیام‌های بازیابی‌شده منتشر می‌شوند تا اپ تازه‌سازی کند.
+  - رویدادهای به‌روزرسانی برای پیام‌های بازیابی‌شده منتشر می‌شوند: `HostEngine` پس از بازیابی برای هر پیام `failed` با خطای `Host restarted…` (پیام کاربرِ turn قطع‌شده و پیام دستیارِ نیمه‌کاره) رویداد `message.completed` با `seq` جدید منتشر می‌کند تا کلاینت‌ها وضعیت درست و دکمه Retry را ببینند.
 
 ### ۳.۵ آداپتور و توسعه‌پذیری
 

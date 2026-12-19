@@ -77,7 +77,7 @@ cd android && ./gradlew assembleRelease   # یا bundleRelease
 ### قبل از build
 
 - [ ] `bun run typecheck` بدون خطا
-- [ ] `bun run host:test` همه سبز (۴۴ pass)
+- [ ] `bun run host:test` همه سبز (۴۵ pass)
 - [ ] `OPENBOT_REAL_TEST=1 bun test apps/host/test/real-opencode.test.ts` سبز
 - [ ] `cd apps/mobile && bun run export:android` موفق
 - [ ] چک‌لیست میدانی `docs/TEST-PLAN.md` بخش ۴ روی دستگاه(ها) تأیید شده

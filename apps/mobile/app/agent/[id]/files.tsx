@@ -116,7 +116,7 @@ export default function FilesScreen() {
 
   const upload = async () => {
     try {
-      const result = await DocumentPicker.getDocumentAsync({ multiple: true, copyToCacheDirectory: true });
+      const result = await DocumentPicker.getDocumentAsync({ multiple: true, copyToCacheDirectory: false });
       if (result.canceled) return;
       setUploading(true);
       let ok = 0;

@@ -731,6 +731,10 @@ export function createHost(options: HostOptions = {}): Host {
         } catch {
           /* ignore */
         }
+        // Push current statuses so (re)connecting clients don't keep stale state after a host restart.
+        for (const agent of store.listAgents(true)) {
+          events.emit('agent.status', engine.getStatusSnapshot(agent.id), agent.id);
+        }
       },
       message(ws: ServerWebSocket<WsData>, raw: string | Buffer) {
         try {

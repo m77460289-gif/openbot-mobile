@@ -427,6 +427,11 @@ describe('failures, retry and crash recovery', () => {
       (e: any) => e.type === 'message.completed' && e.data.message.id === partial.id,
     );
     expect(completed).toBeTruthy();
+    const userFailed = events.json.events.find(
+      (e: any) => e.type === 'message.completed' && e.data.message.id === userMsg.id,
+    );
+    expect(userFailed?.data.message.status).toBe('failed');
+    expect(userFailed?.data.message.error).toBe('Host restarted while processing');
 
     // Retry the interrupted user message: it should run normally on the restored host.
     const retry = await t2.api('POST', `/v1/agents/${agent.id}/messages/${userMsg.id}/retry`);
@@ -633,6 +638,18 @@ describe('WebSocket and events', () => {
 
     const badSince = await t.api('GET', '/v1/events?since=nope');
     expect(badSince.status).toBe(400);
+  });
+
+  test('pushes a fresh agent status snapshot on every WebSocket connect', async () => {
+    const t = await host();
+    const agent = await createAgent(t, { name: 'SnapshotAgent' });
+    const ws = await t.ws();
+    const snapshot = await ws.waitFor(
+      (e) => e.type === 'agent.status' && e.agentId === agent.id,
+      'agent.status snapshot',
+    );
+    expect(snapshot.data).toEqual({ status: 'idle', activeMessageId: null });
+    expect(typeof snapshot.seq).toBe('number');
   });
 });
 

@@ -20,6 +20,7 @@ import { useSettings } from '../../src/store/settings';
 import { useSession } from '../../src/store/session';
 import { useData } from '../../src/store/data';
 import { clearAllCache } from '../../src/lib/db';
+import { describeApiError } from '../../src/lib/api';
 import { requestNotificationPermission } from '../../src/lib/notifications';
 import { translate } from '../../src/lib/i18n';
 import { CONN_KEY, connColor } from '../../src/lib/status';
@@ -50,7 +51,7 @@ export default function SettingsScreen() {
 
   const [checking, setChecking] = useState(false);
   const [checkResult, setCheckResult] = useState<
-    { ok: true; version: string } | { ok: false; detail: string | null } | null
+    { ok: true; version: string } | { ok: false; errorKey: string } | null
   >(null);
   const [rotateOpen, setRotateOpen] = useState(false);
 
@@ -59,18 +60,20 @@ export default function SettingsScreen() {
     setCheckResult(null);
     const result = await useSession.getState().refreshInfo();
     setChecking(false);
-    if (result) {
-      setCheckResult({ ok: true, version: result.version });
+    if ('info' in result) {
+      setCheckResult({ ok: true, version: result.info.version });
       void useData.getState().refreshAgents();
     } else {
-      setCheckResult({ ok: false, detail: useSession.getState().statusDetail });
+      setCheckResult({ ok: false, errorKey: describeApiError(result.error).key });
     }
   };
 
   const checkText = checkResult
     ? checkResult.ok
       ? t('settingsConnectionOk', { version: checkResult.version })
-      : t('settingsConnectionFailed', { error: checkResult.detail ?? t('errNetwork') })
+      : checkResult.errorKey === 'errNetwork'
+        ? t('errNetwork')
+        : t('settingsConnectionFailed', { error: t(checkResult.errorKey) })
     : null;
 
   const toggleNotifications = async (next: boolean) => {

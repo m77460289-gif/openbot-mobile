@@ -1,4 +1,5 @@
 import {
+  MAX_UPLOAD_BYTES,
   normalizeHostUrl,
   type Agent,
   type Approval,
@@ -16,6 +17,7 @@ import {
   type SendMessageResponse,
   type UpdateAgentInput,
 } from '@openbot-mobile/contracts';
+import { File as ExpoFile } from 'expo-file-system';
 import type { PickedFile } from './types';
 
 export class ApiError extends Error {
@@ -238,13 +240,19 @@ export class ApiClient {
   }
 
   async uploadFile(agentId: string, file: PickedFile, dirPath = 'uploads'): Promise<FileRef> {
+    if (file.size != null && file.size > MAX_UPLOAD_BYTES) {
+      throw new ApiError('File is too large', 413, 'too_large');
+    }
     const form = new FormData();
     if (dirPath) form.append('path', dirPath);
     const name = file.name || 'file';
+    // Expo SDK 58's fetch builds multipart bodies itself and rejects React Native's
+    // `{ uri, name, type }` file parts, but accepts blob-like values with `bytes()`.
+    const source = new ExpoFile(file.uri);
     form.append('file', {
-      uri: file.uri,
       name,
       type: file.mimeType || 'application/octet-stream',
+      bytes: () => source.bytes(),
     } as any);
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), UPLOAD_TIMEOUT);

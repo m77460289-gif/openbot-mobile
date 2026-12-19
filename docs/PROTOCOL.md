@@ -298,6 +298,7 @@
 { "type": "hello", "data": { "hostId": "host_…", "name": "Openbot Mobile Host", "version": "0.1.0", "apiVersion": 1, "serverTime": "…" } }
 ```
 
+- بلافاصله پس از `hello`، سرور برای همه عامل‌ها یک رویداد `agent.status` با `seq` جدید (وضعیت فعلی و `activeMessageId`) منتشر می‌کند تا کلاینت تازه‌وصل یا پس از ری‌استارت هاست، وضعیت کهنه نداشته باشد.
 - heartbeat: کلاینت `{ "type": "ping" }` می‌فرستد → سرور `{ "type": "pong" }` برمی‌گرداند (بدون `seq`).
 - `idleTimeout` سوکت ۱۸۰ ثانیه و `maxPayloadLength` ۱ مگابایت است.
 
@@ -323,7 +324,7 @@
 | `agent.created` | `{ agent }` | عامل جدید |
 | `agent.updated` | `{ agent }` | ویرایش/سنجاق/آرشیو/تغییر مدل |
 | `agent.deleted` | `{ id, deleteFiles }` | حذف عامل |
-| `agent.status` | `{ status, activeMessageId? }` | `idle \| queued \| running \| waiting_approval \| error` |
+| `agent.status` | `{ status, activeMessageId? }` | `idle \| queued \| running \| waiting_approval \| error` (در هر اتصال WebSocket برای همه عامل‌ها snapshot هم منتشر می‌شود) |
 | `message.created` | `{ message }` | پیام جدید (کاربر یا دستیار) |
 | `message.updated` | `{ message }` | تغییر وضعیت/فیلدهای پیام |
 | `message.completed` | `{ message }` | پایان پیام دستیار (completed/failed/cancelled) |
@@ -335,6 +336,8 @@
 | `queue.updated` | `{ items: QueueItem[] }` | فقط آیتم‌های `queued` عامل (پس از هر تغییر صف) |
 
 > در اپ، reducer رویدادها در `apps/mobile/src/store/data.ts` پیاده شده است؛ `agentId` در سطح بالای رویداد (به‌جز `hello`) قرار دارد و برای رویدادهای مربوط به عامل مقدار دارد.
+>
+> هنگام شروع هاست پس از crash، برای پیام‌های بازیابی‌شده با وضعیت `failed` و خطای `Host restarted…` (هم پیام کاربر و هم پیام دستیار) رویداد `message.completed` دوباره با `seq` جدید منتشر می‌شود تا کلاینت‌ها پیام‌های قابل Retry و وضعیت نهایی را ببینند.
 
 ---
 

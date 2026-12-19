@@ -105,7 +105,7 @@ export function Composer({ agentId, busy, onSend, onStop }: ComposerProps) {
     try {
       const result = await DocumentPicker.getDocumentAsync({
         multiple: true,
-        copyToCacheDirectory: true,
+        copyToCacheDirectory: false,
       });
       if (result.canceled) return;
       for (const asset of result.assets) {

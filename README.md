@@ -107,7 +107,7 @@ Openbot_mobile/
 
 ```bash
 bun install
-bun run host:test             # 44 تست (۳ تست واقعی OpenCode به‌صورت پیش‌فرض skip)
+bun run host:test             # 45 تست (۳ تست واقعی OpenCode به‌صورت پیش‌فرض skip)
 bun run typecheck             # typecheck هاست + اپ موبایل
 bun run host:build            # ساخت apps/host/dist/host.js
 ./scripts/dev.sh host         # اجرای هاست در foreground

@@ -101,10 +101,10 @@ export class HostEngine {
     const recovered = options.store.recoverInterrupted();
     if (recovered.queue || recovered.messages || recovered.approvals) {
       this.logger.warn('recovered interrupted work from a previous run', recovered);
-      // Emit fresh snapshots for messages that were marked failed during recovery.
+      // Emit fresh snapshots for messages that were marked failed during recovery (users can retry them).
       for (const agent of options.store.listAgents(true)) {
         for (const msg of options.store.listMessages(agent.id, { limit: 50 }).messages) {
-          if (msg.role === 'assistant' && msg.status === 'failed' && msg.error === 'Host restarted while generating') {
+          if (msg.status === 'failed' && msg.error?.startsWith('Host restarted')) {
             options.events.emit('message.completed', { message: msg }, agent.id);
           }
         }
@@ -128,6 +128,11 @@ export class HostEngine {
 
   getStatus(agentId: string): AgentStatus {
     return this.runtimes.get(agentId)?.status ?? 'idle';
+  }
+
+  getStatusSnapshot(agentId: string): { status: AgentStatus; activeMessageId: string | null } {
+    const rt = this.runtimes.get(agentId);
+    return { status: rt?.status ?? 'idle', activeMessageId: rt?.activeTurn?.assistantMessageId ?? null };
   }
 
   private setStatus(agentId: string, status: AgentStatus): void {

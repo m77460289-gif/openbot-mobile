@@ -336,6 +336,8 @@ export function MessageBubble({ message, onRetry, onRetryLocal }: MessageBubbleP
           return <FileChip key={part.id} name={part.name} path={part.path} />;
         }
         if (part.type === 'error') {
+          // The failed message already shows `message.error` below; avoid rendering the duplicate box.
+          if (message.status === 'failed' && message.error) return null;
           return (
             <View key={part.id} style={[styles.errorBox, { backgroundColor: palette.dangerSoft, borderColor: palette.danger }]}>
               <Ionicons name="alert-circle" size={15} color={palette.danger} />

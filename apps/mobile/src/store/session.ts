@@ -47,7 +47,7 @@ interface SessionState {
   connect: (input: StoredConnection) => Promise<InfoResponse>;
   disconnect: () => Promise<void>;
   reconnect: () => void;
-  refreshInfo: () => Promise<InfoResponse | null>;
+  refreshInfo: () => Promise<{ info: InfoResponse } | { error: unknown }>;
   setStatus: (status: ConnStatus, detail?: string | null) => void;
 }
 
@@ -147,13 +147,13 @@ export const useSession = create<SessionState>((set, get) => ({
     try {
       const info = await getApiClient().info();
       set({ info });
-      return info;
+      return { info };
     } catch (err) {
       set({
         status: get().status === 'connected' ? 'reconnecting' : get().status,
         statusDetail: err instanceof Error ? err.message : null,
       });
-      return null;
+      return { error: err };
     }
   },
 
