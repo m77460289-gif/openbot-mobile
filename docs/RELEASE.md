@@ -54,6 +54,7 @@ cd android && ./gradlew assembleRelease   # یا bundleRelease
 
 ### نکات فنی build
 
+- **پچ‌های بومی (patchedDependencies):** پچ `patches/react-native@0.88.2.patch` (عبور از پروکسی VPN برای ترافیک محلی) با `bun patch` ساخته شده و در `package.json` ریشه ثبت است. چون `bun install` روی EAS ممکن است پچ را با کش گرم از قلم بیندازد (bun#33520)، `postinstall` ریشه (`scripts/ensure-patches.mjs`) وجود پچ را با `patch --dry-run` بررسی و در صورت نیاز اعمال می‌کند. در لاگ build باید خط `[ensure-patches] react-native@0.88.2: ...` دیده شود؛ پس از build، تست با VPN روشن صحت اعمال پچ را تأیید می‌کند. `git apply` برای این کار مناسب نیست چون مسیرهای داخل `node_modules` را که در `.gitignore` هستند بی‌صدا رد می‌کند.
 - **Fingerprint و شبکه موبایل:** اگر EAS روی «Computing the project fingerprint» گیر کرد، با `EAS_SKIP_AUTO_FINGERPRINT=1 eas build ...` اجرا کنید (تأییدشده روی Termux/شبکه موبایل).
 - **محدودیت جغرافیایی آپلود:** خطای `403 AccessDenied ... service is not available in your location` هنگام upload به GCS یعنی IP فعلی اجازه ندارد؛ VPN را روشن کنید و build را دوباره اجرا کنید (آپلود و build در فضای ابری انجام می‌شود).
 - **دانلود خروجی:** URL artifact از `eas build:view <id> --json` گرفته می‌شود؛ اگر دانلود قطع شد با `curl -C - -o app.apk "<url>"` ادامه دهید.

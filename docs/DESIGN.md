@@ -65,7 +65,7 @@
 | کامپوننت | نقش |
 |---|---|
 | `Text` | متن با فونت/جهت/وزن/رنگ؛ پشتیبانی `numberOfLines` و `selectable` |
-| `Screen` | SafeArea + پس‌زمینه + `KeyboardAvoidingView` اختیاری |
+| `Screen` | SafeArea + پس‌زمینه + `KeyboardAvoidingView` اختیاری (behavior=`padding` در iOS و `height` در اندروید؛ Composer چت و فرم‌های ورودی را هنگام باز شدن کیبورد بالای آن نگه می‌دارد) |
 | `Header` | هدر سفارشی با دکمه بازگشت/چپ/راست، عنوان، زیرعنوان، خط جداکننده |
 | `ui.tsx` | `Button` (primary/secondary/ghost/danger، اندازه‌ها، loading، آیکون)، `IconButton`، `Card`، `Chip`، `Badge`، `Dot`، `Field` (برچسب/راهنما/خطا)، `SwitchRow`، `Segmented`، `EmptyState`، `Sheet` (با KeyboardAvoidingView)، `Divider`، `SectionTitle`، `ListRow`، `Spinner`، `StatusDot`، `IconBadge` |
 | `Markdown` | رندر Markdown با lexer `marked`: پاراگراف، تیتر، لیست (مرتب/نامرتب)، نقل‌قول، جدول، بلوک کد با برچسب زبان و دکمه کپی، کد درون‌خطی، لینک (باز شدن با `Linking`)، متن ساده/HTML escape (بدون رندر HTML خام)، پشتیبانی RTL |

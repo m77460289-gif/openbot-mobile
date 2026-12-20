@@ -94,6 +94,7 @@ apps/mobile/
 
 - `ApiClient` (`src/lib/api.ts`): `fetch` با هدر `Authorization: Bearer <token>`، timeout با `AbortController`، خطاها به `ApiError { status, code, isNetworkError }` نرمال می‌شوند. `describeApiError` کد خطا را به کلید i18n نگاشت می‌کند. `uploadFile` پیش از ارسال `size > MAX_UPLOAD_BYTES` را با `ApiError('File is too large', 413, 'too_large')` رد می‌کند؛ بدنه multipart با `FormData` و part سازگار با Expo fetch (`{ name, type, bytes: () => new ExpoFile(uri).bytes() }`) ساخته می‌شود و DocumentPicker با `copyToCacheDirectory: false` مسیر مستقیم `content://` می‌دهد (کپی به کش در Expo Go با خطای مجوز فایل رد می‌شد).
 - `HostSocket` (`src/lib/ws.ts`): WebSocket با `?token=` (چون پیاده‌سازی‌های WebSocket در RN در پشتیبانی هدر متفاوت‌اند؛ سرور هر دو را می‌پذیرد).
+- **عبور از پروکسی VPN برای ترافیک محلی:** پچ `patches/react-native@0.88.2.patch` روی `OkHttpClientProvider.kt` (با `patchedDependencies` در ریشه و اسکریپت `scripts/ensure-patches.mjs` در `postinstall` که پچ‌های ازقلم‌افتاده در کش گرم bun را دوباره اعمال می‌کند) یک `ProxySelector` محلی به همه کلاینت‌های OkHttp (شبکه و WebSocket) می‌دهد: `localhost`، `127.0.0.0/8`، `::1`، `10/8`، `172.16/12`، `192.168/16`، `169.254/16` و `*.local` بدون پروکسی و بقیه آدرس‌ها با پروکسی پیش‌فرض سیستم. این کار جلوی شکستن WebSocket محلی توسط پروکسی HTTP برخی VPNها (مثل `127.0.0.1:10808` در pattng/v2rayNG) را می‌گیرد.
 - `getApiClient()`/`setApiClient()` در `src/lib/client.ts` نمونه singleton را با `connection` همگام نگه می‌دارند. `fileUrl()` برای تصاویر/دانلود با همان هدر استفاده می‌شود.
 
 ---

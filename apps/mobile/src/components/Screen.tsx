@@ -38,7 +38,7 @@ export function Screen({ children, edges = ['top', 'bottom'], style, keyboard = 
     >
       {keyboard ? (
         <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.body}
         >
           {body}
