@@ -9,7 +9,7 @@
 | Typecheck | TypeScript 6 (`tsc --noEmit`) برای هاست و اپ | `bun run typecheck` | ✅ |
 | باندل اپ | `expo export --platform android --no-bytecode` | `apps/mobile` | ✅ (۱۴۳۸ ماژول) |
 | تست نصب‌کننده و CLI | اسکریپت دستی با `PREFIX`/`OPENBOT_MOBILE_*` موقت | `scripts/install-host.sh` | ✅ |
-| تست دستی دستگاه | Expo Go / build روی Android 12–16 | چک‌لیست بخش ۴ | 🟡 Expo Go ✅؛ APK vc4 و vc7 تست شدند؛ باگ کیبورد Composer و اتصال مجدد با VPN در vc8 رفع شده و در انتظار تأیید نهایی است |
+| تست دستی دستگاه | Expo Go / build روی Android 12–16 | چک‌لیست بخش ۴ | 🟡 Expo Go ✅؛ APK vc4، vc7 و vc8 تست شدند؛ باگ کیبورد Composer و اتصال مجدد با VPN در vc9 (پلاگین بومی) رفع شده و در انتظار تأیید نهایی است |
 | تست‌های خودکار UI | (پیشنهاد V1: Jest + React Native Testing Library / Maestro) | — | ⏳ خارج از MVP |
 
 ### اجرای تست‌ها
@@ -62,7 +62,7 @@ export OPENBOT_MOBILE_DATA="$T/data" OPENBOT_MOBILE_WORKSPACES="$T/ws" OPENBOT_M
 
 پیش‌نیاز: هاست روی `127.0.0.1:4780` در حال اجرا (`openbot-host start`)، OpenCode نصب و مدل پیش‌فرض در دسترس، اپ نصب‌شده (dev build یا APK).
 
-> **نکته VPN/پروکسی محلی:** برخی VPNها (مثل pattng/v2rayNG) روی شبکه VPN پروکسی HTTP محلی `127.0.0.1:10808` اعلام می‌کنند. OkHttp اندروید ترافیک `127.0.0.1` را هم از آن عبور می‌دهد؛ در نتیجه HTTP کار می‌کند اما پروکسی هدرهای `Upgrade`/`Connection` وب‌سوکت را حذف می‌کند و `server.upgrade` رد می‌شود (بنر «اتصال به هاست قطع شد؛ در حال تلاش مجدد…» و تلاش‌های تکراری reconnect که شبیه هنگ دیده می‌شوند). اپ با پچ `patches/react-native@0.88.2.patch` (`LocalProxyBypassSelector` در `OkHttpClientProvider`) ترافیک loopback/RFC1918/`.local` را بدون پروکسی می‌فرستد؛ پس در APK نهایی باید اتصال و reconnect با VPN روشن هم برقرار بماند. Expo Go این پچ را ندارد و برای تست با Expo Go باید VPN خاموش باشد. (تأییدشده روی Android 12 با pattng.)
+> **نکته VPN/پروکسی محلی:** برخی VPNها (مثل pattng/v2rayNG) روی شبکه VPN پروکسی HTTP محلی `127.0.0.1:10808` اعلام می‌کنند. OkHttp اندروید ترافیک `127.0.0.1` را هم از آن عبور می‌دهد؛ در نتیجه HTTP کار می‌کند اما پروکسی هدرهای `Upgrade`/`Connection` وب‌سوکت را حذف می‌کند و `server.upgrade` رد می‌شود (بنر «اتصال به هاست قطع شد؛ در حال تلاش مجدد…» و تلاش‌های تکراری reconnect که شبیه هنگ دیده می‌شوند). اپ با پلاگین `apps/mobile/plugins/with-local-proxy-bypass.js` (`LocalProxyBypass` در `MainApplication.onCreate`) `ProxySelector` سراسری را طوری جایگزین می‌کند که loopback/RFC1918/`.local` بدون پروکسی بروند؛ پس در APK نهایی باید اتصال و reconnect با VPN روشن هم برقرار بماند. Expo Go این پلاگین را ندارد و برای تست با Expo Go باید VPN خاموش باشد. (تأییدشده روی Android 12 با pattng.)
 
 ### ۴.۱ نصب، اتصال، خوش‌آمد
 - [x] اجرای اول: صفحه خوش‌آمد با متن فارسی RTL، لوگو، ۳ گام و دکمه‌های کپی دستور. (Expo Go و APK ریلیز vc4)
@@ -136,7 +136,7 @@ export OPENBOT_MOBILE_DATA="$T/data" OPENBOT_MOBILE_WORKSPACES="$T/ws" OPENBOT_M
 - [ ] بهینه‌سازی باتری خاموش/روشن: رفتار مستند شود.
 - [x] چند عامل هم‌زمان: سقف ۲ turn هم‌زمان رعایت می‌شود؛ سومی در صف می‌ماند. (Expo Go: دو عامل هم‌زمان stream شدند و پیام سوم عامل اول در صف ماند؛ سقف سراسری با عامل سوم تست نشد)
 - [ ] قطع و وصل Wi-Fi/داده در حین turn: اتصال WS برمی‌گردد و استریم/catch-up کامل می‌شود.
-- [ ] با VPN روشن (pattng/v2rayNG): اتصال اولیه، reconnect پس از بازگشت از پیکر/تنظیمات/HOME و ارسال پیام بدون بنر قطعی کار می‌کند. (نیازمند APK دارای پچ `LocalProxyBypassSelector`)
+- [ ] با VPN روشن (pattng/v2rayNG): اتصال اولیه، reconnect پس از بازگشت از پیکر/تنظیمات/HOME و ارسال پیام بدون بنر قطعی کار می‌کند. (نیازمند APK دارای پلاگین `with-local-proxy-bypass`)
 
 ### وضعیت اجرای فعلی (۲۰۲۶-۱۲-۲۰)
 
@@ -154,12 +154,15 @@ export OPENBOT_MOBILE_DATA="$T/data" OPENBOT_MOBILE_WORKSPACES="$T/ws" OPENBOT_M
   - وضعیت عامل‌ها پس از ری‌استارت هاست کهنه نمی‌ماند: سرور پس از `hello` برای همه عامل‌ها snapshot `agent.status` با `seq` منتشر می‌کند.
   - بازیابی پس از ری‌استارت، رویداد `message.completed` را برای پیام‌های کاربر و دستیار `failed` با خطای `Host restarted…` دوباره منتشر می‌کند تا دکمه Retry دیده شود.
 - APK ریلیز vc7 (EAS build `24fb64be-33d1-47e9-a8a4-b101e5c2bd76`، `versionCode 7`، commit `8e741cf`) روی دستگاه نصب و تست دود شد: اجرا و اتصال خودکار، کانال اعلان `openbot`، پاسخ واقعی چت، اعلان پس‌زمینه و ناوبری با لمس اعلان، آپلود مستقیم curl و آپلود DocumentPicker در فایل‌های هاست.
-- باگ‌های بلوکه‌کننده انتشار در vc7 و رفع آن‌ها (در انتظار build vc8):
+- باگ‌های بلوکه‌کننده انتشار در vc7 و رفع آن‌ها (در انتظار build vc9):
   1. **Composer پشت کیبورد:** `Screen` در اندروید `KeyboardAvoidingView` را بدون behavior می‌ساخت؛ به `height` تغییر کرد (مثل `Sheet`). در Expo Go تأیید شد: با کیبورد باز، Composer در y=1518–1634 و بالای IME (تا 1655) می‌ماند.
-  2. **به‌نظر هنگ‌کردن پس از بازگشت از پیکر/تنظیمات/HOME:** ریشه در WebSocket بود نه فریز اپ. با VPN روشن، شبکه VPN پروکسی `127.0.0.1:10808` را اعلام می‌کند و OkHttp ترافیک loopback را از آن می‌فرستد؛ پروکسی هدرهای `Upgrade`/`Connection` را حذف می‌کند و `server.upgrade` با `false` جواب می‌دهد (426). در نتیجه reconnect هرگز موفق نمی‌شود و بنر «در حال تلاش مجدد…» می‌ماند؛ thread اصلی و JS سالم‌اند، تایمرها و reconnect با backoff کار می‌کنند و UI به لمس پاسخ می‌دهد (با Perfetto و logcat تأیید شد). رفع: پچ `patches/react-native@0.88.2.patch` روی `OkHttpClientProvider` برای دور زدن پروکسی در loopback/RFC1918/`.local` + `scripts/ensure-patches.mjs` در `postinstall`؛ نیازمند تأیید در APK vc8 با VPN روشن.
+  2. **به‌نظر هنگ‌کردن پس از بازگشت از پیکر/تنظیمات/HOME:** ریشه در WebSocket بود نه فریز اپ. با VPN روشن، شبکه VPN پروکسی `127.0.0.1:10808` را اعلام می‌کند و OkHttp ترافیک loopback را از آن می‌فرستد؛ پروکسی هدرهای `Upgrade`/`Connection` را حذف می‌کند و `server.upgrade` با `false` جواب می‌دهد (426). در نتیجه reconnect هرگز موفق نمی‌شود و بنر «در حال تلاش مجدد…» می‌ماند؛ thread اصلی و JS سالم‌اند، تایمرها و reconnect با backoff کار می‌کنند و UI به لمس پاسخ می‌دهد (با Perfetto و logcat تأیید شد).
+     - تلاش اول (vc8، commit `547ce62`): پچ سورس `node_modules/react-native` (`patches/react-native@0.88.2.patch` + `postinstall`). این پچ روی EAS اعمال شد (`[ensure-patches] already applied`) ولی در APK اثری نداشت چون RN 0.88 اندروید از آرتیفکت آماده `com.facebook.react:react-android` استفاده می‌کند و `:react-native` از سورس کامپایل نمی‌شود (در لاگ build هیچ تسک کامپایل RN نبود و در دستگاه با VPN روشن، لاگ VPN هنوز درخواست‌های `http://127.0.0.1:4780/v1/ws` را از پروکسی نشان می‌داد).
+     - رفع نهایی (vc9): پلاگین Expo `apps/mobile/plugins/with-local-proxy-bypass.js` که در `MainApplication.onCreate()` قبل از `loadReactNative` یک `ProxySelector` سراسری نصب می‌کند (loopback/RFC1918/`.local` مستقیم، بقیه با selector پیش‌فرض قبلی). پچ RN و `scripts/ensure-patches.mjs` حذف شدند. نیازمند تأیید در APK vc9 با VPN روشن.
+- APK vc8 (EAS build `9a28e8b4-cb17-4ff2-96f2-a037b8402490`، `versionCode 8`، commit `547ce62`، SHA-256: `9115db896f564f49a03c52936508b0d9354f01ce230a02ac9c97d04e098e84d2`) با VPN روشن نصب و تست شد: اتصال برقرار نشد و لاگ VPN نشان داد درخواست‌های `127.0.0.1:4780` هنوز از پروکسی عبور می‌کنند؛ یعنی پچ سورس RN در APK اثری ندارد (RN اندروید از AAR آماده استفاده می‌کند). این APK منتشر نمی‌شود.
 - تست‌ها: `bun run typecheck`، `bun run host:test` (۴۵ pass / ۳ skip / ۰ fail) و `export:android` سبز.
-- محدودیت‌های Expo Go (نیازمند تأیید در APK نهایی): اعلان‌ها روی کانال `expo_notifications_fallback_notification_channel` می‌روند چون `host.exp.exponent` کانال `openbot` ندارد؛ لمس اعلان در Expo Go اپ را به foreground نمی‌آورد؛ پچ بومی `OkHttpClientProvider` در Expo Go اعمال نمی‌شود و برای تست Expo Go باید VPN خاموش باشد.
-- مراحل بعدی: commit رفع‌ها، build نهایی `release-apk` روی EAS (versionCode → ۸)، تست دود APK روی MIUI (اتصال با VPN روشن و reconnect پس از پیکر/HOME، کیبورد Composer، کانال اعلان و لمس اعلان، Sheet فایل جدید، JSON در RTL، آپلود DocumentPicker، پیام بررسی اتصال)، به‌روزرسانی Graphify و انتشار GitHub Release `v0.1.0` همراه APK، `host.js` و SHA-256.
+- محدودیت‌های Expo Go (نیازمند تأیید در APK نهایی): اعلان‌ها روی کانال `expo_notifications_fallback_notification_channel` می‌روند چون `host.exp.exponent` کانال `openbot` ندارد؛ لمس اعلان در Expo Go اپ را به foreground نمی‌آورد؛ پلاگین بومی `with-local-proxy-bypass` در Expo Go اجرا نمی‌شود و برای تست Expo Go باید VPN خاموش باشد.
+- مراحل بعدی: commit رفع‌ها، build نهایی `release-apk` روی EAS (versionCode → ۹)، تست دود APK روی MIUI (اتصال با VPN روشن و reconnect پس از پیکر/HOME، کیبورد Composer، کانال اعلان و لمس اعلان، Sheet فایل جدید، JSON در RTL، آپلود DocumentPicker، پیام بررسی اتصال)، به‌روزرسانی Graphify و انتشار GitHub Release `v0.1.0` همراه APK، `host.js` و SHA-256.
 
 ## ۵. تست‌های عملکردی (اهداف PRD)
 

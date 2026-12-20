@@ -8,7 +8,6 @@
     "packages/*"
   ],
   "scripts": {
-    "postinstall": "node scripts/ensure-patches.mjs",
     "host:dev": "bun run apps/host/src/cli.ts serve",
     "host:serve": "bun run apps/host/src/cli.ts serve",
     "host:start": "bun run apps/host/src/cli.ts start",
@@ -24,8 +23,5 @@
   "devDependencies": {
     "@types/bun": "^1.4.5",
     "typescript": "~6.0.3"
-  },
-  "patchedDependencies": {
-    "react-native@0.88.2": "patches/react-native@0.88.2.patch"
   }
 }

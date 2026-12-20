@@ -36,6 +36,7 @@
       ]
     },
     "plugins": [
+      "./plugins/with-local-proxy-bypass",
       "expo-router",
       "expo-font",
       "expo-secure-store",
