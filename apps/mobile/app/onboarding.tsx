@@ -4,13 +4,17 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import { Screen } from '../src/components/Screen';
 import { Text } from '../src/components/Text';
-import { Button, Card } from '../src/components/ui';
+import { Button, Card, SectionTitle } from '../src/components/ui';
+import { AutoHostSetup } from '../src/components/AutoHostSetup';
 import { useSettings } from '../src/store/settings';
 import { useData } from '../src/store/data';
 import { translate } from '../src/lib/i18n';
+import { HOST_RELEASE_BASE } from '../src/lib/hostSetup';
 import { monoFont, radius, spacing, usePalette } from '../src/lib/theme';
 
 const iconSource = require('../assets/icon.png');
+
+const INSTALL_COMMAND = `curl -fsSL ${HOST_RELEASE_BASE}/install-host.sh | OPENBOT_RELEASE_BASE=${HOST_RELEASE_BASE} bash -s -- --start`;
 
 function CommandBlock({ command }: { command: string }) {
   const palette = usePalette();
@@ -33,7 +37,7 @@ function CommandBlock({ command }: { command: string }) {
   );
 }
 
-function Step({ index, title, body, commands }: { index: number; title: string; body: string; commands: string[] }) {
+function Step({ index, title, body, commands }: { index: number; title: string; body: string; commands?: string[] }) {
   const palette = usePalette();
   return (
     <Card style={{ marginBottom: spacing.md }}>
@@ -50,7 +54,7 @@ function Step({ index, title, body, commands }: { index: number; title: string; 
       <Text size={13.5} color={palette.textMuted} style={{ lineHeight: 22, marginTop: spacing.sm }}>
         {body}
       </Text>
-      {commands.map((command) => (
+      {(commands ?? []).map((command) => (
         <CommandBlock key={command} command={command} />
       ))}
     </Card>
@@ -82,28 +86,25 @@ export default function OnboardingScreen() {
           </Text>
         </View>
 
+        <AutoHostSetup />
+
+        <SectionTitle>{t('onboardingManualTitle')}</SectionTitle>
         <Step
           index={1}
           title={t('onboardingStep1Title')}
           body={t('onboardingStep1Body')}
           commands={[
-            'pkg update && pkg install -y git',
-            'curl -fsSL https://bun.sh/install | bash',
-            'curl -fsSL https://opencode.ai/install | bash',
+            "echo 'allow-external-apps=true' >> ~/.termux/termux.properties",
+            'termux-reload-settings',
           ]}
         />
         <Step
           index={2}
           title={t('onboardingStep2Title')}
           body={t('onboardingStep2Body')}
-          commands={['cd ~/Openbot_mobile && ./scripts/install-host.sh', 'openbot-host start']}
+          commands={[INSTALL_COMMAND]}
         />
-        <Step
-          index={3}
-          title={t('onboardingStep3Title')}
-          body={t('onboardingStep3Body')}
-          commands={['openbot-host pair']}
-        />
+        <Step index={3} title={t('onboardingStep3Title')} body={t('onboardingStep3Body')} />
 
         <View style={[styles.note, { backgroundColor: palette.surface, borderColor: palette.border }]}>
           <Ionicons name="information-circle-outline" size={17} color={palette.textMuted} />
@@ -115,18 +116,10 @@ export default function OnboardingScreen() {
         <Button
           title={t('onboardingStart')}
           icon="link-outline"
-          size="lg"
-          fullWidth
-          onPress={() => router.push('/connect')}
-        />
-        <Button
-          title={t('onboardingScan')}
-          icon="qr-code-outline"
           variant="secondary"
           size="lg"
           fullWidth
-          onPress={() => router.push('/scan')}
-          style={{ marginTop: spacing.sm }}
+          onPress={() => router.push('/connect')}
         />
         <View style={styles.hintRow}>
           <Ionicons name="lock-closed-outline" size={13} color={palette.textFaint} />

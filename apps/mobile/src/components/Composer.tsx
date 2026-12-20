@@ -78,28 +78,6 @@ export function Composer({ agentId, busy, onSend, onStop }: ComposerProps) {
     }
   };
 
-  const takePhoto = async () => {
-    setSheetOpen(false);
-    try {
-      const permission = await ImagePicker.requestCameraPermissionsAsync();
-      if (!permission.granted) {
-        useData.getState().toast(translate(lang, 'scanPermissionTitle'), 'error');
-        return;
-      }
-      const result = await ImagePicker.launchCameraAsync({ quality: 0.85 });
-      if (result.canceled || !result.assets[0]) return;
-      const asset = result.assets[0];
-      await upload({
-        uri: asset.uri,
-        name: asset.fileName || `photo-${Date.now()}.jpg`,
-        mimeType: asset.mimeType ?? 'image/jpeg',
-        size: asset.fileSize ?? null,
-      });
-    } catch {
-      /* ignore */
-    }
-  };
-
   const pickFile = async () => {
     setSheetOpen(false);
     try {
@@ -225,7 +203,6 @@ export function Composer({ agentId, busy, onSend, onStop }: ComposerProps) {
       <Sheet visible={sheetOpen} onClose={() => setSheetOpen(false)} title={translate(lang, 'chatAttach')}>
         <View style={{ marginHorizontal: -spacing.md }}>
           <ListRow icon="image-outline" title={translate(lang, 'chatAttachPhoto')} onPress={pickPhoto} />
-          <ListRow icon="camera-outline" title={translate(lang, 'chatAttachCamera')} onPress={takePhoto} />
           <ListRow
             icon="document-outline"
             title={translate(lang, 'chatAttachFile')}

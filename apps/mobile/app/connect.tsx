@@ -8,6 +8,7 @@ import { Screen } from '../src/components/Screen';
 import { Header } from '../src/components/Header';
 import { Text } from '../src/components/Text';
 import { Button, Card, Field, Segmented } from '../src/components/ui';
+import { AutoHostSetup } from '../src/components/AutoHostSetup';
 import { useSession } from '../src/store/session';
 import { useData } from '../src/store/data';
 import { useSettings } from '../src/store/settings';
@@ -89,7 +90,7 @@ export default function ConnectScreen() {
   };
 
   return (
-    <Screen keyboard>
+    <Screen keyboard secure>
       <Header title={t('connectTitle')} onBack={() => router.back()} />
       <ScrollView
         contentContainerStyle={styles.content}
@@ -100,14 +101,7 @@ export default function ConnectScreen() {
           {t('connectSubtitle')}
         </Text>
 
-        <View style={styles.scanRow}>
-          <Button
-            title={t('connectScanButton')}
-            icon="qr-code-outline"
-            variant="secondary"
-            onPress={() => router.push('/scan')}
-          />
-        </View>
+        <AutoHostSetup />
 
         <Segmented<Tab>
           options={[
@@ -248,7 +242,6 @@ export default function ConnectScreen() {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
-  scanRow: { flexDirection: 'row', marginBottom: spacing.md },
   errorBox: {
     flexDirection: 'row',
     alignItems: 'flex-start',

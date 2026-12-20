@@ -138,7 +138,6 @@ export default function RootLayout() {
         <Stack.Screen name="index" />
         <Stack.Screen name="onboarding" />
         <Stack.Screen name="connect" />
-        <Stack.Screen name="scan" options={{ animation: 'fade' }} />
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="agent/new" />
         <Stack.Screen name="agent/[id]/index" />

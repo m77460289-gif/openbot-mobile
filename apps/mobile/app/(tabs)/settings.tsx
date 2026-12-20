@@ -20,6 +20,7 @@ import { useSettings } from '../../src/store/settings';
 import { useSession } from '../../src/store/session';
 import { useData } from '../../src/store/data';
 import { clearAllCache } from '../../src/lib/db';
+import { APP_VERSION, DIAGNOSTICS_ENABLED } from '../../src/lib/build';
 import { describeApiError } from '../../src/lib/api';
 import { requestNotificationPermission } from '../../src/lib/notifications';
 import { translate } from '../../src/lib/i18n';
@@ -121,7 +122,7 @@ export default function SettingsScreen() {
   const rotateCommands = ['openbot-host token rotate', 'openbot-host pair'];
 
   return (
-    <Screen edges={['top']}>
+    <Screen edges={['top']} secure>
       <Header title={t('settingsTitle')} />
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {/* Connection */}
@@ -268,14 +269,9 @@ export default function SettingsScreen() {
           />
         </Card>
 
-        {/* Diagnostics */}
-        <SectionTitle>{t('settingsDiagnostics')}</SectionTitle>
+        {/* Security & data */}
+        <SectionTitle>{t('settingsSecurityData')}</SectionTitle>
         <Card padded={false} style={{ marginBottom: spacing.lg }}>
-          <ListRow
-            icon="document-text-outline"
-            title={t('settingsLogs')}
-            onPress={() => router.push('/logs')}
-          />
           <ListRow
             icon="key-outline"
             title={t('settingsRotateToken')}
@@ -290,6 +286,21 @@ export default function SettingsScreen() {
           />
         </Card>
 
+        {/* Diagnostics (internal debug builds only) */}
+        {DIAGNOSTICS_ENABLED ? (
+          <>
+            <SectionTitle>{t('settingsDiagnostics')}</SectionTitle>
+            <Card padded={false} style={{ marginBottom: spacing.lg }}>
+              <ListRow
+                icon="document-text-outline"
+                title={t('settingsLogs')}
+                onPress={() => router.push('/logs')}
+                last
+              />
+            </Card>
+          </>
+        ) : null}
+
         {/* About */}
         <SectionTitle>{t('settingsAbout')}</SectionTitle>
         <Card style={{ marginBottom: spacing.xxl }}>
@@ -297,7 +308,7 @@ export default function SettingsScreen() {
             {t('settingsAboutTitle')}
           </Text>
           <Text size={12.5} color={palette.textMuted} style={{ lineHeight: 21, marginTop: spacing.sm }}>
-            {t('settingsAboutText')}
+            {t('settingsAboutText', { version: APP_VERSION })}
           </Text>
           <Text size={12} color={palette.textFaint} style={{ marginTop: spacing.sm }}>
             {t('settingsTech')}

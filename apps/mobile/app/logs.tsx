@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import { Screen } from '../src/components/Screen';
 import { Header } from '../src/components/Header';
@@ -10,6 +10,7 @@ import { useData } from '../src/store/data';
 import { useSession } from '../src/store/session';
 import { useSettings } from '../src/store/settings';
 import { translate } from '../src/lib/i18n';
+import { DIAGNOSTICS_ENABLED } from '../src/lib/build';
 import { CONN_KEY, connColor } from '../src/lib/status';
 import { monoFont, spacing, usePalette } from '../src/lib/theme';
 
@@ -46,7 +47,7 @@ function Row({ label, value, ltr }: { label: string; value: string; ltr?: boolea
   );
 }
 
-export default function LogsScreen() {
+function LogsContent() {
   const router = useRouter();
   const palette = usePalette();
   const lang = useSettings((s) => s.language);
@@ -133,7 +134,7 @@ export default function LogsScreen() {
   };
 
   return (
-    <Screen edges={['top', 'bottom']}>
+    <Screen edges={['top', 'bottom']} secure>
       <Header
         title={t('logsTitle')}
         onBack={() => router.back()}
@@ -243,6 +244,12 @@ export default function LogsScreen() {
       </ScrollView>
     </Screen>
   );
+}
+
+/** Diagnostic logs are only available in internal debug builds. */
+export default function LogsScreen() {
+  if (!DIAGNOSTICS_ENABLED) return <Redirect href="/(tabs)/settings" />;
+  return <LogsContent />;
 }
 
 const styles = StyleSheet.create({

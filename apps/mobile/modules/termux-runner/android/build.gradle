@@ -1,0 +1,19 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'app.openbotmobile'
+version = '0.2.0'
+
+android {
+  namespace "expo.modules.termuxrunner"
+  defaultConfig {
+    versionCode 1
+    versionName '0.2.0'
+  }
+}
+
+dependencies {
+  implementation "androidx.core:core-ktx:1.17.0"
+}

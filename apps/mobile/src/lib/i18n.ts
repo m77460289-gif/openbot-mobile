@@ -40,20 +40,53 @@ const fa: Dict = {
   onboardingTitle: 'عامل‌های هوش مصنوعی، روی گوشی خودت',
   onboardingSubtitle:
     'Openbot Mobile یک اپ اندروید است که عامل‌های کدنویسی و دستیار هوش مصنوعی را روی همین گوشی اجرا می‌کند؛ بدون نیاز به کامپیوتر یا سرور.',
-  onboardingStep1Title: '۱. پیش‌نیازها را در Termux نصب کن',
-  onboardingStep1Body: 'Termux را نصب کن، سپس Bun، OpenCode CLI و termux-api (اختیاری برای Wake Lock) را نصب کن:',
-  onboardingStep2Title: '۲. هاست Openbot Mobile را نصب و اجرا کن',
-  onboardingStep2Body: 'پوشه پروژه را در خانه Termux قرار بده و اسکریپت نصب را اجرا کن:',
-  onboardingStep3Title: '۳. با اسکن QR وصل شو',
-  onboardingStep3Body: 'دستور «openbot-host start» یک QR نشان می‌دهد؛ در اپ «اسکن QR» را بزن یا آدرس و توکن را دستی وارد کن.',
-  onboardingStart: 'اتصال به هاست',
-  onboardingScan: 'اسکن QR',
+  onboardingStep1Title: '۱. Termux را آماده کن',
+  onboardingStep1Body:
+    'Termux را از F-Droid نصب کن، یک بار بازش کن و اجازه اجرای فرمان از اپ‌های بیرونی را فعال کن:',
+  onboardingStep2Title: '۲. هاست را نصب و اجرا کن',
+  onboardingStep2Body:
+    'این دستور نصب‌کننده رسمی را از آخرین نسخه GitHub اجرا می‌کند؛ Bun و OpenCode در صورت نبود نصب می‌شوند:',
+  onboardingStep3Title: '۳. وصل شو',
+  onboardingStep3Body:
+    'کد اتصال چاپ‌شده را کپی کن و در صفحه «اتصال به هاست» بچسبان، یا آدرس و توکن را دستی وارد کن.',
+  onboardingStart: 'اتصال دستی / کد اتصال',
   onboardingHint: 'هاست فقط روی 127.0.0.1 خود گوشی گوش می‌دهد و با یک توکن محلی محافظت می‌شود.',
   onboardingOpenCodeNote: 'OpenCode باید نصب باشد؛ نصب: curl -fsSL https://opencode.ai/install | bash',
+  onboardingManualTitle: 'راه‌اندازی دستی (جایگزین)',
+
+  /* Auto host setup */
+  autoSetupTitle: 'راه‌اندازی خودکار هاست',
+  autoSetupBody:
+    'با یک ضربه، هاست Openbot از انتشار رسمی GitHub دانلود، بررسی و در Termux نصب و اجرا می‌شود و اپ به‌طور خودکار وصل می‌شود.',
+  autoSetupButton: 'راه‌اندازی و اتصال خودکار',
+  autoSetupRunning: 'در حال نصب و اجرای هاست در Termux…',
+  autoSetupConnecting: 'در حال اتصال به هاست…',
+  autoSetupStepNote: 'ممکن است چند دقیقه طول بکشد؛ در صورت نیاز Bun و OpenCode نصب می‌شوند.',
+  autoSetupConfirmTitle: 'راه‌اندازی خودکار هاست',
+  autoSetupConfirmBody:
+    'Openbot Mobile در Termux دستور نصب هاست را از انتشار رسمی GitHub اجرا می‌کند، صحت فایل را با SHA-256 بررسی می‌کند، هاست را روی 127.0.0.1 اجرا (یا ری‌استارت) می‌کند و سپس به آن وصل می‌شود. اگر Termux را هنوز باز نکرده‌ای، اول یک بار بازش کن. ادامه می‌دهی؟',
+  autoSetupConfirmStart: 'شروع راه‌اندازی',
+  autoSetupTermuxMissingTitle: 'Termux نصب نیست',
+  autoSetupTermuxMissingBody:
+    'برای راه‌اندازی خودکار، ابتدا Termux را از F-Droid نصب کن و یک بار بازش کن.',
+  autoSetupInstallTermux: 'دریافت Termux',
+  autoSetupPermissionTitle: 'اجازه Termux لازم است',
+  autoSetupPermissionBody:
+    'برای اجرای نصب‌کننده در Termux، اجازه «اجرای فرمان» لازم است. آن را از تنظیمات اپ فعال کن.',
+  autoSetupExternalAppsBody:
+    'در Termux باید allow-external-apps فعال باشد. این دو دستور را در Termux اجرا کن و دوباره تلاش کن:',
+  autoSetupOpenSettings: 'تنظیمات اپ',
+  autoSetupOpenTermux: 'باز کردن Termux',
+  autoSetupTimeout: 'راه‌اندازی بیش از حد طول کشید. اتصال اینترنت را بررسی کن و دوباره تلاش کن.',
+  autoSetupPairingMissing:
+    'هاست راه‌اندازی شد اما کد اتصال دریافت نشد. در Termux دستور «openbot-host pair» را اجرا کن و کد را دستی وارد کن.',
+  autoSetupFailed: 'راه‌اندازی خودکار ناموفق بود',
+  autoSetupNativeUnavailable: 'راه‌اندازی خودکار فقط در نسخه نصب‌شده اندروید در دسترس است (نه در Expo Go).',
+  autoSetupManualHint: 'می‌توانی مراحل راه‌اندازی دستی را پایین ببینی یا در Termux دستور «openbot-host start» را اجرا کنی.',
 
   /* Connect */
   connectTitle: 'اتصال به هاست',
-  connectSubtitle: 'کد اتصال را اسکن یا پیست کن، یا آدرس و توکن را دستی وارد کن.',
+  connectSubtitle: 'با راه‌اندازی خودکار وصل شو، یا کد اتصال را پیست کن / آدرس و توکن را دستی وارد کن.',
   connectTabQuick: 'کد اتصال',
   connectTabManual: 'ورود دستی',
   connectQuickLabel: 'کد اتصال',
@@ -67,21 +100,11 @@ const fa: Dict = {
   connectNamePlaceholder: 'هاست گوشی من',
   connectSubmit: 'اتصال و بررسی هاست',
   connectConnecting: 'در حال بررسی هاست…',
-  connectScanButton: 'اسکن QR',
   connectErrorInvalidCode: 'کد اتصال معتبر نیست. کد کامل openbotmobile://pair?... را پیست کن.',
   connectNeedUrl: 'آدرس هاست را وارد کن.',
   connectNeedToken: 'توکن دسترسی را وارد کن.',
   connectHelpTitle: 'هاست را چطور اجرا کنم؟',
-  connectHelpBody: 'در Termux دستور «openbot-host start» را اجرا کن. اگر هاست اجرا نشده باشد، اتصال برقرار نمی‌شود.',
-
-  /* Scan */
-  scanTitle: 'اسکن QR',
-  scanHint: 'QR نمایش‌داده‌شده توسط «openbot-host pair» را داخل کادر قرار بده.',
-  scanPermissionTitle: 'اجازه دسترسی به دوربین',
-  scanPermissionBody: 'برای اسکن QR هاست، اپ به دوربین نیاز دارد.',
-  scanGrant: 'اجازه می‌دهم',
-  scanInvalid: 'این QR مربوط به Openbot Mobile نیست.',
-  scanTorch: 'چراغ',
+  connectHelpBody: 'دکمه «راه‌اندازی خودکار» را بزن یا در Termux دستور «openbot-host start» را اجرا کن. اگر هاست اجرا نشده باشد، اتصال برقرار نمی‌شود.',
 
   /* Agents */
   agentsTitle: 'عامل‌ها',
@@ -217,7 +240,6 @@ const fa: Dict = {
   chatOfflineQueued: 'هاست در دسترس نیست؛ پیام در صف ارسال قرار گرفت.',
   chatAttach: 'پیوست',
   chatAttachPhoto: 'عکس از گالری',
-  chatAttachCamera: 'گرفتن عکس',
   chatAttachFile: 'انتخاب فایل',
   chatAttachUploading: 'در حال آپلود…',
   chatAttachFailed: 'آپلود پیوست ناموفق بود',
@@ -314,10 +336,11 @@ const fa: Dict = {
   settingsNotificationsOff: 'اعلان‌ها خاموش شد',
   settingsDiagnostics: 'عیب‌یابی',
   settingsLogs: 'رویدادها و لاگ عیب‌یابی',
+  settingsSecurityData: 'امنیت و داده‌ها',
   settingsRotateToken: 'چرخش توکن امنیتی',
   settingsRotateTokenTitle: 'چرخش توکن',
   settingsRotateTokenBody: 'برای امنیت بیشتر، توکن هاست را عوض کن. در Termux این دستورها را اجرا کن:',
-  settingsRotateTokenAfter: 'بعد از آن، با QR جدید دوباره جفت‌سازی کن.',
+  settingsRotateTokenAfter: 'بعد از آن، با QR یا کد اتصال جدید دوباره جفت‌سازی کن.',
   settingsData: 'داده‌ها',
   settingsClearCache: 'پاک‌کردن کش پیام‌ها و عامل‌ها',
   settingsCacheCleared: 'کش پاک شد',
@@ -326,7 +349,7 @@ const fa: Dict = {
   settingsAbout: 'درباره',
   settingsAboutTitle: 'Openbot Mobile',
   settingsAboutText:
-    'نسخه ۰.۱.۰ — نرم‌افزار آزاد با مجوز MIT. الهام‌گرفته از ایده OpenBot؛ این پروژه مستقل است و کد یا دارایی مشترکی با OpenBot ندارد.',
+    'نسخه {version} — نرم‌افزار آزاد با مجوز MIT. الهام‌گرفته از ایده OpenBot؛ این پروژه مستقل است و کد یا دارایی مشترکی با OpenBot ندارد.',
   settingsTech: 'اپ Expo + هاست محلی Bun/OpenCode ACP',
 
   /* Logs */
@@ -399,19 +422,53 @@ const en: Dict = {
   onboardingTitle: 'AI agents, right on your phone',
   onboardingSubtitle:
     'Openbot Mobile is an Android app that runs coding agents and AI assistants on the phone itself — no computer or server required.',
-  onboardingStep1Title: '1. Install prerequisites in Termux',
-  onboardingStep1Body: 'Install Termux, then install Bun, the OpenCode CLI and termux-api (optional, for wake lock):',
-  onboardingStep2Title: '2. Install and start the Openbot Mobile host',
-  onboardingStep2Body: 'Place the project folder in your Termux home and run the installer:',
-  onboardingStep3Title: '3. Pair by scanning a QR code',
-  onboardingStep3Body: '“openbot-host start” prints a QR code. Tap “Scan QR” or enter the URL and token manually.',
-  onboardingStart: 'Connect to host',
-  onboardingScan: 'Scan QR',
+  onboardingStep1Title: '1. Prepare Termux',
+  onboardingStep1Body:
+    'Install Termux from F-Droid, open it once and allow commands from external apps:',
+  onboardingStep2Title: '2. Install and start the host',
+  onboardingStep2Body:
+    'This runs the official installer from the latest GitHub release; Bun and OpenCode are installed if missing:',
+  onboardingStep3Title: '3. Connect',
+  onboardingStep3Body:
+    'Copy the printed pairing code and paste it on the Connect screen, or enter the URL and token manually.',
+  onboardingStart: 'Manual connect / pairing code',
   onboardingHint: 'The host only listens on the phone’s 127.0.0.1 and is protected by a local token.',
   onboardingOpenCodeNote: 'OpenCode must be installed, e.g. curl -fsSL https://opencode.ai/install | bash',
+  onboardingManualTitle: 'Manual setup (fallback)',
+
+  autoSetupTitle: 'Automatic host setup',
+  autoSetupBody:
+    'One tap downloads, verifies and installs the Openbot host from the official GitHub release inside Termux, starts it and connects the app automatically.',
+  autoSetupButton: 'Set up and connect automatically',
+  autoSetupRunning: 'Installing and starting the host in Termux…',
+  autoSetupConnecting: 'Connecting to the host…',
+  autoSetupStepNote: 'This can take a few minutes; Bun and OpenCode are installed if missing.',
+  autoSetupConfirmTitle: 'Automatic host setup',
+  autoSetupConfirmBody:
+    'Openbot Mobile will run the host installer from the official GitHub release inside Termux, verify the SHA-256 checksum, start (or restart) the host on 127.0.0.1 and connect to it. If you have never opened Termux, open it once first. Continue?',
+  autoSetupConfirmStart: 'Start setup',
+  autoSetupTermuxMissingTitle: 'Termux is not installed',
+  autoSetupTermuxMissingBody:
+    'Install Termux from F-Droid and open it once to enable automatic setup.',
+  autoSetupInstallTermux: 'Get Termux',
+  autoSetupPermissionTitle: 'Termux permission required',
+  autoSetupPermissionBody:
+    'The “run command” permission is needed to run the installer in Termux. Enable it in app settings.',
+  autoSetupExternalAppsBody:
+    'Termux must allow external apps. Run these two commands in Termux and try again:',
+  autoSetupOpenSettings: 'App settings',
+  autoSetupOpenTermux: 'Open Termux',
+  autoSetupTimeout: 'Setup timed out. Check your internet connection and try again.',
+  autoSetupPairingMissing:
+    'The host was installed but no pairing code was returned. Run “openbot-host pair” in Termux and enter the code manually.',
+  autoSetupFailed: 'Automatic setup failed',
+  autoSetupNativeUnavailable:
+    'Automatic setup is only available in the installed Android build (not in Expo Go).',
+  autoSetupManualHint:
+    'You can follow the manual setup steps below or run “openbot-host start” in Termux.',
 
   connectTitle: 'Connect to host',
-  connectSubtitle: 'Scan or paste a pairing code, or enter the host URL and token manually.',
+  connectSubtitle: 'Use automatic setup, or paste a pairing code / enter the URL and token manually.',
   connectTabQuick: 'Pairing code',
   connectTabManual: 'Manual',
   connectQuickLabel: 'Pairing code',
@@ -425,20 +482,11 @@ const en: Dict = {
   connectNamePlaceholder: 'My phone host',
   connectSubmit: 'Connect and check host',
   connectConnecting: 'Checking host…',
-  connectScanButton: 'Scan QR',
   connectErrorInvalidCode: 'Invalid pairing code. Paste the full openbotmobile://pair?... link.',
   connectNeedUrl: 'Enter the host URL.',
   connectNeedToken: 'Enter the access token.',
   connectHelpTitle: 'How do I start the host?',
-  connectHelpBody: 'Run “openbot-host start” in Termux. Pairing fails while the host is not running.',
-
-  scanTitle: 'Scan QR',
-  scanHint: 'Place the QR code shown by “openbot-host pair” inside the frame.',
-  scanPermissionTitle: 'Camera permission',
-  scanPermissionBody: 'The camera is needed to scan the host QR code.',
-  scanGrant: 'Allow',
-  scanInvalid: 'This QR code is not an Openbot Mobile pairing code.',
-  scanTorch: 'Torch',
+  connectHelpBody: 'Tap “Set up automatically” or run “openbot-host start” in Termux. Pairing fails while the host is not running.',
 
   agentsTitle: 'Agents',
   agentsSearchPlaceholder: 'Search agents…',
@@ -570,7 +618,6 @@ const en: Dict = {
   chatOfflineQueued: 'Host unreachable; the message was added to the outbox.',
   chatAttach: 'Attach',
   chatAttachPhoto: 'Photo from gallery',
-  chatAttachCamera: 'Take a photo',
   chatAttachFile: 'Pick a file',
   chatAttachUploading: 'Uploading…',
   chatAttachFailed: 'Attachment upload failed',
@@ -664,10 +711,11 @@ const en: Dict = {
   settingsNotificationsOff: 'Notifications disabled',
   settingsDiagnostics: 'Diagnostics',
   settingsLogs: 'Events & diagnostic log',
+  settingsSecurityData: 'Security & data',
   settingsRotateToken: 'Rotate security token',
   settingsRotateTokenTitle: 'Rotate token',
   settingsRotateTokenBody: 'To rotate the host token, run these commands in Termux:',
-  settingsRotateTokenAfter: 'Then pair again using the new QR code.',
+  settingsRotateTokenAfter: 'Then pair again using the new QR code or pairing link.',
   settingsData: 'Data',
   settingsClearCache: 'Clear cached messages and agents',
   settingsCacheCleared: 'Cache cleared',
@@ -676,7 +724,7 @@ const en: Dict = {
   settingsAbout: 'About',
   settingsAboutTitle: 'Openbot Mobile',
   settingsAboutText:
-    'Version 0.1.0 — free software under the MIT license. Inspired by the OpenBot idea; this project is independent and shares no code or assets with OpenBot.',
+    'Version {version} — free software under the MIT license. Inspired by the OpenBot idea; this project is independent and shares no code or assets with OpenBot.',
   settingsTech: 'Expo app + local Bun/OpenCode ACP host',
 
   logsTitle: 'Diagnostics',
