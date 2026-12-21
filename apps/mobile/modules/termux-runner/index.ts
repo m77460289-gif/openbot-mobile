@@ -13,7 +13,12 @@ export interface TermuxRunnerNativeModule {
   hasTermuxPermission(): boolean;
   openTermux(): void;
   openAppSettings(): void;
-  runTermuxCommand(script: string, timeoutMs?: number): Promise<TermuxCommandResult>;
+  runTermuxCommand(
+    script: string,
+    timeoutMs?: number,
+    label?: string,
+    description?: string,
+  ): Promise<TermuxCommandResult>;
   setSecureFlag(enabled: boolean): void;
 }
 
@@ -61,8 +66,13 @@ export function openAppSettings(): void {
   requireNative().openAppSettings();
 }
 
-export function runTermuxCommand(script: string, timeoutMs?: number): Promise<TermuxCommandResult> {
-  return requireNative().runTermuxCommand(script, timeoutMs);
+export function runTermuxCommand(
+  script: string,
+  timeoutMs?: number,
+  label?: string,
+  description?: string,
+): Promise<TermuxCommandResult> {
+  return requireNative().runTermuxCommand(script, timeoutMs, label, description);
 }
 
 export function setSecureFlag(enabled: boolean): void {

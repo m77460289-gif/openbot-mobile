@@ -51,7 +51,6 @@ const fa: Dict = {
     'کد اتصال چاپ‌شده را کپی کن و در صفحه «اتصال به هاست» بچسبان، یا آدرس و توکن را دستی وارد کن.',
   onboardingStart: 'اتصال دستی / کد اتصال',
   onboardingHint: 'هاست فقط روی 127.0.0.1 خود گوشی گوش می‌دهد و با یک توکن محلی محافظت می‌شود.',
-  onboardingOpenCodeNote: 'OpenCode باید نصب باشد؛ نصب: curl -fsSL https://opencode.ai/install | bash',
   onboardingManualTitle: 'راه‌اندازی دستی (جایگزین)',
 
   /* Auto host setup */
@@ -81,8 +80,63 @@ const fa: Dict = {
   autoSetupPairingMissing:
     'هاست راه‌اندازی شد اما کد اتصال دریافت نشد. در Termux دستور «openbot-host pair» را اجرا کن و کد را دستی وارد کن.',
   autoSetupFailed: 'راه‌اندازی خودکار ناموفق بود',
-  autoSetupNativeUnavailable: 'راه‌اندازی خودکار فقط در نسخه نصب‌شده اندروید در دسترس است (نه در Expo Go).',
+  autoSetupNativeUnavailable: 'این قابلیت فقط در نسخه نصب‌شده اندروید در دسترس است (نه در Expo Go).',
   autoSetupManualHint: 'می‌توانی مراحل راه‌اندازی دستی را پایین ببینی یا در Termux دستور «openbot-host start» را اجرا کنی.',
+
+  /* OpenCode setup */
+  opencodeTitle: 'بررسی و نصب OpenCode',
+  opencodeBody:
+    'OpenCode باید به‌صورت واقعی در Termux نصب باشد. بررسی، PATH و بسته‌های Termux و فایل‌سیستم را می‌گردد و فقط فایلی را می‌پذیرد که «--version» و «--help» را با نشانه‌های OpenCode و ACP تأیید کند؛ فایل‌های هم‌نام نامرتبط رد می‌شوند.',
+  opencodeCheckButton: 'بررسی OpenCode در Termux',
+  opencodeChecking: 'در حال جستجوی کامل Termux…',
+  opencodeInstallButton: 'نصب خودکار OpenCode',
+  opencodeInstalling: 'در حال نصب OpenCode در Termux…',
+  opencodeBusyNote:
+    'ممکن است چند دقیقه یا بیشتر (بسته به سرعت اینترنت) طول بکشد؛ اگر OpenCode واقعی نصب باشد، نصب دوباره انجام نمی‌شود.',
+  opencodeConfirmTitle: 'نصب خودکار OpenCode',
+  opencodeConfirmBody:
+    'ابتدا OpenCode واقعی در Termux جستجو و بررسی می‌شود. اگر پیدا نشد، بسته رسمی «opencode» از مخزن Termux با pkg نصب و سپس دوباره بررسی می‌شود. ادامه می‌دهی؟',
+  opencodeConfirmStart: 'شروع نصب',
+  opencodeFoundTitle: 'OpenCode واقعی پیدا شد (نسخه {version})',
+  opencodeNotFound: 'OpenCode واقعی در Termux پیدا نشد.',
+  opencodeScanSummary: '{checked} مورد بررسی شد؛ {rejected} مورد هم‌نام/نامعتبر رد شد.',
+  opencodeReasonVersionMarker: 'خروجی --version نشانه OpenCode/نسخه ندارد',
+  opencodeReasonHelpMarker: 'خروجی --help عنوان OpenCode CLI ندارد',
+  opencodeReasonAcpMarker: 'خروجی --help نشانه ACP ندارد',
+  opencodeReasonVersionTimeout: 'اجرای --version بیش از حد طول کشید',
+  opencodeReasonHelpTimeout: 'اجرای --help بیش از حد طول کشید',
+  opencodeReasonNotExecutable: 'قابل اجرا نیست',
+  opencodeReasonNotFile: 'فایل نیست',
+  opencodeReasonExit: 'اجرای --{flag} با کد {code} ناموفق بود',
+  opencodeMethodLabel: 'روش',
+  opencodePackageLabel: 'بسته Termux',
+  opencodeMethodTermuxPkg: 'بسته رسمی Termux',
+  opencodeMethodPath: 'PATH',
+  opencodeMethodFilesystem: 'جستجوی فایل‌سیستم',
+  opencodeRejectedTitle: 'موارد ردشده',
+  opencodeAlreadyInstalled: 'OpenCode از قبل نصب بود و تأیید شد.',
+  opencodeInstalled: 'OpenCode از مخزن رسمی Termux نصب/به‌روزرسانی و تأیید شد.',
+  opencodeCheckFailed: 'بررسی OpenCode ناموفق بود',
+  opencodeInstallFailed: 'نصب خودکار OpenCode ناموفق بود',
+  opencodeTimeout:
+    'بررسی/نصب OpenCode بیش از حد طول کشید. اتصال اینترنت و مخزن Termux را بررسی کن و دوباره تلاش کن.',
+  opencodePkgMissing: 'مدیر بسته Termux (pkg) پیدا نشد؛ Termux را از F-Droid نصب یا به‌روزرسانی کن.',
+  opencodeInstallFailedHint: 'جزئیات خطا و روش‌های نصب دستی پایین آمده است.',
+  opencodeManualHint:
+    'می‌توانی از روش‌های نصب دستی پایین استفاده کنی یا در Termux دستور «pkg install -y opencode» را اجرا کنی.',
+  opencodeMethodsTitle: 'روش‌های واقعی نصب OpenCode در Termux',
+  opencodeMethodsBody:
+    'این دستورها روی Termux/Android تست شده‌اند. روش اول همان روشی است که نصب خودکار استفاده می‌کند.',
+  opencodeMethodPkgTitle: 'مخزن رسمی Termux (پیشنهادی)',
+  opencodeMethodPkgBody:
+    'نصب بسته رسمی opencode از مخزن main؛ وابستگی‌ها (bun، ripgrep و libc++) خودکار نصب می‌شوند.',
+  opencodeMethodAptTitle: 'نصب مستقیم با APT',
+  opencodeMethodAptBody: 'همان بسته رسمی، بدون واسط pkg؛ مناسب وقتی pkg مشکل دارد.',
+  opencodeMethodDebTitle: 'دانلود و نصب فایل .deb',
+  opencodeMethodDebBody:
+    'بسته رسمی را در پوشه جاری دانلود و به‌صورت محلی نصب می‌کند؛ برای شبکه‌های ناپایدار یا نصب آفلاین.',
+  opencodeMethodsNote:
+    'نصب‌کننده‌های رسمی OpenCode (curl/npm/bun) روی Termux کار نمی‌کنند: باینری‌های glibc/musl مخصوص لینوکس‌اند و npm پلتفرم android را رد می‌کند. از روش‌های بالا استفاده کن.',
 
   /* Connect */
   connectTitle: 'اتصال به هاست',
@@ -168,7 +222,7 @@ const fa: Dict = {
   formProvider: 'ارائه‌دهنده',
   formProviderOpenCodeDesc: 'اجرای OpenCode CLI روی همین گوشی از طریق ACP',
   formProviderUnavailable: 'OpenCode در دسترس نیست: {error}',
-  formProviderUnavailableHint: 'در Termux دستور «opencode --version» را بررسی کن و هاست را دوباره راه‌اندازی کن.',
+  formProviderUnavailableHint: 'در تنظیمات «بررسی OpenCode» را بزن یا در Termux دستور «pkg install -y opencode» را اجرا کن؛ سپس هاست را دوباره راه‌اندازی کن.',
   formModel: 'مدل',
   formModelDefault: 'پیش‌فرض OpenCode',
   formModelRefresh: 'بروزرسانی لیست مدل‌ها',
@@ -306,6 +360,7 @@ const fa: Dict = {
   /* Settings */
   settingsTitle: 'تنظیمات',
   settingsConnection: 'اتصال',
+  settingsOpenCode: 'OpenCode در Termux',
   settingsHost: 'هاست',
   settingsHostUrl: 'آدرس',
   settingsHostName: 'نام',
@@ -433,7 +488,6 @@ const en: Dict = {
     'Copy the printed pairing code and paste it on the Connect screen, or enter the URL and token manually.',
   onboardingStart: 'Manual connect / pairing code',
   onboardingHint: 'The host only listens on the phone’s 127.0.0.1 and is protected by a local token.',
-  onboardingOpenCodeNote: 'OpenCode must be installed, e.g. curl -fsSL https://opencode.ai/install | bash',
   onboardingManualTitle: 'Manual setup (fallback)',
 
   autoSetupTitle: 'Automatic host setup',
@@ -463,9 +517,62 @@ const en: Dict = {
     'The host was installed but no pairing code was returned. Run “openbot-host pair” in Termux and enter the code manually.',
   autoSetupFailed: 'Automatic setup failed',
   autoSetupNativeUnavailable:
-    'Automatic setup is only available in the installed Android build (not in Expo Go).',
+    'This feature is only available in the installed Android app (not in Expo Go).',
   autoSetupManualHint:
     'You can follow the manual setup steps below or run “openbot-host start” in Termux.',
+
+  /* OpenCode setup */
+  opencodeTitle: 'Check and install OpenCode',
+  opencodeBody:
+    'OpenCode must be genuinely installed in Termux. The check scans PATH, Termux package metadata and the filesystem, and only accepts a file whose --version and --help show OpenCode + ACP markers; lookalike binaries are rejected.',
+  opencodeCheckButton: 'Check OpenCode in Termux',
+  opencodeChecking: 'Searching all of Termux…',
+  opencodeInstallButton: 'Install OpenCode automatically',
+  opencodeInstalling: 'Installing OpenCode in Termux…',
+  opencodeBusyNote:
+    'This can take a few minutes or more on a slow connection; if a real OpenCode is already installed, it is not reinstalled.',
+  opencodeConfirmTitle: 'Automatic OpenCode install',
+  opencodeConfirmBody:
+    'Openbot will first search for and verify a real OpenCode in Termux. If none is found, it installs the official “opencode” package from the Termux repository with pkg and verifies it again. Continue?',
+  opencodeConfirmStart: 'Start install',
+  opencodeFoundTitle: 'Real OpenCode found (version {version})',
+  opencodeNotFound: 'No real OpenCode was found in Termux.',
+  opencodeScanSummary: '{checked} candidates checked; {rejected} lookalikes/invalid files rejected.',
+  opencodeReasonVersionMarker: '--version output lacks the OpenCode/version marker',
+  opencodeReasonHelpMarker: '--help output lacks the OpenCode CLI title',
+  opencodeReasonAcpMarker: '--help output lacks ACP markers',
+  opencodeReasonVersionTimeout: '--version timed out',
+  opencodeReasonHelpTimeout: '--help timed out',
+  opencodeReasonNotExecutable: 'not executable',
+  opencodeReasonNotFile: 'not a file',
+  opencodeReasonExit: '--{flag} exited with code {code}',
+  opencodeMethodLabel: 'Method',
+  opencodePackageLabel: 'Termux package',
+  opencodeMethodTermuxPkg: 'Official Termux package',
+  opencodeMethodPath: 'PATH',
+  opencodeMethodFilesystem: 'Filesystem scan',
+  opencodeRejectedTitle: 'Rejected lookalikes',
+  opencodeAlreadyInstalled: 'OpenCode was already installed and was verified.',
+  opencodeInstalled: 'OpenCode was installed/updated from the official Termux repository and verified.',
+  opencodeCheckFailed: 'OpenCode check failed',
+  opencodeInstallFailed: 'Automatic OpenCode install failed',
+  opencodeTimeout: 'The OpenCode check/install timed out. Check your internet connection and Termux repositories, then try again.',
+  opencodePkgMissing: 'The Termux package manager (pkg) was not found; install or update Termux from F-Droid.',
+  opencodeInstallFailedHint: 'Error details and manual install methods are shown below.',
+  opencodeManualHint: 'Use one of the manual install methods below, or run “pkg install -y opencode” in Termux.',
+  opencodeMethodsTitle: 'Working OpenCode install methods in Termux',
+  opencodeMethodsBody:
+    'These commands are tested on Termux/Android. The first method is what the automatic install uses.',
+  opencodeMethodPkgTitle: 'Official Termux repository (recommended)',
+  opencodeMethodPkgBody:
+    'Installs the official opencode package from the main repository; dependencies (bun, ripgrep, libc++) are installed automatically.',
+  opencodeMethodAptTitle: 'Install directly with APT',
+  opencodeMethodAptBody: 'The same official package without the pkg wrapper; useful when pkg has issues.',
+  opencodeMethodDebTitle: 'Download and install a .deb',
+  opencodeMethodDebBody:
+    'Downloads the official package into the current directory and installs it locally; useful for flaky networks or offline installs.',
+  opencodeMethodsNote:
+    'The official OpenCode installers (curl/npm/bun) do not work on Termux: the glibc/musl binaries are Linux-only and npm rejects the android platform. Use the methods above.',
 
   connectTitle: 'Connect to host',
   connectSubtitle: 'Use automatic setup, or paste a pairing code / enter the URL and token manually.',
@@ -547,7 +654,7 @@ const en: Dict = {
   formProvider: 'Provider',
   formProviderOpenCodeDesc: 'Runs the OpenCode CLI on this phone over ACP',
   formProviderUnavailable: 'OpenCode is unavailable: {error}',
-  formProviderUnavailableHint: 'Check “opencode --version” in Termux, then restart the host.',
+  formProviderUnavailableHint: 'Open Settings and tap “Check OpenCode in Termux”, or run “pkg install -y opencode” in Termux, then restart the host.',
   formModel: 'Model',
   formModelDefault: 'OpenCode default',
   formModelRefresh: 'Refresh models',
@@ -681,6 +788,7 @@ const en: Dict = {
 
   settingsTitle: 'Settings',
   settingsConnection: 'Connection',
+  settingsOpenCode: 'OpenCode in Termux',
   settingsHost: 'Host',
   settingsHostUrl: 'URL',
   settingsHostName: 'Name',

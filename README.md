@@ -12,9 +12,10 @@
 
 ---
 
-## قابلیت‌های MVP (0.2)
+## قابلیت‌های MVP (0.2.1)
 
-- **راه‌اندازی خودکار هاست:** در صفحه خوش‌آمد دکمه «راه‌اندازی و اتصال خودکار» → اپ از طریق `RUN_COMMAND` در Termux نصب‌کننده رسمی را از آخرین GitHub Release دانلود می‌کند، SHA-256 را بررسی می‌کند، Bun/OpenCode را در صورت نبود نصب می‌کند، هاست را اجرا/ری‌استارت می‌کند، URI جفت‌شدن را می‌خواند و خودکار وصل می‌شود. بدون کلون مخزن و بدون اسکن QR.
+- **راه‌اندازی خودکار هاست:** در صفحه خوش‌آمد دکمه «راه‌اندازی و اتصال خودکار» → اپ از طریق `RUN_COMMAND` در Termux نصب‌کننده رسمی را از آخرین GitHub Release دانلود می‌کند، SHA-256 را بررسی می‌کند، Bun و OpenCode را در صورت نبود نصب می‌کند (OpenCode روی Termux فقط از مخزن رسمی با `pkg install -y opencode`؛ روی لینوکس با نصب‌کننده رسمی)، هاست را اجرا/ری‌استارت می‌کند، URI جفت‌شدن را می‌خواند و خودکار وصل می‌شود. بدون کلون مخزن و بدون اسکن QR.
+- **بررسی و نصب OpenCode در Termux:** کارت «بررسی و نصب OpenCode» در تنظیمات و صفحه خوش‌آمد → اسکن کامل `PATH`، متادیتای بسته‌های Termux (`dpkg-query`) و فایل‌سیستم `$HOME`/`$PREFIX`؛ فقط فایلی پذیرفته می‌شود که `--version` نشانه OpenCode + نسخه و `--help` عنوان OpenCode CLI و نشانه ACP بدهد. باینری‌های هم‌نام یا خراب (مثل `opencode-pty` یا باینری glibc/musl در `~/.opencode/bin`) با دلیل رد می‌شوند. نصب خودکار بسته رسمی `opencode` را با `pkg` نصب و دوباره بررسی می‌کند و اگر OpenCode واقعی از قبل نصب باشد دوباره نصب نمی‌کند.
 - **اتصال:** ورود دستی آدرس + توکن یا چسباندن کد اتصال؛ لینک عمیق `openbotmobile://pair?...`؛ ذخیره توکن در SecureStore؛ بررسی اتصال و نمایش نسخه هاست و OpenCode (اسکنر QR/دوربین در ۰.۲ حذف شد)
 - **عامل‌ها:** ساخت/ویرایش/حذف (با حفظ یا حذف فایل‌ها)/سنجاق/آرشیو؛ ایموجی و رنگ؛ دستورالعمل؛ پوشه کاری اختصاصی در `~/Openbot_mobile/agents/`؛ انتخاب مدل/Effort/حالت (build/plan)؛ سیاست تأیید `ask`/`auto`
 - **چت:** استریم زنده متن و thinking؛ Markdown با بلوک کد و کپی؛ کارت tool call؛ پیام خطا و Retry؛ توقف turn؛ صف پیام‌ها و لغو تک‌تک؛ صفحه‌بندی تاریخچه
@@ -52,7 +53,7 @@ APK آخرین نسخه را از [GitHub Releases](https://github.com/m77460289
 
 1. Termux را از F-Droid نصب و یک بار باز کن (برای نصب خودکار Bun/OpenCode به اینترنت نیاز دارد).
 2. اپ را باز کن و در صفحه خوش‌آمد «راه‌اندازی و اتصال خودکار» را بزن؛ درخواست مجوز `com.termux.permission.RUN_COMMAND` را تأیید کن.
-3. اپ بقیه کارها را انجام می‌دهد: فعال‌کردن `allow-external-apps` در Termux (اگر فعال نباشد راهنمای دو دستور را نشان می‌دهد)، نصب `curl`/`unzip`/Bun در صورت نیاز، دانلود `SHA256SUMS.txt` و `install-host.sh` از GitHub Release، بررسی SHA-256، اجرای نصب‌کننده (نصب `host.js` و در صورت نبود OpenCode)، ری‌استارت هاست و اتصال خودکار.
+3. اپ بقیه کارها را انجام می‌دهد: فعال‌کردن `allow-external-apps` در Termux (اگر فعال نباشد راهنمای دو دستور را نشان می‌دهد)، نصب `curl`/`unzip`/Bun در صورت نیاز، دانلود `SHA256SUMS.txt` و `install-host.sh` از GitHub Release، بررسی SHA-256، اجرای نصب‌کننده (نصب `host.js` و در صورت نبود OpenCode نصب آن با `pkg install -y opencode` روی Termux)، ری‌استارت هاست و اتصال خودکار.
 
 اگر می‌خواهی دستی انجام دهی:
 
@@ -71,7 +72,25 @@ cd ~/Openbot_mobile
 openbot-host start             # اجرای هاست در پس‌زمینه + چاپ URI اتصال
 ```
 
-> نصب‌کننده مخزن (`scripts/install-host.sh`) محلی می‌سازد؛ نصب‌کننده انتشار (`scripts/install-host-remote.sh` که در Release با نام `install-host.sh` منتشر می‌شود) `host.js` را از Release دانلود و SHA-256 آن را بررسی می‌کند.
+> نصب‌کننده مخزن (`scripts/install-host.sh`) محلی می‌سازد؛ نصب‌کننده انتشار (`scripts/install-host-remote.sh` که در Release با نام `install-host.sh` منتشر می‌شود) `host.js` را از Release دانلود و SHA-256 آن را بررسی می‌کند. هر دو نصب‌کننده OpenCode را با بررسی هویت (`--version` + `--help`) تأیید می‌کنند و `$PREFIX/bin` را در `PATH` جلوتر از `~/.opencode/bin` قرار می‌دهند.
+
+### ۳) بررسی و نصب OpenCode در Termux
+
+اگر OpenCode نصب نیست یا مطمئن نیستی نسخه واقعی است، در تنظیمات اپ بخش «OpenCode در Termux» → «بررسی OpenCode در Termux» یا «نصب خودکار OpenCode». نصب خودکار در صورت نبود OpenCode واقعی همین دستور را در Termux اجرا می‌کند:
+
+```bash
+pkg update && pkg install -y opencode
+```
+
+سه روش آزمایش‌شده روی Termux/Android:
+
+```bash
+pkg update && pkg install -y opencode                                  # مخزن رسمی Termux (پیشنهادی؛ همان روش نصب خودکار)
+apt update && apt install -y opencode                                  # همان بسته با APT
+pkg update && apt-get download opencode && pkg install -y ./opencode_*.deb   # دانلود و نصب محلی .deb
+```
+
+> نصب‌کننده‌های رسمی OpenCode (`curl -fsSL https://opencode.ai/install | bash`، npm و bun) روی Termux کار نمی‌کنند: باینری‌های glibc/musl مخصوص لینوکس‌اند (روی اندروید با خطای `No such file or directory` مواجه می‌شوند) و npm پلتفرم android را رد می‌کند. بسته رسمی Termux `opencode` (نسخه ۲.۶.۶ تأیید شد) وابستگی‌های `bun`، `libc++` و `ripgrep` را خودکار نصب می‌کند.
 
 دستورهای هاست:
 
@@ -91,14 +110,14 @@ openbot-host uninstall [--purge] [--purge-workspaces]
 
 > نکته: `openbot-host start` در Termux در صورت وجود `termux-wake-lock` آن را فعال می‌کند. برای جلوگیری از خواب‌رفتن CPU، بهینه‌سازی باتری Termux را غیرفعال کن.
 
-### ۳) ساخت و توسعه اپ
+### ۴) ساخت و توسعه اپ
 
 ```bash
 cd apps/mobile
 bun run start                  # Metro / Expo dev server (build داخلی با عیب‌یابی فعال)
 ```
 
-در حالت توسعه می‌توانی با Expo Go یا development build وصل شوی (راه‌اندازی خودکار فقط در buildهای بومی که ماژول `termux-runner` را دارند فعال است؛ در Expo Go کد اتصال/دستور دستی را استفاده کن).
+در حالت توسعه می‌توانی با Expo Go یا development build وصل شوی (راه‌اندازی خودکار هاست و بررسی/نصب OpenCode فقط در buildهای بومی که ماژول `termux-runner` را دارند فعال است؛ در Expo Go کد اتصال/دستور دستی را استفاده کن و این دکمه‌ها فقط پیام «فقط در نسخه نصب‌شده اندروید» را نشان می‌دهند).
 
 ساخت APK/AAB: انتشار رسمی با GitHub Actions انجام می‌شود (به `docs/RELEASE.md` نگاه کن)؛ EAS Build هم پشتیبانی می‌شود.
 
@@ -133,7 +152,7 @@ Openbot_mobile/
 
 ```bash
 bun install
-bun run host:test             # 45 تست (۳ تست واقعی OpenCode به‌صورت پیش‌فرض skip)
+bun run host:test             # 53 pass + 3 skip (تست‌های واقعی OpenCode به‌صورت پیش‌فرض skip؛ شامل تست پارسر/اسکریپت/تشخیص هویت OpenCode)
 bun run typecheck             # typecheck هاست + اپ موبایل
 bun run host:build            # ساخت apps/host/dist/host.js
 ./scripts/dev.sh host         # اجرای هاست در foreground
@@ -172,6 +191,8 @@ workflow `.github/workflows/android-release.yml` روی push تگ‌های `v*` 
 
 - **راه‌اندازی خودکار خطای `allow-external-apps` می‌دهد:** در Termux این دو دستور را اجرا کن و دوباره تلاش کن: `echo 'allow-external-apps=true' >> ~/.termux/termux.properties` و `termux-reload-settings`.
 - **راه‌اندازی خودکار خطای مجوز Termux می‌دهد:** در تنظیمات اپ → Openbot Mobile → مجوزها، «اجرای فرمان» (Termux RUN_COMMAND) را فعال کن؛ یا در Termux دستور دستی بخش شروع سریع را اجرا کن.
+- **OpenCode پیدا نشد یا فایل هم‌نام پیدا شده:** در تنظیمات → «OpenCode در Termux» → «بررسی OpenCode در Termux» (فهرست موارد ردشده و دلیل هرکدام را نشان می‌دهد) یا «نصب خودکار OpenCode». برای نصب دستی: `pkg update && pkg install -y opencode`. اگر `~/.opencode/bin/opencode` از نصب‌کننده لینوکسی باقی مانده باشد (باینری glibc/musl که روی اندروید اجرا نمی‌شود)، اسکنر اپ، اسکریپت راه‌اندازی، نصب‌کننده‌ها و `openbot-host doctor` آن را رد می‌کنند و `$PREFIX/bin` را جلوتر از آن در `PATH` قرار می‌دهند.
+- **`openbot-host doctor` می‌گوید OpenCode نیست:** `pkg update && pkg install -y opencode` را در Termux اجرا کن و هاست را ری‌استارت کن؛ برای دیدن جزئیات `openbot-host doctor` را بزن (نسخه ۲.۶.۶ و مسیر باینری را نشان می‌دهد). نصب‌کننده‌های `curl`/npm/bun روی Termux کار نمی‌کنند.
 - **اپ به هاست وصل می‌شود ولی بنر «اتصال به هاست قطع شد» می‌ماند:** برخی VPNها (مثل pattng/v2rayNG) روی شبکه VPN یک HTTP proxy محلی (`127.0.0.1:10808`) اعلام می‌کنند؛ OkHttp اندروید ترافیک loopback را هم از آن عبور می‌دهد، پروکسی هدرهای `Upgrade`/`Connection` وب‌سوکت را حذف می‌کند و WebSocket برقرار نمی‌شود. اپ با پلاگین `apps/mobile/plugins/with-local-proxy-bypass.js` در `MainApplication.onCreate` یک `ProxySelector` سراسری نصب می‌کند که loopback/شبکه محلی را مستقیم و بدون پروکسی می‌فرستد؛ بنابراین در APKهای جدید VPN روشن مشکلی ایجاد نمی‌کند. در Expo Go (بدون پلاگین) یا بیلدهای قدیمی، VPN را خاموش کنید یا localhost را مستثنی کنید. (مشاهده‌شده با pattng روی Android 12)
 - **`adb install` روی MIUI خطای `INSTALL_FAILED_USER_RESTRICTED` می‌دهد:** در Developer options گزینه‌های «Install via USB» و «USB debugging (Security settings)» را روشن کنید؛ اگر باز هم رد شد، APK را از فایل‌منیجر گوشی دستی نصب کنید.
 - **EAS روی fingerprint گیر می‌کند:** با `EAS_SKIP_AUTO_FINGERPRINT=1 eas build ...` اجرا کنید.

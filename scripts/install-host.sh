@@ -10,6 +10,8 @@ if [ -z "${BASH_VERSION:-}" ]; then exec bash "$0" "$@"; fi
 #   3. Installs the bundle into ~/.local/share/openbot-mobile/app/host.js.
 #   4. Writes a small wrapper at "$PREFIX/bin/openbot-host" so you can run
 #      `openbot-host start|stop|status|pair|logs|doctor|token`.
+#   5. Verifies the real OpenCode CLI (--version + --help identity markers);
+#      if missing, prints the official Termux install command (`pkg install -y opencode`).
 #
 # Environment overrides:
 #   OPENBOT_INSTALL_DIR   where host.js is installed (default: ~/.local/share/openbot-mobile/app)
@@ -49,6 +51,23 @@ WRAPPER="$BIN_DIR/openbot-host"
 say() { printf '%s\n' "$*"; }
 warn() { printf 'Warning: %s\n' "$*" >&2; }
 die() { printf 'Error: %s\n' "$*" >&2; exit 1; }
+
+export PATH="$PREFIX/bin:$HOME/.bun/bin:$HOME/.opencode/bin:$PATH"
+oc_run() {
+  if command -v timeout >/dev/null 2>&1; then timeout 8 "$@"; else "$@"; fi
+}
+# A real OpenCode CLI must report OpenCode + semver on --version and the
+# OpenCode CLI + ACP markers on --help; reject similarly named lookalikes.
+opencode_bin_valid() {
+  [ -n "$1" ] && [ -x "$1" ] || return 1
+  oc_ver="$(oc_run "$1" --version </dev/null 2>&1 || true)"
+  printf '%s\n' "$oc_ver" | grep -Eqi '(^|[^A-Za-z0-9_-])opencode[[:space:]]+v?[0-9]+\.[0-9]+\.[0-9]+' || return 1
+  oc_help="$(oc_run "$1" --help </dev/null 2>&1 || true)"
+  printf '%s\n' "$oc_help" | grep -Eqi 'opencode[[:space:]]+command[[:space:]]+line[[:space:]]+interface' || return 1
+  printf '%s\n' "$oc_help" | grep -Eqi 'agent[[:space:]]+client[[:space:]]+protocol' || \
+    printf '%s\n' "$oc_help" | grep -Eq '^[[:space:]]+acp([[:space:]]|$)' || return 1
+  return 0
+}
 
 # 1. Bun ---------------------------------------------------------------------
 if ! command -v bun >/dev/null 2>&1; then
@@ -108,10 +127,16 @@ case ":$PATH:" in
 esac
 
 # 4. Optional checks ---------------------------------------------------------
-if command -v opencode >/dev/null 2>&1; then
-  say "✓ OpenCode CLI found: $(command -v opencode)"
+resolved_opencode="$(command -v opencode 2>/dev/null || true)"
+if opencode_bin_valid "$resolved_opencode"; then
+  opencode_ver="$(oc_run "$resolved_opencode" --version </dev/null 2>/dev/null | head -n1 | tr -d '\r')"
+  say "✓ OpenCode CLI found: $resolved_opencode (${opencode_ver:-version unknown})"
 else
-  warn "OpenCode CLI was not found in PATH. Install it with: curl -fsSL https://opencode.ai/install | bash"
+  if command -v pkg >/dev/null 2>&1; then
+    warn "OpenCode CLI was not found. Install it in Termux with: pkg update && pkg install -y opencode"
+  else
+    warn "OpenCode CLI was not found. Install it with: curl -fsSL https://opencode.ai/install | bash"
+  fi
   warn "The host will start, but agents cannot run turns until OpenCode is available."
 fi
 if ! command -v termux-wake-lock >/dev/null 2>&1; then

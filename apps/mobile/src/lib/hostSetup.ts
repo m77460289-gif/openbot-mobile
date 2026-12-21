@@ -12,7 +12,7 @@ export const HOST_RELEASE_BASE =
   'https://github.com/m77460289-gif/openbot-mobile/releases/latest/download';
 
 const TERMUX_PERMISSION = 'com.termux.permission.RUN_COMMAND';
-const SETUP_TIMEOUT_MS = 10 * 60 * 1000;
+const SETUP_TIMEOUT_MS = 30 * 60 * 1000;
 
 export class HostSetupError extends Error {
   code: string;
@@ -50,7 +50,7 @@ export async function requestTermuxPermission(): Promise<boolean> {
     const result = await PermissionsAndroid.request(TERMUX_PERMISSION as never, {
       title: 'اجازه اجرای فرمان در Termux',
       message:
-        'برای راه‌اندازی خودکار هاست، Openbot Mobile باید بتواند دستور نصب و اجرای هاست را در Termux اجرا کند.',
+        'برای راه‌اندازی خودکار هاست و بررسی/نصب OpenCode، Openbot Mobile باید بتواند دستورها را در Termux اجرا کند.',
       buttonPositive: 'اجازه می‌دهم',
       buttonNegative: 'انصراف',
     });
@@ -86,7 +86,7 @@ export function tailLines(text: string, count = 8, maxChars = 1200): string {
 export function buildSetupScript(releaseBase: string): string {
   const quotedBase = `'${releaseBase.replace(/'/g, `'\\''`)}'`;
   return `set -euo pipefail
-export PATH="$HOME/.bun/bin:$HOME/.opencode/bin:$PATH"
+export PATH="$HOME/.bun/bin:$PREFIX/bin:$HOME/.opencode/bin:$PATH"
 BASE=${quotedBase}
 TMP="$HOME/.cache/openbot-setup"
 mkdir -p "$TMP"
@@ -154,7 +154,12 @@ export async function runHostSetup(): Promise<HostSetupResult> {
   const script = buildSetupScript(HOST_RELEASE_BASE);
   let result;
   try {
-    result = await runTermuxCommand(script, SETUP_TIMEOUT_MS);
+    result = await runTermuxCommand(
+      script,
+      SETUP_TIMEOUT_MS,
+      'Openbot host setup',
+      'Downloads and verifies the Openbot host bundle from the official GitHub release, installs it, starts the local host and prints the pairing URI.',
+    );
   } catch (err: any) {
     const code = typeof err?.code === 'string' ? err.code : 'ERR_TERMUX_START';
     throw new HostSetupError(code, err?.message ?? String(err));

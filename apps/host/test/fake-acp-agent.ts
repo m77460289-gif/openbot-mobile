@@ -9,7 +9,13 @@ import { join } from 'node:path';
 
 const argv = process.argv.slice(2);
 if (argv.includes('--version')) {
-  process.stdout.write('fake-opencode 1.2.3\n');
+  process.stdout.write('opencode v1.2.3\n');
+  process.exit(0);
+}
+if (argv.includes('--help')) {
+  process.stdout.write(
+    'OpenCode command line interface\n\n  acp                Start an Agent Client Protocol server\n',
+  );
   process.exit(0);
 }
 

@@ -7,7 +7,8 @@ if [ -z "${BASH_VERSION:-}" ]; then exec bash "$0" "$@"; fi
 # release (or OPENBOT_RELEASE_BASE), verifies the SHA-256 checksum, installs the
 # bundle into ~/.local/share/openbot-mobile/app/host.js and writes the
 # "$PREFIX/bin/openbot-host" wrapper. If Bun or OpenCode are missing it tries to
-# install them with their official installers.
+# install them (OpenCode via the official Termux package with pkg on Termux, or
+# with the official installer on Linux).
 #
 # Environment overrides:
 #   OPENBOT_RELEASE_BASE  base URL containing host.js + SHA256SUMS.txt
@@ -52,11 +53,30 @@ BIN_DIR="$PREFIX/bin"
 INSTALL_DIR="${OPENBOT_INSTALL_DIR:-$HOME/.local/share/openbot-mobile/app}"
 HOST_BUNDLE="$INSTALL_DIR/host.js"
 WRAPPER="$BIN_DIR/openbot-host"
-export PATH="$HOME/.bun/bin:$HOME/.opencode/bin:$PATH"
+# Keep the official Termux package ahead of a possibly broken ~/.opencode/bin
+# binary left by the Linux installer (glibc/musl binaries cannot run on Android).
+export PATH="$HOME/.bun/bin:$PREFIX/bin:$HOME/.opencode/bin:$PATH"
 
 say() { printf '%s\n' "$*"; }
 warn() { printf 'Warning: %s\n' "$*" >&2; }
 die() { printf 'Error: %s\n' "$*" >&2; exit 1; }
+
+oc_run() {
+  if command -v timeout >/dev/null 2>&1; then timeout 8 "$@"; else "$@"; fi
+}
+
+# A real OpenCode CLI must report OpenCode + semver on --version and the
+# OpenCode CLI + ACP markers on --help; reject similarly named lookalikes.
+opencode_bin_valid() {
+  [ -n "$1" ] && [ -x "$1" ] || return 1
+  oc_ver="$(oc_run "$1" --version </dev/null 2>&1 || true)"
+  printf '%s\n' "$oc_ver" | grep -Eqi '(^|[^A-Za-z0-9_-])opencode[[:space:]]+v?[0-9]+\.[0-9]+\.[0-9]+' || return 1
+  oc_help="$(oc_run "$1" --help </dev/null 2>&1 || true)"
+  printf '%s\n' "$oc_help" | grep -Eqi 'opencode[[:space:]]+command[[:space:]]+line[[:space:]]+interface' || return 1
+  printf '%s\n' "$oc_help" | grep -Eqi 'agent[[:space:]]+client[[:space:]]+protocol' || \
+    printf '%s\n' "$oc_help" | grep -Eq '^[[:space:]]+acp([[:space:]]|$)' || return 1
+  return 0
+}
 
 # 1. Prerequisites -----------------------------------------------------------
 if ! command -v curl >/dev/null 2>&1; then
@@ -83,18 +103,39 @@ fi
 command -v bun >/dev/null 2>&1 || die "Bun is not available after installation"
 say "✓ Bun $(bun --version)"
 
-if [ "$INSTALL_PREREQS" = "1" ] && ! command -v opencode >/dev/null 2>&1; then
-  say "Installing OpenCode CLI…"
-  if curl -fsSL https://opencode.ai/install | bash >/dev/null 2>&1; then
-    export PATH="$HOME/.opencode/bin:$PATH"
+resolved_opencode="$(command -v opencode 2>/dev/null || true)"
+if [ "$INSTALL_PREREQS" = "1" ] && ! opencode_bin_valid "$resolved_opencode"; then
+  if command -v pkg >/dev/null 2>&1; then
+    say "Installing OpenCode CLI from the official Termux repository (pkg install -y opencode)…"
+    OPENCODE_LOG="$(mktemp "${TMPDIR:-/tmp}/openbot-opencode.XXXXXX" 2>/dev/null || echo /dev/null)"
+    pkg update -y >>"$OPENCODE_LOG" 2>&1 || true
+    if DEBIAN_FRONTEND=noninteractive pkg install -y opencode >>"$OPENCODE_LOG" 2>&1; then
+      hash -r 2>/dev/null || true
+    else
+      warn "OpenCode CLI installation failed (pkg install -y opencode)."
+      tail -n 5 "$OPENCODE_LOG" >&2 2>/dev/null || true
+    fi
+    rm -f "$OPENCODE_LOG" 2>/dev/null || true
   else
-    warn "OpenCode CLI installation failed; the host will start but agents cannot run turns until OpenCode is installed."
+    say "Installing OpenCode CLI…"
+    if curl -fsSL https://opencode.ai/install | bash >/dev/null 2>&1; then
+      export PATH="$PREFIX/bin:$HOME/.opencode/bin:$PATH"
+      hash -r 2>/dev/null || true
+    else
+      warn "OpenCode CLI installation failed; the host will start but agents cannot run turns until OpenCode is installed."
+    fi
   fi
+  resolved_opencode="$(command -v opencode 2>/dev/null || true)"
 fi
-if command -v opencode >/dev/null 2>&1; then
-  say "✓ OpenCode CLI found: $(command -v opencode)"
+if opencode_bin_valid "$resolved_opencode"; then
+  opencode_ver="$(oc_run "$resolved_opencode" --version </dev/null 2>/dev/null | head -n1 | tr -d '\r')"
+  say "✓ OpenCode CLI found: $resolved_opencode (${opencode_ver:-version unknown})"
 else
-  warn "OpenCode CLI was not found in PATH. Install it with: curl -fsSL https://opencode.ai/install | bash"
+  if command -v pkg >/dev/null 2>&1; then
+    warn "OpenCode CLI was not found. Install it in Termux with: pkg update && pkg install -y opencode"
+  else
+    warn "OpenCode CLI was not found. Install it with: curl -fsSL https://opencode.ai/install | bash"
+  fi
 fi
 
 # 2. Download + verify bundle ------------------------------------------------

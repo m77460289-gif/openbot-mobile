@@ -6,6 +6,7 @@ import { Screen } from '../src/components/Screen';
 import { Text } from '../src/components/Text';
 import { Button, Card, SectionTitle } from '../src/components/ui';
 import { AutoHostSetup } from '../src/components/AutoHostSetup';
+import { OpenCodeSetup } from '../src/components/OpenCodeSetup';
 import { useSettings } from '../src/store/settings';
 import { useData } from '../src/store/data';
 import { translate } from '../src/lib/i18n';
@@ -87,6 +88,7 @@ export default function OnboardingScreen() {
         </View>
 
         <AutoHostSetup />
+        <OpenCodeSetup />
 
         <SectionTitle>{t('onboardingManualTitle')}</SectionTitle>
         <Step
@@ -105,13 +107,6 @@ export default function OnboardingScreen() {
           commands={[INSTALL_COMMAND]}
         />
         <Step index={3} title={t('onboardingStep3Title')} body={t('onboardingStep3Body')} />
-
-        <View style={[styles.note, { backgroundColor: palette.surface, borderColor: palette.border }]}>
-          <Ionicons name="information-circle-outline" size={17} color={palette.textMuted} />
-          <Text size={12.5} color={palette.textMuted} style={{ flex: 1, lineHeight: 20 }}>
-            {t('onboardingOpenCodeNote')}
-          </Text>
-        </View>
 
         <Button
           title={t('onboardingStart')}

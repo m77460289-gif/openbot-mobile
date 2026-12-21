@@ -1,5 +1,15 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import {
+  accessSync,
+  constants as fsConstants,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { delimiter, join } from 'node:path';
 import {
   EFFORT_VALUES,
   HOST_VERSION,
@@ -330,6 +340,191 @@ export class OpencodeSession {
 }
 
 /* -------------------------------------------------------------------------- */
+/*  OpenCode CLI identity check                                                 */
+/* -------------------------------------------------------------------------- */
+
+export interface OpenCodeCliCheck {
+  ok: boolean;
+  path: string | null;
+  version: string | null;
+  error: string | null;
+}
+
+export function cleanCliOutput(text: string): string {
+  // eslint-disable-next-line no-control-regex
+  return text.replace(/\x1b\[[0-9;]*[A-Za-z]/g, '').replace(/\r/g, '').trim();
+}
+
+/** Requires a standalone "opencode" token followed by a semver (e.g. "opencode v2.6.6"). */
+export function parseOpenCodeVersionOutput(output: string): string | null {
+  const match = /(^|[^A-Za-z0-9_-])opencode\s+v?(\d+\.\d+\.\d+(?:[-+][\w.-]+)?)/i.exec(output);
+  return match?.[2] ?? null;
+}
+
+/** Requires the OpenCode CLI banner plus the ACP subcommand/protocol markers. */
+export function hasOpenCodeHelpMarkers(output: string): boolean {
+  if (!/opencode\s+command\s+line\s+interface/i.test(output)) return false;
+  return /agent\s+client\s+protocol/i.test(output) || /^\s+acp(?:\s|$)/m.test(output);
+}
+
+async function captureCommand(
+  command: string,
+  args: string[],
+  timeoutMs: number,
+): Promise<{ code: number; timedOut: boolean; output: string }> {
+  try {
+    const proc = Bun.spawn([command, ...args], { stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      try {
+        proc.kill();
+      } catch {
+        /* ignore */
+      }
+    }, timeoutMs);
+    const [stdout, stderr, code] = await Promise.all([
+      new Response(proc.stdout as ReadableStream).text(),
+      new Response(proc.stderr as ReadableStream).text(),
+      proc.exited,
+    ]);
+    clearTimeout(timer);
+    return { code, timedOut, output: cleanCliOutput(`${stdout}\n${stderr}`) };
+  } catch (err) {
+    return { code: -1, timedOut: false, output: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+/**
+ * Verifies that a resolved executable is the real OpenCode CLI, not a
+ * similarly named helper/binary: `--version` must report OpenCode + semver and
+ * `--help` must include the OpenCode CLI + ACP markers.
+ */
+export async function inspectOpenCodeCli(resolvedPath: string): Promise<OpenCodeCliCheck> {
+  const versionRun = await captureCommand(resolvedPath, ['--version'], 8000);
+  if (versionRun.timedOut) {
+    return { ok: false, path: resolvedPath, version: null, error: 'opencode --version timed out' };
+  }
+  if (versionRun.code !== 0) {
+    return {
+      ok: false,
+      path: resolvedPath,
+      version: null,
+      error: versionRun.output || `opencode --version exited with code ${versionRun.code}`,
+    };
+  }
+  const version = parseOpenCodeVersionOutput(versionRun.output);
+  if (!version) {
+    return {
+      ok: false,
+      path: resolvedPath,
+      version: null,
+      error: `${resolvedPath} is not the OpenCode CLI (unexpected --version output)`,
+    };
+  }
+  const helpRun = await captureCommand(resolvedPath, ['--help'], 8000);
+  if (helpRun.timedOut) {
+    return { ok: false, path: resolvedPath, version: null, error: 'opencode --help timed out' };
+  }
+  if (helpRun.code !== 0) {
+    return {
+      ok: false,
+      path: resolvedPath,
+      version: null,
+      error: helpRun.output || `opencode --help exited with code ${helpRun.code}`,
+    };
+  }
+  if (!hasOpenCodeHelpMarkers(helpRun.output)) {
+    return {
+      ok: false,
+      path: resolvedPath,
+      version: null,
+      error: `${resolvedPath} is not the OpenCode CLI (missing OpenCode CLI/ACP help markers)`,
+    };
+  }
+  return { ok: true, path: resolvedPath, version, error: null };
+}
+
+function pushExecutableCandidate(candidates: string[], seen: Set<string>, candidate: string): void {
+  try {
+    if (!existsSync(candidate)) return;
+    if (!statSync(candidate).isFile()) return;
+    accessSync(candidate, fsConstants.X_OK);
+    let key = candidate;
+    try {
+      key = realpathSync(candidate);
+    } catch {
+      /* ignore */
+    }
+    if (seen.has(key)) return;
+    seen.add(key);
+    candidates.push(candidate);
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Lists executable files named `command` in PATH order (deduped by real path). */
+export function openCodeCandidatePaths(command: string, pathEnv = process.env.PATH ?? ''): string[] {
+  const candidates: string[] = [];
+  const seen = new Set<string>();
+  if (!command) return candidates;
+  if (command.includes('/') || command.includes('\\')) {
+    pushExecutableCandidate(candidates, seen, command);
+    return candidates;
+  }
+  for (const dir of pathEnv.split(delimiter)) {
+    if (!dir) continue;
+    pushExecutableCandidate(candidates, seen, join(dir, command));
+  }
+  return candidates;
+}
+
+export interface OpenCodeResolution {
+  ok: boolean;
+  path: string | null;
+  version: string | null;
+  error: string | null;
+  rejected: Array<{ path: string; error: string }>;
+}
+
+/**
+ * Walks every PATH entry and returns the first executable that passes the
+ * OpenCode identity check, so a broken lookalike earlier in PATH (e.g. the
+ * glibc/musl Linux binary in ~/.opencode/bin) cannot shadow the real CLI.
+ */
+export async function resolveOpenCodeCli(
+  command = 'opencode',
+  pathEnv?: string,
+): Promise<OpenCodeResolution> {
+  const candidates = openCodeCandidatePaths(command, pathEnv);
+  if (candidates.length === 0) {
+    const error = command.includes('/')
+      ? `"${command}" not found`
+      : `${command} CLI not found in PATH`;
+    return { ok: false, path: null, version: null, error, rejected: [] };
+  }
+  const rejected: Array<{ path: string; error: string }> = [];
+  for (const candidate of candidates) {
+    const check = await inspectOpenCodeCli(candidate);
+    if (check.ok) {
+      return { ok: true, path: candidate, version: check.version, error: null, rejected };
+    }
+    rejected.push({
+      path: candidate,
+      error: check.error ?? `${candidate} failed OpenCode CLI verification`,
+    });
+  }
+  return {
+    ok: false,
+    path: null,
+    version: null,
+    error: rejected.map((item) => item.error).join('; ') || `${command} CLI not found in PATH`,
+    rejected,
+  };
+}
+
+/* -------------------------------------------------------------------------- */
 /*  OpencodeProvider                                                           */
 /* -------------------------------------------------------------------------- */
 
@@ -338,6 +533,7 @@ export class OpencodeProvider {
   readonly displayName = 'OpenCode';
   readonly command: string;
   private detection: { at: number; status: ProviderStatus } | null = null;
+  private resolvedPath: string | null = null;
   private modelsCache: { at: number; result: ModelsResponse } | null = null;
   private readonly logger: Logger;
 
@@ -361,66 +557,24 @@ export class OpencodeProvider {
     if (!force && this.detection && Date.now() - this.detection.at < 60_000) {
       return this.detection.status;
     }
-    const resolved = Bun.which(this.command);
-    let status: ProviderStatus;
-    if (!resolved) {
-      status = {
-        id: this.id,
-        name: this.displayName,
-        available: false,
-        version: null,
-        command: this.command,
-        error: `${this.command} CLI not found in PATH`,
-      };
-    } else {
-      try {
-        const proc = Bun.spawn([resolved, '--version'], { stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
-        let timedOut = false;
-        const timer = setTimeout(() => {
-          timedOut = true;
-          try {
-            proc.kill();
-          } catch {
-            /* ignore */
-          }
-        }, 8000);
-        const [stdout, stderr, code] = await Promise.all([
-          new Response(proc.stdout as ReadableStream).text(),
-          new Response(proc.stderr as ReadableStream).text(),
-          proc.exited,
-        ]);
-        clearTimeout(timer);
-        const clean = `${stdout}\n${stderr}`.replace(/\x1b\[[0-9;]*m/g, '').trim();
-        if (code !== 0 || timedOut) {
-          status = {
-            id: this.id,
-            name: this.displayName,
-            available: false,
-            version: null,
-            command: this.command,
-            error: timedOut ? 'opencode --version timed out' : clean || `opencode --version exited with code ${code}`,
-          };
-        } else {
-          const match = /(\d+\.\d+\.\d+(?:[-+][\w.-]+)?)/.exec(clean);
-          status = {
-            id: this.id,
-            name: this.displayName,
-            available: true,
-            version: match ? match[1]! : clean.split('\n')[0]?.slice(0, 40) || null,
-            command: this.command,
-          };
+    const resolution = await resolveOpenCodeCli(this.command);
+    this.resolvedPath = resolution.path;
+    const status: ProviderStatus = resolution.ok
+      ? {
+          id: this.id,
+          name: this.displayName,
+          available: true,
+          version: resolution.version,
+          command: this.command,
         }
-      } catch (err) {
-        status = {
+      : {
           id: this.id,
           name: this.displayName,
           available: false,
           version: null,
           command: this.command,
-          error: err instanceof Error ? err.message : String(err),
+          error: resolution.error ?? 'OpenCode CLI verification failed',
         };
-      }
-    }
     this.detection = { at: Date.now(), status };
     return status;
   }
@@ -430,9 +584,13 @@ export class OpencodeProvider {
     existingSessionId?: string | null;
     handlers: SessionHandlers;
   }): Promise<OpencodeSession> {
+    const status = await this.detect();
+    if (!status.available) {
+      throw new Error(status.error ?? 'OpenCode CLI is not available');
+    }
     this.prepareWorkspace(options.agent);
     return OpencodeSession.open({
-      command: this.command,
+      command: this.resolvedPath ?? this.command,
       existingSessionId: options.existingSessionId ?? null,
       agent: options.agent,
       handlers: options.handlers,
@@ -465,7 +623,7 @@ export class OpencodeProvider {
     mkdirSync(tmpRoot, { recursive: true, mode: 0o700 });
     const workDir = mkdtempSync(join(tmpRoot, 'probe-'));
     const client = new AcpClient({
-      command: this.command,
+      command: this.resolvedPath ?? this.command,
       args: ['acp'],
       cwd: workDir,
       logger: this.logger.child('probe'),

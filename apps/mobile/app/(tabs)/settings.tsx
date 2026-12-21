@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import { Screen } from '../../src/components/Screen';
 import { Header } from '../../src/components/Header';
+import { OpenCodeSetup } from '../../src/components/OpenCodeSetup';
 import { Text } from '../../src/components/Text';
 import {
   Button,
@@ -207,6 +208,10 @@ export default function SettingsScreen() {
             last
           />
         </Card>
+
+        {/* OpenCode */}
+        <SectionTitle>{t('settingsOpenCode')}</SectionTitle>
+        <OpenCodeSetup />
 
         {/* Appearance */}
         <SectionTitle>{t('settingsAppearance')}</SectionTitle>

@@ -133,7 +133,7 @@ class TermuxRunnerModule : Module() {
       }
     }
 
-    AsyncFunction("runTermuxCommand") { script: String, timeoutMs: Int?, promise: Promise ->
+    AsyncFunction("runTermuxCommand") { script: String, timeoutMs: Int?, label: String?, description: String?, promise: Promise ->
       if (!isPackageInstalled(TERMUX_PACKAGE)) {
         promise.reject("ERR_TERMUX_NOT_INSTALLED", "Termux is not installed", null)
         return@AsyncFunction
@@ -145,6 +145,9 @@ class TermuxRunnerModule : Module() {
       try {
         val id = TermuxRunnerState.executionIds.incrementAndGet()
         val timeoutMsInt = timeoutMs?.takeIf { it > 0 } ?: DEFAULT_TIMEOUT_MS
+        val commandLabel = label?.takeIf { it.isNotBlank() } ?: "Openbot Termux command"
+        val commandDescription = description?.takeIf { it.isNotBlank() }
+          ?: "Runs an Openbot setup command in Termux."
 
         val resultIntent = Intent(context, TermuxResultService::class.java).apply {
           putExtra(EXTRA_EXECUTION_ID, id)
@@ -161,11 +164,8 @@ class TermuxRunnerModule : Module() {
           putExtra(EXTRA_WORKDIR, TERMUX_HOME)
           putExtra(EXTRA_BACKGROUND, true)
           putExtra(EXTRA_SESSION_ACTION, "0")
-          putExtra(EXTRA_COMMAND_LABEL, "Openbot host setup")
-          putExtra(
-            EXTRA_COMMAND_DESCRIPTION,
-            "Downloads and verifies the Openbot host bundle from the official GitHub release, installs it, starts the local host and prints the pairing URI."
-          )
+          putExtra(EXTRA_COMMAND_LABEL, commandLabel)
+          putExtra(EXTRA_COMMAND_DESCRIPTION, commandDescription)
           putExtra(EXTRA_PENDING_INTENT, resultPendingIntent)
         }
 

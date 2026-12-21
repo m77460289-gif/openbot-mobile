@@ -2,16 +2,16 @@
 
 ## ۱. استراتژی
 
-| لایه | ابزار | محل | وضعیت 0.2 |
+| لایه | ابزار | محل | وضعیت 0.2.1 |
 |---|---|---|---|
-| تست‌های خودکار هاست (واحد + یکپارچه با fake ACP) | `bun test` | `apps/host/test` | ✅ ۴۵ تست pass، ۳ skip، ۰ fail |
-| تست واقعی ACP با OpenCode نصب‌شده | `bun test` با `OPENBOT_REAL_TEST=1` | `apps/host/test/real-opencode.test.ts` | ✅ روی گوشی با OpenCode 2.5.1 pass |
+| تست‌های خودکار هاست (واحد + یکپارچه با fake ACP) | `bun test` | `apps/host/test` | ✅ ۵۳ تست pass، ۳ skip، ۰ fail |
+| تست واقعی ACP با OpenCode نصب‌شده | `bun test` با `OPENBOT_REAL_TEST=1` | `apps/host/test/real-opencode.test.ts` | ✅ روی گوشی با OpenCode 2.6.6 pass |
 | Typecheck | TypeScript 6 (`tsc --noEmit`) برای هاست و اپ | `bun run typecheck` | ✅ |
 | باندل اپ | `expo export --platform android --no-bytecode` | `apps/mobile` | ✅ (کانال `release`، ~۲.۵MB، بدون `console.*`/`debugger`) |
 | تست نصب‌کننده‌ها و CLI | اسکریپت دستی با `PREFIX`/`OPENBOT_MOBILE_*` موقت | `scripts/install-host.sh` و `scripts/install-host-remote.sh` | ✅ |
-| تست نصب‌کننده از Release | راه‌اندازی خودکار در اپ (`AutoHostSetup`) | GitHub Release `v0.2.0-rc.1` و `v0.2.0` | ✅ روی دستگاه (دانلود، SHA-256، نصب، restart، pair، اتصال) در vc10 و vc11 |
-| workflow انتشار | GitHub Actions `android-release.yml` | `.github/workflows/` | ✅ run `50690542345` (rc.1) و `50752941022` (`v0.2.0`) سبز؛ Release نهایی `v0.2.0` (Latest) |
-| تست دستی دستگاه | buildهای انتشار روی Android 12–16 | چک‌لیست بخش ۴ | ✅ vc10 (`0.2.0-rc.1`)، vc11 و vc12 (`0.2.0` نهایی چند-ABI) روی Android 12 تست شدند؛ vc9 با VPN روشن تأیید شد |
+| تست نصب‌کننده از Release | راه‌اندازی خودکار در اپ (`AutoHostSetup`) | GitHub Release `v0.2.0-rc.1`، `v0.2.0` و `v0.2.1` | ✅ روی دستگاه (دانلود، SHA-256، نصب، restart، pair، اتصال) در vc10، vc11 و vc13 |
+| workflow انتشار | GitHub Actions `android-release.yml` | `.github/workflows/` | ✅ run `50690542345` (rc.1)، `50752941022`/`50760799024` (`v0.2.0`) و `v0.2.1` سبز؛ Release نهایی `v0.2.1` (Latest) |
+| تست دستی دستگاه | buildهای انتشار روی Android 12–16 | چک‌لیست بخش ۴ | ✅ vc10 (`0.2.0-rc.1`)، vc11/vc12 (`0.2.0`) و vc13 (`0.2.1`) روی Android 12 تست شدند؛ vc9 با VPN روشن تأیید شد |
 | تست‌های خودکار UI | (پیشنهاد V1: Jest + React Native Testing Library / Maestro) | — | ⏳ خارج از MVP |
 
 ### اجرای تست‌ها
@@ -35,6 +35,7 @@ cd apps/mobile && bun run export:android   # تست باندل اندروید
 - **تست‌های store / parser / امنیت فایل**: CRUD عامل و پیام، idempotency با `clientMessageId`، صفحه‌بندی، صف، تأییدیه‌ها، بازیابی پس از crash (`recoverInterrupted`)، رد path traversal/مسیر مطلق/symlink، محدودیت اندازه، پارس payload اتصال، redact لاگ‌ها، throttle احراز هویت.
 - **تست‌های جریان هاست (`host-flows.test.ts`)**: چرخه کامل عامل→پیام→استریم→پایان؛ لغو/توقف و پاک‌سازی صف؛ retry پیام ناموفق؛ تأییدیه allow/deny و تغییر حالت ask/auto؛ بازیابی پس از restart (از جمله انتشار مجدد `message.completed` برای پیام کاربرِ ناموفق) و retry؛ حذف عامل با/بدون فایل‌ها؛ آپلود multipart و خام؛ رویدادهای WS و catch-up با `seq`؛ snapshot `agent.status` برای همه عامل‌ها در هر اتصال WebSocket؛ خطاهای احراز هویت.
 - **تست واقعی (`real-opencode.test.ts`)**: با `OPENBOT_REAL_TEST=1` اجرا می‌شود: `PONG` و `SECOND` از مدل واقعی، استفاده مجدد از نشست، لیست مدل‌ها (`opencode/big-pickle`, `opencode/deepseek-v4.1-flash-free`, …)، effortها (`low,high,max,default`) و حالت‌ها (`build,plan`). بدون این متغیر skip می‌شود.
+- **تست‌های راه‌اندازی/تشخیص OpenCode (`opencode-setup.test.ts`)**: پارس خروجی تشخیص/نصب (شامل `REJECTED_ITEM`، `LOG` و redact)، اعتبارسنجی `bash -n` اسکریپت‌های تولیدشده بررسی/نصب و `install-host.sh`/`install-host-remote.sh`، نشانه‌های هویت در `inspectOpenCodeCli` (پذیرش نسخه/help معتبر OpenCode و رد `opencode-pty`/باینری glibc/musl)، و `resolveOpenCodeCli` برای رد کردن نامزد خراب اول `PATH` و یافتن نمونه معتبر بعدی (شامل `~/.opencode/bin/opencode` خراب قبل از `$PREFIX/bin/opencode`).
 
 در صورت افزودن قابلیت جدید به هاست، تست متناظر در همان فایل‌ها اضافه شود؛ هر باگ بازتولیدشده ابتدا به تست تبدیل شود.
 
@@ -47,9 +48,9 @@ T=/data/data/com.termux/files/usr/tmp/openbot-test
 rm -rf "$T" && mkdir -p "$T"
 PREFIX="$T/prefix" OPENBOT_INSTALL_DIR="$T/app" ./scripts/install-host.sh
 export OPENBOT_MOBILE_DATA="$T/data" OPENBOT_MOBILE_WORKSPACES="$T/ws" OPENBOT_MOBILE_PORT=4791 OPENBOT_NO_WAKELOCK=1
-"$T/prefix/bin/openbot-host" --version          # 0.2.0
+"$T/prefix/bin/openbot-host" --version          # 0.2.1
 "$T/prefix/bin/openbot-host" start --no-qr      # شروع روی 4791 + URI با پورت 4791
-"$T/prefix/bin/openbot-host" status             # running + Provider: OpenCode 2.5.1 (available)
+"$T/prefix/bin/openbot-host" status             # running + Provider: OpenCode 2.6.6 (available)
 "$T/prefix/bin/openbot-host" pair --no-qr       # URI با همان پورت/توکن
 "$T/prefix/bin/openbot-host" doctor             # همه ✓
 "$T/prefix/bin/openbot-host" token              # نمایش توکن
@@ -65,6 +66,8 @@ export OPENBOT_MOBILE_DATA="$T/data" OPENBOT_MOBILE_WORKSPACES="$T/ws" OPENBOT_M
 - `bash -n scripts/install-host-remote.sh` سبز؛ اسکریپت تولیدشده `buildSetupScript` در `hostSetup.ts` هم `bash -n` را پاس کرد.
 - بررسی SHA-256: `sha256sum -c SHA256SUMS.txt` روی assetهای Release (APK، `host.js`، `install-host.sh`) سبز است؛ در راه‌اندازی خودکار، نصب‌کننده پیش از اجرا با Bun بررسی می‌شود و خود نصب‌کننده `host.js` را بررسی می‌کند.
 - نصب‌کننده در صورت نبود `curl`/`unzip`/Bun/OpenCode آن‌ها را نصب می‌کند (اسکریپت راه‌اندازی خودکار هم قبل از Bun، `curl`/`unzip` را با `pkg` نصب می‌کند)؛ خطای checksum یا دانلود با پیام واضح متوقف می‌شود.
+- اعتبارسنجی OpenCode در نصب‌کننده‌ها و doctor: نصب‌کننده‌های `install-host-remote.sh`/`install-host.sh` و `openbot-host doctor` فقط باینری‌ای را می‌پذیرند که `--version` (نشانه OpenCode + semver) و `--help` (عنوان CLI + نشانه ACP) را برگرداند؛ روی Termux در صورت نبود OpenCode بسته رسمی با `pkg update -y || true` + `pkg install -y opencode` نصب می‌شود و نصب‌کننده `curl` فقط روی لینوکس غیر Termux اجرا می‌شود؛ `$PREFIX/bin` در `PATH` جلوتر از `~/.opencode/bin` قرار می‌گیرد.
+- اسکریپت‌های اپ روی دستگاه واقعی: `buildOpenCodeDetectScript` روی OpenCode 2.6.6 → `FOUND=1`، `CHECKED=2`، `REJECTED=1` (`opencode-pty-*.|version-marker-missing`)، `PATH=$PREFIX/bin/opencode`، `VERSION=2.6.6`، `METHOD=termux-pkg`، `PKG_VERSION=2.6.6` (~۷ ثانیه)؛ `buildOpenCodeInstallScript` پس از `pkg uninstall -y opencode` → `STEP=update/install/verify`، `ALREADY=0`، `INSTALL_METHOD=termux-pkg`، `INSTALL_OK=1` (~۲۲ ثانیه با کش)، بررسی دوباره 2.6.6 را تأیید کرد.
 
 ## ۴. چک‌لیست تست میدانی دستگاه
 

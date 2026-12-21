@@ -30,6 +30,7 @@ import {
   type HostPaths,
 } from './config';
 import { Logger } from './logger';
+import { resolveOpenCodeCli } from './acp/opencode';
 import { createHost } from './server';
 
 const HELP = `${APP_NAME} host v${HOST_VERSION}
@@ -597,21 +598,19 @@ async function cmdDoctor(flags: Record<string, string | boolean>): Promise<numbe
     check(false, 'Database integrity', e?.message ?? String(e));
   }
 
-  // OpenCode CLI
+  // OpenCode CLI (identity verified via --version + --help markers; scans all PATH entries)
   const providerCmd = process.env.OPENBOT_OPENCODE_CMD || 'opencode';
-  const resolved = Bun.which(providerCmd);
-  if (!resolved) {
-    check(false, 'OpenCode CLI', `"${providerCmd}" not found in PATH. Install it (e.g. npm/bun global install of opencode).`);
+  const cli = await resolveOpenCodeCli(providerCmd);
+  if (cli.ok) {
+    check(true, 'OpenCode CLI', `${cli.path} (${cli.version ? `v${cli.version}` : 'version unknown'})`);
+  } else if (cli.rejected.length > 0) {
+    check(false, 'OpenCode CLI', cli.error ?? 'OpenCode CLI verification failed');
   } else {
-    try {
-      const proc = Bun.spawn([resolved, '--version'], { stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
-      const text = (await new Response(proc.stdout as ReadableStream).text()) + (await new Response(proc.stderr as ReadableStream).text());
-      const code = await proc.exited;
-      const version = text.replace(/\x1b\[[0-9;]*m/g, '').trim();
-      check(code === 0, 'OpenCode CLI', `${resolved} (${version || 'version unknown'})`);
-    } catch (e: any) {
-      check(false, 'OpenCode CLI', e?.message ?? String(e));
-    }
+    check(
+      false,
+      'OpenCode CLI',
+      `"${providerCmd}" not found in PATH. In Termux run "pkg update && pkg install -y opencode" (on Linux: curl -fsSL https://opencode.ai/install | bash).`,
+    );
   }
 
   // Port availability (if host is running, that's fine)

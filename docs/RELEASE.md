@@ -60,7 +60,7 @@ gh workflow run android-release.yml --ref main \
 | ورودی | پیش‌فرض | توضیح |
 |---|---|---|
 | `version` | `version` در `app.json` | نسخه اپ؛ اگر `-` داشته باشد Pre-release است |
-| `version_code` | `android.versionCode` در `app.json` | باید از انتشار قبلی بزرگ‌تر باشد (vc10 برای rc، vc11 برای اولین 0.2.0 تک‌معماری، vc12 برای 0.2.0 چندمعماری) |
+| `version_code` | `android.versionCode` در `app.json` | باید از انتشار قبلی بزرگ‌تر باشد (vc10 برای rc، vc11 برای اولین 0.2.0 تک‌معماری، vc12 برای 0.2.0 چندمعماری، vc13 برای 0.2.1) |
 | `tag` | `v<version>` | تگ انتشار |
 | `prerelease` | خودکار از روی `-` در version | علامت Pre-release |
 | `publish` | `true` | اگر `false` باشد فقط artifact آپلود می‌شود و Release منتشر نمی‌شود |
@@ -139,8 +139,9 @@ cd android && ./gradlew assembleRelease       # نیازمند Android SDK 37، 
 ## ۵. بسته هاست (سمت Termux)
 
 - ساخت باندل: `bun run host:build` → `apps/host/dist/host.js` (تک‌فایل، حدود ۱۷۵KB).
-- **نصب‌کننده انتشار (`scripts/install-host-remote.sh` → در Release با نام `install-host.sh`):** بدون نیاز به مخزن؛ `host.js` و `SHA256SUMS.txt` را از `OPENBOT_RELEASE_BASE` (پیش‌فرض `.../releases/latest/download`) دانلود، SHA-256 را بررسی، `host.js` را در `~/.local/share/openbot-mobile/app/host.js` نصب و wrapper `$PREFIX/bin/openbot-host` را می‌سازد. اگر Bun یا OpenCode نباشد با نصب‌کننده رسمی نصبشان می‌کند (`--no-prereqs` برای غیرفعال‌سازی). گزینه‌های `--start`، `OPENBOT_HOST_BUNDLE` (استفاده از فایل محلی)، `OPENBOT_INSTALL_DIR`، `OPENBOT_RELEASE_BASE`.
-- **نصب‌کننده مخزن (`scripts/install-host.sh`):** برای توسعه‌دهنده‌ها؛ باندل را محلی با `bun build --target=bun` می‌سازد و همان wrapper را نصب می‌کند.
+- **نصب‌کننده انتشار (`scripts/install-host-remote.sh` → در Release با نام `install-host.sh`):** بدون نیاز به مخزن؛ `host.js` و `SHA256SUMS.txt` را از `OPENBOT_RELEASE_BASE` (پیش‌فرض `.../releases/latest/download`) دانلود، SHA-256 را بررسی، `host.js` را در `~/.local/share/openbot-mobile/app/host.js` نصب و wrapper `$PREFIX/bin/openbot-host` را می‌سازد. `$PREFIX/bin` را در `PATH` جلوتر از `~/.opencode/bin` قرار می‌دهد و OpenCode را با نشانه‌های هویت (`--version` + `--help`) اعتبارسنجی می‌کند؛ اگر Bun نباشد با نصب‌کننده رسمی نصب می‌کند و اگر OpenCode واقعی نباشد، روی Termux بسته رسمی را با `pkg update -y || true` + `DEBIAN_FRONTEND=noninteractive pkg install -y opencode` نصب می‌کند (نصب‌کننده `curl` فقط روی لینوکس غیر Termux استفاده می‌شود). گزینه‌های `--no-prereqs` (غیرفعال‌سازی نصب پیش‌نیازها)، `--start`، `OPENBOT_HOST_BUNDLE` (استفاده از فایل محلی)، `OPENBOT_INSTALL_DIR`، `OPENBOT_RELEASE_BASE`.
+- **نصب‌کننده مخزن (`scripts/install-host.sh`):** برای توسعه‌دهنده‌ها؛ باندل را محلی با `bun build --target=bun` می‌سازد و همان wrapper را نصب می‌کند؛ OpenCode را اعتبارسنجی می‌کند و روی Termux در صورت نبود با `pkg` نصب می‌کند (هشدار می‌دهد که نصب‌کننده‌های `curl`/npm/bun روی Termux کار نمی‌کنند).
+- **بررسی و نصب OpenCode در اپ (0.2.1):** کارت `OpenCodeSetup` در تنظیمات/خوش‌آمد از اسکریپت‌های ثابت `lib/opencodeScripts.ts` استفاده می‌کند (اسکن کامل `PATH`/`dpkg-query`/فایل‌سیستم + تأیید هویت؛ نصب خودکار فقط از بسته رسمی Termux و بدون نصب دوباره اگر OpenCode واقعی موجود باشد). جزئیات در `docs/ARCHITECTURE.md` و `docs/SECURITY.md`.
 - **راه‌اندازی خودکار از اپ:** اسکریپت `buildSetupScript` در `apps/mobile/src/lib/hostSetup.ts` همین مسیر را از داخل Termux اجرا می‌کند (جزئیات در `docs/ARCHITECTURE.md` و `docs/SECURITY.md`).
 - نسخه هاست (`HOST_VERSION` در `packages/contracts/src/index.ts`)، `version` در `package.json`ها و `version` اپ در `app.json` را همگام نگه دارید.
 
@@ -149,7 +150,7 @@ cd android && ./gradlew assembleRelease       # نیازمند Android SDK 37، 
 ### قبل از build
 
 - [ ] `bun run typecheck` بدون خطا
-- [ ] `bun run host:test` همه سبز (۴۵ pass، ۳ skip)
+- [ ] `bun run host:test` همه سبز (۵۳ pass، ۳ skip)
 - [ ] `OPENBOT_REAL_TEST=1 bun test apps/host/test/real-opencode.test.ts` سبز
 - [ ] `cd apps/mobile && bun run export:android` موفق
 - [ ] چک‌لیست میدانی `docs/TEST-PLAN.md` بخش ۴ روی دستگاه(ها) تأیید شده (شامل تست ارتقا از نسخه قبلی و راه‌اندازی خودکار)
@@ -178,7 +179,7 @@ cd android && ./gradlew assembleRelease       # نیازمند Android SDK 37، 
 ## ۷. نسخه‌گذاری و سازگاری
 
 - نسخه‌گذاری معنایی: MAJOR.MINOR.PATCH برای اپ و هاست؛ `apiVersion` در `packages/contracts` فقط با تغییرات ناسازگار در REST/WS افزایش می‌یابد.
-- نسخه‌های پیش‌انتشار با `-rc.N` (مثل `0.2.0-rc.1`) و به‌صورت GitHub Pre-release منتشر می‌شوند؛ `versionCode` آن‌ها باید کمتر از نسخه نهایی بعدی باشد (rc: 10، اولین 0.2.0 تک‌معماری: 11، 0.2.0 چندمعماری: 12).
+- نسخه‌های پیش‌انتشار با `-rc.N` (مثل `0.2.0-rc.1`) و به‌صورت GitHub Pre-release منتشر می‌شوند؛ `versionCode` آن‌ها باید کمتر از نسخه نهایی بعدی باشد (rc: 10، اولین 0.2.0 تک‌معماری: 11، 0.2.0 چندمعماری: 12، 0.2.1: 13).
 - اپ در `/v1/info` مقدار `apiVersion` را می‌خواند؛ در صورت ناسازگاری، پیام به‌روزرسانی هاست نمایش داده می‌شود.
 - مهاجرت‌های دیتابیس هاست فقط افزایشی باشند؛ مهاجرت جدید در انتهای `MIGRATIONS` در `db.ts` اضافه شود (نسخه فعلی v1).
 - کش اپ با کلیدهای نسخه‌دار (`settings.v1`, `events.lastSeq.v1`) مدیریت می‌شود؛ تغییر ساختار کش نیازمند کلید جدید یا پاک‌سازی باشد.

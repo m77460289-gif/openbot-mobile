@@ -60,11 +60,11 @@ apps/mobile/
   app/
     _layout.tsx            fonts، bootstrap تنظیمات/نشست، AppState، deep link، اعلان، Toasts
     index.tsx              redirect: متصل → tabs/agents، وگرنه onboarding
-    onboarding.tsx         راه‌اندازی خودکار هاست (AutoHostSetup) + راهنمای دستی Termux
+    onboarding.tsx         راه‌اندازی خودکار هاست (AutoHostSetup) + بررسی/نصب OpenCode (OpenCodeSetup) + راهنمای دستی Termux
     connect.tsx            اتصال سریع (URI/JSON) یا دستی (URL/Token/Name) + راهنما
     (tabs)/_layout.tsx     تب‌های عامل‌ها و تنظیمات
     (tabs)/agents.tsx      لیست/جستجو/فیلتر فعال-آرشیو، بنر تأییدیه/آفلاین، FAB، منوی عامل
-    (tabs)/settings.tsx    اتصال، ظاهر/زبان/تم، پیش‌فرض‌ها، اعلان‌ها، امنیت و داده‌ها، (عیب‌یابی فقط dev)، درباره
+    (tabs)/settings.tsx    اتصال، OpenCode در Termux، ظاهر/زبان/تم، پیش‌فرض‌ها، اعلان‌ها، امنیت و داده‌ها، (عیب‌یابی فقط dev)، درباره
     agent/new.tsx          فرم ساخت عامل
     agent/[id]/index.tsx   چت (استریم، صف، تأییدیه، فایل‌ها، ویرایش)
     agent/[id]/edit.tsx    فرم ویرایش
@@ -73,10 +73,10 @@ apps/mobile/
     approvals.tsx          تأییدیه‌های در انتظار
     logs.tsx               عیب‌یابی + گزارش قابل کپی (فقط dev؛ در غیر dev → Redirect به تنظیمات)
   src/
-    components/            Text، Screen، ui، Header، Toasts، Markdown، MessageBubble، ApprovalCard، Composer، AgentForm، AutoHostSetup
-    lib/                   api، client، ws، connection، db، notifications، i18n، theme، status، files، types، build، hostSetup
+    components/            Text، Screen، ui، Header، Toasts، Markdown، MessageBubble، ApprovalCard، Composer، AgentForm، AutoHostSetup، OpenCodeSetup
+    lib/                   api، client، ws، connection، db، notifications، i18n، theme، status، files، types، build، hostSetup، opencodeScripts، opencodeSetup
     store/                 settings، session، data
-  modules/termux-runner/   ماژول بومی محلی (Kotlin): runTermuxCommand، isTermuxInstalled، hasTermuxPermission، openTermux، openAppSettings
+  modules/termux-runner/   ماژول بومی محلی (Kotlin): runTermuxCommand(script, timeoutMs, label?, description?)، isTermuxInstalled، hasTermuxPermission، openTermux، openAppSettings
   plugins/
     with-local-proxy-bypass.js   ساخت LocalProxyBypass.kt و نصب ProxySelector در MainApplication.onCreate
     with-security-hardening.js   network_security_config، backup/data extraction rules، مجوزها، <queries> Termux
@@ -122,12 +122,22 @@ apps/mobile/
 
 ### ۲.۶ راه‌اندازی خودکار هاست (`modules/termux-runner` + `lib/hostSetup.ts`)
 
-- ماژول بومی محلی `modules/termux-runner` (Expo autolinking) توابع `runTermuxCommand(script, timeoutMs)`، `isTermuxInstalled()`، `hasTermuxPermission()`، `setSecureFlag(enabled)`، `openTermux()` و `openAppSettings()` را در اختیار JS می‌گذارد.
-- `runTermuxCommand` یک `Intent` با اکشن `com.termux.RUN_COMMAND` و کلاس `com.termux.app.RunCommandService` می‌سازد (`RUN_COMMAND_PATH`، `RUN_COMMAND_ARGUMENTS`، `RUN_COMMAND_BACKGROUND=true`، `RUN_COMMAND_SESSION_ACTION=0`، `RUN_COMMAND_PENDING_INTENT` mutable/one-shot) و آن را با `startService` به Termux می‌فرستد. Termux باید `allow-external-apps = true` داشته باشد و مجوز `com.termux.permission.RUN_COMMAND` (تعریف‌شده توسط Termux) granted باشد.
-- نتیجه (stdout/stderr/exitCode/err/errmsg) از طریق `PendingIntent` به سرویس **غیرصادرشده** `TermuxResultService` (`android:exported="false"`) در همان اپ برمی‌گردد؛ `EXTRA_EXECUTION_ID` پاسخ را به Promise متناظر در `TermuxRunnerState` نگاشت می‌کند. timeout سمت ماژول (پیش‌فرض ۱۰ دقیقه) Promise را در صورت بی‌پاسخی reject می‌کند.
-- `buildSetupScript(releaseBase)` در `hostSetup.ts` اسکریپت ثابت Termux را می‌سازد: `PATH` شامل `~/.bun/bin` و `~/.opencode/bin`؛ نصب `curl` (و در صورت نیاز `unzip`) با `pkg`؛ نصب Bun از `https://bun.sh/install` در صورت نبود؛ دانلود `SHA256SUMS.txt` و `install-host.sh` از `BASE`؛ بررسی SHA-256 نصب‌کننده با Bun؛ اجرای نصب‌کننده با `OPENBOT_RELEASE_BASE="$BASE"` (خروجی به stderr)؛ `bun "$HOME/.local/share/openbot-mobile/app/host.js" restart --no-qr`؛ خواندن `pair --no-qr` و چاپ `OPENBOT_SETUP_OK=1` + `OPENBOT_PAIRING=<uri>` روی stdout. خطاها با `OPENBOT_SETUP_ERROR=<code>` روی stderr و کد خروج غیرصفر گزارش می‌شوند.
+- ماژول بومی محلی `modules/termux-runner` (Expo autolinking) توابع `runTermuxCommand(script, timeoutMs?, label?, description?)`، `isTermuxInstalled()`، `hasTermuxPermission()`، `setSecureFlag(enabled)`، `openTermux()` و `openAppSettings()` را در اختیار JS می‌گذارد.
+- `runTermuxCommand` یک `Intent` با اکشن `com.termux.RUN_COMMAND` و کلاس `com.termux.app.RunCommandService` می‌سازد (`RUN_COMMAND_PATH`، `RUN_COMMAND_ARGUMENTS`، `RUN_COMMAND_BACKGROUND=true`، `RUN_COMMAND_SESSION_ACTION=0`، `RUN_COMMAND_COMMAND_LABEL`، `RUN_COMMAND_COMMAND_DESCRIPTION`، `RUN_COMMAND_PENDING_INTENT` mutable/one-shot) و آن را با `startService` به Termux می‌فرستد. Termux باید `allow-external-apps = true` داشته باشد و مجوز `com.termux.permission.RUN_COMMAND` (تعریف‌شده توسط Termux) granted باشد. برچسب/توضیح اعلان از فراخوان‌کننده می‌آید (`Openbot host setup`، `Openbot OpenCode check`، `Openbot OpenCode install`).
+- نتیجه (stdout/stderr/exitCode/err/errmsg) از طریق `PendingIntent` به سرویس **غیرصادرشده** `TermuxResultService` (`android:exported="false"`) در همان اپ برمی‌گردد؛ `EXTRA_EXECUTION_ID` پاسخ را به Promise متناظر در `TermuxRunnerState` نگاشت می‌کند. timeout سمت ماژول (پیش‌فرض ۱۰ دقیقه) Promise را در صورت بی‌پاسخی reject می‌کند؛ راه‌اندازی هاست و نصب OpenCode timeout سی دقیقه‌ای و بررسی OpenCode ۱۲۰ ثانیه‌ای می‌فرستد.
+- `buildSetupScript(releaseBase)` در `hostSetup.ts` اسکریپت ثابت Termux را می‌سازد: `PATH="$HOME/.bun/bin:$PREFIX/bin:$HOME/.opencode/bin:$PATH"` (بسته رسمی Termux جلوتر از باینری احتمالی خراب `~/.opencode/bin`)؛ نصب `curl` (و در صورت نیاز `unzip`) با `pkg`؛ نصب Bun از `https://bun.sh/install` در صورت نبود؛ دانلود `SHA256SUMS.txt` و `install-host.sh` از `BASE`؛ بررسی SHA-256 نصب‌کننده با Bun؛ اجرای نصب‌کننده با `OPENBOT_RELEASE_BASE="$BASE"` (خروجی به stderr)؛ `bun "$HOME/.local/share/openbot-mobile/app/host.js" restart --no-qr`؛ خواندن `pair --no-qr` و چاپ `OPENBOT_SETUP_OK=1` + `OPENBOT_PAIRING=<uri>` روی stdout. خطاها با `OPENBOT_SETUP_ERROR=<code>` روی stderr و کد خروج غیرصفر گزارش می‌شوند.
 - `AutoHostSetup.tsx`: بررسی `checkHostSetup()` (پشتیبانی بومی، نصب بودن Termux، مجوز RUN_COMMAND) → درخواست مجوز با `PermissionsAndroid.request` یا نمایش راهنما/باز کردن تنظیمات → تأیید کاربر → `runHostSetup()` → `parseSetupResult()` → `session.connect()` (بررسی `/v1/info` پیش از ذخیره) → تازه‌سازی عامل‌ها/تأییدیه‌ها → `router.replace('/(tabs)/agents')`. خطاها به کدهای `termux_missing`، `termux_permission_missing`، `termux_external_apps`، `ERR_TERMUX_TIMEOUT`، `host_pairing_missing`، `host_setup_failed` و... نگاشت می‌شوند و خروجی نمایشی با `redactSetupOutput`/`tailLines` (۸ خط آخر، حداکثر ۱۲۰۰ کاراکتر) پاک‌سازی می‌شود.
 - `HOST_RELEASE_BASE` پیش‌فرض `https://github.com/m77460289-gif/openbot-mobile/releases/latest/download` است و در CI با `EXPO_PUBLIC_HOST_RELEASE_BASE` روی URL همان تگ انتشار تنظیم می‌شود تا نسخه‌های Pre-release هم قابل راه‌اندازی خودکار باشند. راهنمای دستی در `onboarding.tsx` از همین `HOST_RELEASE_BASE` برای دانلود و `OPENBOT_RELEASE_BASE` استفاده می‌کند.
+- نصب‌کننده‌های `install-host-remote.sh`/`install-host.sh` نیز `$PREFIX/bin` را جلوتر از `~/.opencode/bin` در `PATH` می‌گذارند، OpenCode را با همان نشانه‌های `--version`/`--help` اعتبارسنجی می‌کنند و در صورت نبود روی Termux بسته رسمی را با `pkg update -y` + `pkg install -y opencode` نصب می‌کنند (نصب‌کننده curl فقط برای لینوکس غیر Termux).
+
+### ۲.۷ بررسی و نصب OpenCode (`lib/opencodeScripts.ts` + `lib/opencodeSetup.ts` + `components/OpenCodeSetup.tsx`)
+
+- `opencodeScripts.ts` ماژول خالص (بدون وابستگی React Native/Expo) است: `buildOpenCodeDetectScript()`، `buildOpenCodeInstallScript()`، `parseOpenCodeDetection()`، `parseOpenCodeInstallOutput()` و ثابت‌های `OPENCODE_SCAN_TIMEOUT_MS=120000` و `OPENCODE_INSTALL_TIMEOUT_MS=30*60*1000`. همین builders/parsers در `apps/host/test/opencode-setup.test.ts` تست می‌شوند.
+- **اسکریپت تشخیص (فقط‌خواندنی):** در bash با `PREFIX`/`HOME` امن و `PATH="$PREFIX/bin:$HOME/.bun/bin:$HOME/.local/bin:$HOME/.opencode/bin:$PATH"` اجرا می‌شود؛ `dpkg-query` وضعیت/نسخه بسته `opencode` را می‌خواند؛ نامزدها را از `command -v opencode`، باینری بسته `$PREFIX/bin/opencode`، و `find "$HOME" "$PREFIX" -xdev \( -name 'opencode' -o -name 'opencode.exe' -o -name 'opencode-*' \) \( -type f -o -type l \) -perm /111` جمع می‌کند؛ بر اساس `readlink -f` تکراری‌ها را حذف می‌کند. هر نامزد با `timeout 8` آزمون می‌شود: `--version` باید exit 0 و الگوی مرزدار `opencode v?<semver>` را داشته باشد و `--help` باید exit 0 و «OpenCode command line interface» + («Agent Client Protocol» یا خط `acp`) را داشته باشد. خروجی ANSI حذف می‌شود.
+- **نشانگرها:** `OPENBOT_OPENCODE_FOUND`، `_CHECKED`، `_REJECTED`، `_PATH`، `_VERSION`، `_METHOD` (`termux-pkg` اگر realpath با باینری بسته یکی باشد، `path` اگر از `command -v` آمده باشد، وگرنه `filesystem`)، `_PKG_STATUS`، `_PKG_VERSION`، `_REJECTED_ITEM=<path>|<reason>` (تکرارشونده)، `_SCAN_DONE=1`.
+- **اسکریپت نصب:** ابتدا همان اسکن را اجرا می‌کند؛ اگر معتبر بود `ALREADY=1`، `INSTALL_METHOD=<method>`، `INSTALL_OK=1` و exit 0 (بدون نصب دوباره). اگر `pkg` نبود `ERROR=pkg-not-found`. وگرنه `STEP=update` → `pkg update -y || true`، `STEP=install` → `DEBIAN_FRONTEND=noninteractive APT_LISTCHANGES_FRONTEND=none pkg install -y opencode`، `hash -r`، `STEP=verify` → اسکن دوباره؛ در صورت موفقیت `ALREADY=0`/`INSTALL_METHOD=termux-pkg`/`INSTALL_OK=1`، وگرنه `INSTALL_OK=0` با `ERROR=pkg-install-failed-exit-N` یا `verify-failed-after-install`، حداکثر ۱۲ خط `LOG` (۲۰KB آخر لاگ، بدون ANSI). اسکریپت همیشه exit 0 می‌دهد تا اپ نشانگرها را بخواند.
+- `opencodeSetup.ts`: `runOpenCodeCheck()`/`runOpenCodeInstall()` آمادگی Termux/مجوز را با `checkHostSetup`/`requestTermuxPermission` بررسی و `runTermuxCommand` را با برچسب مناسب صدا می‌زنند؛ خطاها به `OpenCodeSetupError` با کدهای `termux_missing`، `termux_permission_missing`، `termux_external_apps`، `ERR_TERMUX_TIMEOUT`، خطاهای نشانگر (`pkg-not-found`، ...) نگاشت و detail با `tailLines` redact می‌شود.
+- `OpenCodeSetup.tsx`: کارت در تنظیمات (بخش «OpenCode در Termux») و صفحه خوش‌آمد (زیر `AutoHostSetup`)؛ دکمه‌های «بررسی OpenCode در Termux» و «نصب خودکار OpenCode» با تأیید/مجوز، وضعیت مشغول، جعبه نتیجه (نسخه/مسیر/روش/بسته/شمارش بررسی و ردشده + فهرست دلایل ردشده ترجمه‌شده)، جعبه خطا با دستورهای رفع `allow-external-apps`، و فهرست همیشه‌نمایان سه روش آزمایش‌شده با دکمه کپی و یادآوری کارنکردن `curl`/npm/bun روی Termux. در Expo Go پیام «فقط در نسخه نصب‌شده اندروید» نمایش می‌دهد.
 
 ---
 
@@ -137,14 +147,14 @@ apps/mobile/
 
 | فایل | مسئولیت |
 |---|---|
-| `cli.ts` | CLI `openbot-host`: `start` (daemon + لاگ + pid + QR)، `serve`، `stop`، `restart`، `status`، `logs`، `pair`، `token [rotate]`، `doctor`، `uninstall` |
+| `cli.ts` | CLI `openbot-host`: `start` (daemon + لاگ + pid + QR)، `serve`، `stop`، `restart`، `status`، `logs`، `pair`، `token [rotate]`، `doctor` (از جمله بررسی هویت OpenCode با `resolveOpenCodeCli` روی همه ورودی‌های `PATH`)، `uninstall` |
 | `config.ts` | مسیرهای داده/workspace/لاگ/pid، ساخت و اعتبارسنجی `host.json` (پورت، توکن ۲۵۶ بیتی base64url، نام، hostId)، نوشتن اتمیک با مجوز `0600` |
 | `db.ts` | `bun:sqlite`، PRAGMAها (`WAL`, `foreign_keys`, `busy_timeout`, `synchronous=NORMAL`) و مهاجرت‌های نسخه‌دار با `user_version` |
 | `store.ts` | CRUD عامل/نشست/پیام/part/تأییدیه/صف/رویداد/تنظیمات + بازیابی کارهای نیمه‌تمام (`recoverInterrupted`) |
 | `events.ts` | `EventBus`: نوشتن رویداد با `seq` افزایشی و انتشار به مشترک‌ها |
 | `runtime.ts` | `HostEngine`: صف FIFO هر عامل، سقف هم‌زمانی، turn، ترجمه رویدادهای ACP به part/رویداد، تأییدیه‌ها، توقف/لغو، retry، حذف عامل، بازیابی پس از crash |
 | `acp/client.ts` | `AcpClient`: JSON-RPC 2.0 روی stdio (newline-delimited)، درخواست/پاسخ با timeout، handler برای درخواست‌های ورودی (permission)، مدیریت خروج پروسه |
-| `acp/opencode.ts` | `OpencodeProvider`: `initialize`، `session/new`/`session/load`، `session/prompt`، `session/cancel`، اعمال مدل/Effort/حالت، نوشتن `opencode.json` مدیریت‌شده در workspace برای سیاست تأیید، کشف مدل‌ها، ترجمه `session/update` |
+| `acp/opencode.ts` | `OpencodeProvider`: اعتبارسنجی هویت OpenCode (`inspectOpenCodeCli`: `--version` با نشانه OpenCode+semver و `--help` با نشانه‌های CLI/ACP)، `resolveOpenCodeCli` برای پیمایش همه ورودی‌های `PATH` و رد کردن نامزدهای هم‌نام/خراب، `initialize`، `session/new`/`session/load`، `session/prompt`، `session/cancel`، اعمال مدل/Effort/حالت، نوشتن `opencode.json` مدیریت‌شده در workspace برای سیاست تأیید، کشف مدل‌ها، ترجمه `session/update` |
 | `files.ts` | resolve امن مسیر داخل workspace (رد `..`، مسیر مطلق، symlink خارج از ریشه)، لیست/خواندن/نوشتن متن/ذخیره آپلود/حذف |
 | `auth.ts` | مقایسه constant-time توکن، `AuthThrottle` برای تلاش‌های ناموفق (۳۰ خطا در ۶۰ ثانیه → بلاک ۳۰ ثانیه) |
 | `logger.ts` | لاگ ساخت‌یافته با redact توکن/secret/query params حساس |
@@ -161,7 +171,7 @@ apps/mobile/
 
 1. `POST /v1/agents/:id/messages` با `clientMessageId` اجباری. اگر پیام با همان `clientMessageId` برای آن عامل وجود داشته باشد، همان پیام با `duplicate: true` و وضعیت ۲۰۰ برمی‌گردد. در غیر این صورت پیام کاربر (`status: 'queued'`)، پیام‌های پیوست (parts از نوع `file`) و آیتم صف ساخته می‌شوند و رویدادهای `message.created`/`queue.updated` منتشر می‌شوند.
 2. `HostEngine.pump(agentId)`: اگر turn فعال نباشد و سقف هم‌زمانی جهانی (`OPENBOT_MAX_CONCURRENT_TURNS`، پیش‌فرض ۲) پر نباشد، اولین آیتم `queued` را برمی‌دارد (`running`)، پیام کاربر را `sent` می‌کند و پیام دستیار (`streaming`) می‌سازد.
-3. `OpencodeProvider` پروسه `opencode acp` را در workspace عامل با محیط تمیز اجرا می‌کند (متغیرهای `OPENBOT_*` حذف می‌شوند)، `initialize` و سپس `session/load` (نشست ذخیره‌شده) یا `session/new` را صدا می‌زند. دستورالعمل عامل به‌صورت بخش سیستمی/پرامپت اولیه نشست اعمال می‌شود؛ پیکربندی مدل/Effort/حالت روی نشست اعمال می‌گردد.
+3. `OpencodeProvider` ابتدا با `resolveOpenCodeCli` همه ورودی‌های `PATH` را برای یافتن باینری معتبر OpenCode می‌گردد و فقط مسیر تأییدشده را اجرا می‌کند؛ سپس پروسه `opencode acp` را در workspace عامل با محیط تمیز اجرا می‌کند (متغیرهای `OPENBOT_*` حذف می‌شوند)، `initialize` و سپس `session/load` (نشست ذخیره‌شده) یا `session/new` را صدا می‌زند. دستورالعمل عامل به‌صورت بخش سیستمی/پرامپت اولیه نشست اعمال می‌شود؛ پیکربندی مدل/Effort/حالت روی نشست اعمال می‌گردد.
 4. `session/prompt` ارسال می‌شود. اعلان‌های `session/update` (متن، thinking، tool_call، tool_call_update، usage) به partها و رویدادهای `part.created`/`part.updated`/`message.delta` ترجمه می‌شوند. `message.delta` فقط برای استریم متن/thinking است و reducer اپ همان را به part اضافه می‌کند.
 5. درخواست `session/request_permission` از سمت agent:
    - در حالت `auto` یا وقتی سیاست خودکار workspace اجازه می‌دهد، بدون دخالت کاربر پاسخ داده می‌شود.
@@ -205,6 +215,7 @@ apps/mobile/
 | `clientMessageId` اجباری | idempotency در ارسال مجدد/outbox و جلوگیری از پیام تکراری |
 | کامپوننت‌های داخلی + Vazirmatn/Inter | کنترل کامل RTL، وزن کم، بدون وابستگی به UI Kit ناپایدار |
 | راه‌اندازی خودکار هاست از داخل اپ با `RUN_COMMAND` | حذف کلون مخزن و اسکن QR برای کاربر عادی؛ استفاده از همان نصب‌کننده رسمی و بررسی SHA-256؛ ماژول بومی کوچک و محلی بدون وابستگی خارجی |
+| بررسی/نصب OpenCode از داخل اپ | اسکن کامل Termux + اعتبارسنجی هویت باینری (`--version`+`--help`) و نصب فقط از بسته رسمی Termux با `pkg`؛ رد کردن هم‌نام‌ها/باینری‌های glibc-musl؛ بدون وابستگی به نصب‌کننده‌های لینوکسی روی اندروید |
 | حذف QR/دوربین و وابستگی‌های بلااستفاده | کاهش شدید حجم APK (~۱۳۶MB → ~۲۳MB برای arm64) و سطح مجوزها؛ اتصال با کد اتصال/دستی کافی است |
 | ABI splits + APK universal | هر معماری APK جدا و کم‌حجم می‌گیرد (`arm64-v8a`، `armeabi-v7a`، `x86`، `x86_64`)؛ `universal` برای وقتی معماری دستگاه معلوم نیست؛ همه هم‌نسخه، هم‌versionCode و هم‌امضا |
 | حذف `console.*`/`debugger` و بخش عیب‌یابی در buildهای غیر `dev` | جلوگیری از نشت اطلاعات و کاهش سطح حمله در نسخه‌های عمومی؛ حفظ قابلیت عیب‌یابی در توسعه |

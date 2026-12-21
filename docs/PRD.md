@@ -88,6 +88,12 @@
 - **سخت‌سازی امنیتی:** حداقل مجوزها + مسدودسازی مجوزهای حساس، `network_security_config` (cleartext فقط loopback)، `allowBackup=false` و حذف بکاپ/انتقال داده، `FLAG_SECURE` روی صفحات حساس، bypass پروکسی VPN برای loopback، سرویس نتیجه Termux غیرصادرشده، بررسی SHA-256 بسته‌های هاست.
 - **انتشار خودکار:** GitHub Actions (`.github/workflows/android-release.yml`) نسخه‌های تست (Pre-release) و نهایی را با امضای release (همان کلید vc9) می‌سازد و پنج APK (چهار ABI + `universal`) + `host.js` + `install-host.sh` + `SHA256SUMS.txt` را منتشر می‌کند.
 
+### نسخه 0.2.1 (به‌روزرسانی 0.2)
+- **بررسی و نصب OpenCode در Termux:** کارت جدید در تنظیمات و صفحه خوش‌آمد که با اسکن کامل `PATH`، متادیتای `dpkg` و فایل‌سیستم `$HOME`/`$PREFIX` فقط OpenCode واقعی را می‌پذیرد (تأیید هویت با نشانه‌های `--version` و `--help`) و باینری‌های هم‌نام/خراب را با دلیل رد می‌کند؛ نصب خودکار با بسته رسمی Termux (`pkg update` + `pkg install -y opencode`) و تأیید دوباره، بدون نصب دوباره اگر OpenCode واقعی موجود باشد.
+- **روش‌های نصب واقعی در Termux:** نمایش سه روش آزمایش‌شده (`pkg`، `apt`، دانلود/نصب محلی `.deb`) همراه دکمه کپی و توضیح صریح اینکه نصب‌کننده‌های `curl`/npm/bun روی Termux کار نمی‌کنند.
+- **نصب‌کننده‌ها و هاست:** نصب‌کننده‌های `install-host.sh`/`install-host-remote.sh` پس از بررسی هویت OpenCode، در صورت نبود روی Termux از `pkg install -y opencode` استفاده می‌کنند (نه نصب‌کننده رسمی لینوکسی)؛ `PATH` طوری مرتب می‌شود که `$PREFIX/bin` جلوتر از `~/.opencode/bin` باشد؛ `OpencodeProvider.detect()` و `openbot-host doctor` همه ورودی‌های `PATH` را برای یافتن نمونه معتبر می‌گردند و باینری‌های هم‌نام/خراب را رد می‌کنند.
+- **ماژول Termux:** `runTermuxCommand` برچسب و توضیح اعلان Termux را از اپ می‌گیرد تا هر عملیات (راه‌اندازی هاست، بررسی/نصب OpenCode) عنوان درست داشته باشد و timeout پیش‌فرض/نصب به ۳۰ دقیقه افزایش یافت (برای شبکه‌های کند).
+
 ### V1 (بعد از MVP)
 - کانال‌های چندعاملی: چت مشترک، مالکیت وظیفه، ارجاع کار، حافظه مشترک.
 - آداپتور Codex (`codex app-server`) و Claude (`claude` stream-json/SDK) و CLIهای سازگار با ACP.
@@ -123,6 +129,15 @@
 - در صفحه خوش‌آمد دکمه «راه‌اندازی و اتصال خودکار» با تأیید کاربر، در Termux (از طریق مجوز `com.termux.permission.RUN_COMMAND`) اسکریپت نصب را اجرا می‌کند.
 - اسکریپت: نصب `curl`/`unzip`/Bun در صورت نیاز، دانلود `SHA256SUMS.txt` و `install-host.sh` از انتشار رسمی GitHub (`HOST_RELEASE_BASE`)، بررسی SHA-256 نصب‌کننده، اجرای نصب‌کننده (که `host.js` را دانلود و SHA-256 آن را بررسی می‌کند و OpenCode را در صورت نبود نصب می‌کند)، `restart --no-qr` هاست، خواندن `pair --no-qr` و برگرداندن `OPENBOT_SETUP_OK=1` + `OPENBOT_PAIRING=...`.
 - اپ URI جفت‌شدن را پارس و `session.connect()` را صدا می‌زند (بررسی `/v1/info` پیش از ذخیره)، سپس لیست عامل‌ها/تأییدیه‌ها را تازه و به تب عامل‌ها می‌رود.
+
+### FR-12 — بررسی و نصب OpenCode در Termux (0.2.1)
+- در تنظیمات (بخش «OpenCode در Termux») و صفحه خوش‌آمد زیر راه‌اندازی خودکار هاست، کارت «بررسی و نصب OpenCode» با دو دکمه «بررسی OpenCode در Termux» و «نصب خودکار OpenCode» نمایش داده می‌شود.
+- بررسی: اسکریپت Termux بدون تغییر سیستم ابتدا `PATH`، متادیتای بسته `opencode` با `dpkg-query` و فایل‌های اجرایی `opencode`/`opencode.exe`/`opencode-*` در `$HOME` و `$PREFIX` (با `-xdev`) را پیدا می‌کند؛ هر نامزد با دو آزمون تأیید هویت می‌شود: `--version` باید با کد ۰ خارج شود و الگوی `opencode` + نسخه semver (با مرز توکن، مثل `opencode v2.6.6`) داشته باشد، و `--help` باید با کد ۰ خارج شود و شامل «OpenCode command line interface» و نشانه ACP («Agent Client Protocol» یا خط زیرفرمان `acp`) باشد. موارد ردشده با مسیر و دلیل گزارش می‌شوند (`version-marker-missing`، `help-marker-missing`، `acp-marker-missing`، timeout، exit code).
+- خروجی ساخت‌یافته با نشانگرهای `OPENBOT_OPENCODE_*` (`FOUND`، `PATH`، `VERSION`، `METHOD` با مقادیر `termux-pkg`/`path`/`filesystem`، `PKG_STATUS`، `PKG_VERSION`، `CHECKED`، `REJECTED`، `REJECTED_ITEM=<path>|<reason>`، `SCAN_DONE=1`)؛ در نصب همچنین `STEP`، `ALREADY`، `INSTALL_METHOD`، `INSTALL_OK`، `ERROR` و حداکثر ۱۲ خط `LOG` (بدون ANSI). اسکریپت همیشه exit 0 می‌دهد تا اپ نشانگرها را بخواند.
+- نصب خودکار: اول همان بررسی را اجرا می‌کند؛ اگر OpenCode واقعی پیدا شود `ALREADY=1`/`INSTALL_OK=1` بدون نصب دوباره برمی‌گردد. وگرنه با تأیید کاربر در Termux `pkg update -y || true` و `pkg install -y opencode` (با `DEBIAN_FRONTEND=noninteractive` و `APT_LISTCHANGES_FRONTEND=none`) را اجرا و دوباره بررسی می‌کند. خطاها: `pkg-not-found`، `pkg-install-failed-exit-N`، `verify-failed-after-install`، timeout (۳۰ دقیقه) و خطای مجوز/`allow-external-apps`. خروجی خطای نمایشی redact می‌شود.
+- کارت همیشه سه روش آزمایش‌شده روی Termux/Android را با دکمه کپی نشان می‌دهد: `pkg update && pkg install -y opencode`، `apt update && apt install -y opencode` و `pkg update && apt-get download opencode && pkg install -y ./opencode_*.deb`؛ همراه توضیح اینکه نصب‌کننده‌های رسمی OpenCode (`curl`/npm/bun) روی Termux کار نمی‌کنند.
+- در Expo Go / بدون ماژول بومی، هر دو دکمه پیام «فقط در نسخه نصب‌شده اندروید» می‌دهند؛ کارت روش‌های دستی همچنان نمایش داده می‌شود.
+- **پذیرش:** روی دستگاه با Termux واقعی، بررسی OpenCode نصب‌شده ۲.۶.۶ را با روش `termux-pkg` و نسخه بسته پیدا کند و باینری هم‌نام `opencode-pty` را رد کند؛ با نبود OpenCode، بررسی «پیدا نشد» بدهد و نصب خودکار بسته ۲.۶.۶ را نصب و تأیید کند؛ با وجود OpenCode واقعی نصب خودکار دوباره نصب نکند؛ خروجی خطا/توکن افشا نکند.
 - خطاهای قابل‌تشخیص: نبود Termux، نبود مجوز RUN_COMMAND (درخواست مجوز/باز کردن تنظیمات)، `allow-external-apps` خاموش (نمایش دو دستور رفع)، timeout، خطای نصب/جفت‌شدن؛ خروجی نمایشی redact می‌شود.
 - در Expo Go یا buildهای بدون ماژول بومی، دکمه پیام «فقط در نسخه نصب‌شده اندروید» می‌دهد و راه‌اندازی دستی جایگزین است.
 - **پذیرش:** روی دستگاه با Termux نصب‌شده و اینترنت، یک ضربه → هاست نسخه جدید اجرا و اپ متصل شود؛ نبود Termux/مجوز پیام واضح بدهد؛ توکن در خروجی خطا/نمایش دیده نشود.
@@ -165,6 +180,7 @@
 
 ### FR-08 — تنظیمات
 - اتصال (آدرس، وضعیت، بررسی اتصال، تغییر اتصال/جفت‌سازی مجدد، قطع اتصال).
+- بخش «OpenCode در Termux» (بررسی کامل و نصب خودکار OpenCode + روش‌های دستی آزمایش‌شده).
 - زبان (فارسی/انگلیسی)، تم (سیستم/روشن/تیره)، حالت تأیید پیش‌فرض.
 - اعلان‌ها؛ بخش همیشه‌نمایان «امنیت و داده‌ها» (چرخش توکن، پاک‌کردن کش، قطع اتصال)؛ درباره و نسخه (خوانده‌شده از `Constants.expoConfig.version`).
 - بخش «عیب‌یابی» و مسیر `/logs` فقط در buildهای داخلی (`dev`) وجود دارد؛ در `preview`/`release` پنهان است و `/logs` به تنظیمات هدایت می‌شود.
@@ -179,7 +195,7 @@
 - دستورهای هاست: `start`, `stop`, `status`, `logs`, `token`, `doctor`, `uninstall`.
 - اسکریپت نصب: بررسی پیش‌نیازها، نصب وابستگی‌ها، ساخت کانفیگ با مجوز 0600، اجرای سرویس، چاپ QR.
 - `termux-wake-lock` برای جلوگیری از خواب CPU.
-- **پذیرش:** `doctor` وضعیت OpenCode، پورت، توکن و دیتابیس را گزارش دهد.
+- **پذیرش:** `doctor` وضعیت OpenCode (با بررسی هویت `--version`/`--help` و پیمایش همه ورودی‌های `PATH`)، پورت، توکن و دیتابیس را گزارش دهد.
 
 ---
 
@@ -188,9 +204,10 @@
 ### جریان ۱ — اولین اجرا و اتصال (0.2)
 1. کاربر APK را از GitHub Releases نصب و اپ را باز می‌کند؛ صفحه خوش‌آمد توضیح می‌دهد که همه‌چیز روی گوشی اجرا می‌شود.
 2. دکمه «راه‌اندازی و اتصال خودکار» → بررسی Termux و مجوز RUN_COMMAND (درخواست مجوز در صورت نیاز) → تأیید کاربر → اجرای اسکریپت نصب/اجرا در Termux.
-3. اسکریپت نصب‌کننده رسمی و `host.js` را از GitHub Release دانلود و با SHA-256 بررسی می‌کند، هاست را اجرا/ری‌استارت می‌کند و URI جفت‌شدن را برمی‌گرداند.
+3. اسکریپت نصب‌کننده رسمی و `host.js` را از GitHub Release دانلود و با SHA-256 بررسی می‌کند، هاست را اجرا/ری‌استارت می‌کند و URI جفت‌شدن را برمی‌گرداند. اگر OpenCode واقعی (با بررسی هویت) نباشد، نصب‌کننده روی Termux بسته رسمی `opencode` را با `pkg` نصب می‌کند.
+3.5. مسیر اختیاری/مستقل: کارت «بررسی و نصب OpenCode» در خوش‌آمد یا تنظیمات می‌تواند OpenCode را بررسی یا نصب کند (بدون نیاز به اجرای دوباره راه‌اندازی هاست).
 4. اپ URI را پارس می‌کند، اتصال را با `/v1/info` بررسی و توکن را در SecureStore ذخیره می‌کند و به لیست عامل‌ها می‌رود.
-5. مسیر جایگزین: راهنمای دستی (دو دستور Termux + کد اتصال) یا ورود دستی آدرس/توکن در صفحه «اتصال به هاست».
+5. مسیر جایگزین: راهنمای دستی (دو دستور Termux + کد اتصال) یا ورود دستی آدرس/توکن در صفحه «اتصال به هاست» یا روش‌های دستی نصب OpenCode در کارت آن.
 
 ### جریان ۲ — ساخت عامل و چت
 1. دکمه + → فرم عامل (نام، ایموجی، دستورالعمل، پوشه کاری، حالت تأیید).
@@ -307,7 +324,7 @@
 
 ## ۱۴. وابستگی‌ها و محدودیت‌ها
 
-- Termux (نسخه F-Droid/GitHub) + OpenCode نصب‌شده روی گوشی (نصب‌کننده در صورت نبود نصبشان می‌کند).
+- Termux (نسخه F-Droid/GitHub) + OpenCode نصب‌شده روی گوشی (نصب‌کننده‌ها و کارت بررسی/نصب OpenCode در صورت نبود یا خرابی هویت آن را بررسی و نصب می‌کنند؛ روی Termux منبع رسمی بسته `opencode` از مخزن Termux است و نصب‌کننده‌های `curl`/npm/bun پشتیبانی نمی‌شوند).
 - برای راه‌اندازی خودکار: `allow-external-apps = true` در `~/.termux/termux.properties` و مجوز `com.termux.permission.RUN_COMMAND`.
 - اتصال اینترنت برای مدل (بسته به ارائه‌دهنده) و برای دانلود بسته‌های انتشار در راه‌اندازی خودکار.
 - نبود Android SDK روی گوشی → ساخت APK با GitHub Actions (یا EAS Build).
@@ -338,6 +355,7 @@
 | وابستگی به Termux | بالا | آنبوردینگ شفاف + راه‌اندازی خودکار یک‌ضربه‌ای؛ V2 هاست داخلی |
 | رد شدن راه‌اندازی خودکار به‌دلیل مجوز/تنظیم Termux | متوسط | درخواست مجوز RUN_COMMAND در اپ، تشخیص `allow-external-apps` و نمایش دستور رفع، مسیر دستی جایگزین |
 | دستکاری بسته هاست در دانلود | متوسط | HTTPS + بررسی SHA-256 نصب‌کننده و `host.js`؛ امضای دیجیتال بسته در آینده |
+| OpenCode جعلی/هم‌نام یا باینری خراب glibc/musl در `PATH` | متوسط | بررسی هویت با `--version` و `--help` در اپ، نصب‌کننده‌ها، `Provider.detect` و `doctor`؛ رد کردن نامزدهای نامعتبر؛ قرار دادن `$PREFIX/bin` جلوتر از `~/.opencode/bin`؛ نصب فقط از بسته رسمی Termux روی اندروید |
 | حجم/مجوزهای زیاد APK | متوسط | ABI splits (چهار معماری + universal)، R8/minify، حذف وابستگی‌های بلااستفاده، مسدودسازی مجوزهای حساس |
 | کشته‌شدن پروسه در پس‌زمینه | بالا | wake-lock، اعلان دائمی، battery optimization، reconnect |
 | محدودیت ACP | متوسط | اسپایک فاز ۰؛ fallback به API سرور OpenCode |
@@ -361,15 +379,15 @@
 - **نام نمایشی:** Openbot Mobile؛ **package id:** `app.openbotmobile.mobile`؛ **scheme:** `openbotmobile`.
 - **UI:** بدون UI Kit خارجی؛ کامپوننت‌های سبک داخلی + دیزاین سیستم اختصاصی، Zustand برای state و `marked` برای Markdown. TanStack Query استفاده نشد (API client ساده + استورها).
 - **پروسه ACP:** یک پروسه `opencode acp` به‌ازای هر عامل فعال؛ نشست در جدول `sessions` ذخیره و با `session/load` بازیابی می‌شود (در صورت شکست، `session/new`). سقف هم‌زمانی پیش‌فرض ۲ turn و بستن نشست idle پس از ۱۵ دقیقه.
-- **انتخاب مدل/Effort/حالت:** انتخاب مدل از `/v1/providers/opencode/models` و اعمال روی نشست ACP (طبق قابلیت‌های OpenCode v2.5.1)؛ مقادیر `effort`: default/low/high/max و `mode`: build/plan.
+- **انتخاب مدل/Effort/حالت:** انتخاب مدل از `/v1/providers/opencode/models` و اعمال روی نشست ACP (طبق قابلیت‌های OpenCode v2.6.6)؛ مقادیر `effort`: default/low/high/max و `mode`: build/plan.
 - **محدودیت‌ها:** آپلود هر فایل ۱۰ مگابایت، نوشتن فایل متنی ۵ مگابایت، دستورالعمل عامل تا ۲۰٬۰۰۰ کاراکتر؛ محدودیت تعداد پیوست در اپ اعمال می‌شود.
 - **ارائه‌دهنده:** فقط OpenCode در MVP؛ تلاش برای ارائه‌دهنده دیگر با `unsupported_provider` رد می‌شود.
 - **اعلان‌ها:** اعلان محلی سمت اپ با `expo-notifications`؛ یکپارچه‌سازی `termux-notification` سمت هاست در MVP پیاده نشد (گزینه آینده).
 
-### وضعیت پیاده‌سازی 0.2
-- اپ: راه‌اندازی خودکار هاست (`AutoHostSetup` + `hostSetup.ts` + ماژول `termux-runner`)، حذف اسکنر QR/دوربین و وابستگی‌های بلااستفاده، بخش «امنیت و داده‌ها»، پنهان‌سازی عیب‌یابی و حذف `console.*`/`debugger` در build غیر `dev`، `FLAG_SECURE`، سخت‌سازی manifest/شبکه/بکاپ، پنج APK با ABI splits (`arm64-v8a` ~۲۳MB + `armeabi-v7a`/`x86`/`x86_64` + `universal`).
-- هاست: نسخه 0.2.0 (`HOST_VERSION`)، نصب‌کننده مستقل `install-host-remote.sh` با بررسی SHA-256.
-- انتشار: workflow `android-release.yml` (GitHub Actions) با امضای release هم‌کلید vc9؛ نسخه `0.2.0-rc.1` (vc10) منتشر و روی دستگاه تست شد (نصب ارتقایی، راه‌اندازی خودکار، اتصال، چت، FLAG_SECURE، پنهان‌بودن عیب‌یابی، اتصال/چت با VPN روشن).
+### وضعیت پیاده‌سازی 0.2.1
+- اپ: کارت «بررسی و نصب OpenCode» در تنظیمات و خوش‌آمد (`OpenCodeSetup` + `opencodeScripts.ts` + `opencodeSetup.ts`) با اسکن کامل PATH/dpkg/فایل‌سیستم، تأیید هویت `--version`/`--help`، گزارش موارد ردشده و نصب خودکار بسته رسمی Termux؛ سه روش آزمایش‌شده نصب با کپی؛ ماژول `termux-runner` با برچسب/توضیح اعلان و timeoutهای ۳۰ دقیقه‌ای.
+- هاست: نسخه 0.2.1 (`HOST_VERSION`)؛ `OpencodeProvider.detect`/`resolveOpenCodeCli` و `openbot-host doctor` همه ورودی‌های `PATH` را می‌گردند و فقط باینری تأییدشده OpenCode را می‌پذیرند؛ نصب‌کننده‌های `install-host-remote.sh`/`install-host.sh` هویت OpenCode را بررسی می‌کنند، `$PREFIX/bin` را جلوتر از `~/.opencode/bin` می‌گذارند و روی Termux در صورت نبود OpenCode بسته رسمی را با `pkg` نصب می‌کنند.
+- انتشار: workflow `android-release.yml` (GitHub Actions) با امضای release هم‌کلید vc9؛ نسخه‌های `0.2.0` (vc10/vc11/vc12) و `0.2.1` (vc13) منتشر و روی دستگاه تست شدند (نصب ارتقایی، راه‌اندازی خودکار، بررسی/نصب OpenCode، اتصال، چت، FLAG_SECURE، پنهان‌بودن عیب‌یابی، اتصال/چت با VPN روشن).
 - موارد باز: تست‌های خودکار UI، انتشار Play Store، امضای دیجیتال بسته‌های انتشار (خارج از محدوده 0.2).
 
 ### وضعیت پیاده‌سازی MVP (0.1) — تاریخی
@@ -385,7 +403,7 @@
 - Node 24.24، Bun 1.4.5، Java 21، Gradle و adb موجود.
 - Android SDK روی گوشی نصب نیست؛ ساخت APK با GitHub Actions (یا EAS Build) انجام می‌شود.
 - GitHub Actions با runner اوبونتو (JDK 17، Android SDK 37، NDK 27.1.12297006، CMake 3.30.5) نسخه‌ها را می‌سازد و منتشر می‌کند.
-- OpenCode v2.5.1 نصب است و `opencode acp` دارد؛ سرور پس‌زمینه روی `127.0.0.1:49374` فعال است.
+- OpenCode v2.6.6 از بسته رسمی Termux نصب است و `opencode acp` دارد؛ هاست پس‌زمینه روی `127.0.0.1:4780` فعال است (vc12 در نسخه 0.2.0 نصب بود؛ نسخه 0.2.1/vc13 روی همین دستگاه تست شد).
 - `codex`، `claude`، `gemini`، `grok`، `cursor-agent`، `cline`، `kimi` نصب نیستند.
 - `termux-wake-lock` و `termux-notification` موجود است.
 - فضا: ~۹۵GB آزاد؛ RAM: ~۷.۳GB (حدود ۴.۱GB مصرف‌شده).
