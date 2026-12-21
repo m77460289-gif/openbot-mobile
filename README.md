@@ -5,24 +5,28 @@
 - **اپ موبایل:** Expo SDK 58 / React Native 0.88 / TypeScript (پوشه `apps/mobile`)
 - **هاست محلی:** Bun + TypeScript روی Termux (پوشه `apps/host`) — HTTP + WebSocket روی `127.0.0.1:4780` با SQLite و توکن Bearer
 - **عامل:** OpenCode از طریق ACP (`opencode acp`) در MVP؛ معماری آداپتور برای Codex/Claude در V1 آماده است
-- **مخزن:** پوشه `apps/mobile` با Expo Go یا dev/production build؛ APK/AAB نهایی با EAS Build
+- **نصب:** APK از GitHub Releases؛ راه‌اندازی هاست با یک ضربه از داخل اپ (بدون کلون‌کردن مخزن و بدون اسکن QR)
+- **انتشار:** build و انتشار خودکار APK + بسته هاست با GitHub Actions (`.github/workflows/android-release.yml`)
 
 > کد این پروژه کاملاً اصلی و با مجوز MIT است. هیچ کد یا دارایی‌ای از مخزن OpenBot (با مجوز PolyForm Noncommercial) کپی نشده است. پیش از انتشار عمومی در استور، وضعیت علامت تجاری نام «OpenBot» باید بررسی شود (به `docs/LICENSE-NOTES.md` نگاه کن).
 
 ---
 
-## قابلیت‌های MVP (0.1)
+## قابلیت‌های MVP (0.2)
 
-- **اتصال:** اسکن QR یا ورود دستی آدرس + توکن؛ لینک عمیق `openbotmobile://pair?...`؛ ذخیره توکن در SecureStore؛ بررسی اتصال و نمایش نسخه هاست و OpenCode
+- **راه‌اندازی خودکار هاست:** در صفحه خوش‌آمد دکمه «راه‌اندازی و اتصال خودکار» → اپ از طریق `RUN_COMMAND` در Termux نصب‌کننده رسمی را از آخرین GitHub Release دانلود می‌کند، SHA-256 را بررسی می‌کند، Bun/OpenCode را در صورت نبود نصب می‌کند، هاست را اجرا/ری‌استارت می‌کند، URI جفت‌شدن را می‌خواند و خودکار وصل می‌شود. بدون کلون مخزن و بدون اسکن QR.
+- **اتصال:** ورود دستی آدرس + توکن یا چسباندن کد اتصال؛ لینک عمیق `openbotmobile://pair?...`؛ ذخیره توکن در SecureStore؛ بررسی اتصال و نمایش نسخه هاست و OpenCode (اسکنر QR/دوربین در ۰.۲ حذف شد)
 - **عامل‌ها:** ساخت/ویرایش/حذف (با حفظ یا حذف فایل‌ها)/سنجاق/آرشیو؛ ایموجی و رنگ؛ دستورالعمل؛ پوشه کاری اختصاصی در `~/Openbot_mobile/agents/`؛ انتخاب مدل/Effort/حالت (build/plan)؛ سیاست تأیید `ask`/`auto`
 - **چت:** استریم زنده متن و thinking؛ Markdown با بلوک کد و کپی؛ کارت tool call؛ پیام خطا و Retry؛ توقف turn؛ صف پیام‌ها و لغو تک‌تک؛ صفحه‌بندی تاریخچه
 - **تأییدیه‌ها:** کارت تأیید با «یک‌بار / همیشه / رد»؛ صفحه مستقل تأییدیه‌های در انتظار؛ بنر در لیست عامل‌ها
-- **پیوست‌ها:** عکس از گالری/دوربین و فایل از گوشی → آپلود به فضای کاری عامل و ارجاع در پیام
+- **پیوست‌ها:** عکس از گالری (Photo Picker سیستمی) و فایل از گوشی → آپلود به فضای کاری عامل و ارجاع در پیام
 - **فایل‌ها:** مرور پوشه‌ها؛ مشاهده/ویرایش/ذخیره فایل متنی؛ پیش‌نمایش تصویر؛ ساخت فایل جدید؛ آپلود؛ حذف؛ اشتراک‌گذاری فایل
 - **آفلاین:** کش عامل‌ها/پیام‌ها/تأییدیه‌ها در SQLite اپ؛ Outbox با `clientMessageId` و ارسال دقیقاً یک‌بار؛ اتصال مجدد خودکار WebSocket با Backoff؛ همگام‌سازی رویدادها با `seq`
 - **اعلان‌ها:** اعلان محلی برای پایان پاسخ/خطا/درخواست تأیید وقتی اپ در پس‌زمینه است؛ لمس اعلان چت را باز می‌کند
 - **فارسی/RTL:** رابط کامل دوزبانه فارسی/انگلیسی (پیش‌فرض فارسی)، وزیرمتن/Inter، تم روشن/تیره/سیستم
-- **عیب‌یابی:** صفحه لاگ‌ها با گزارش تشخیصی قابل کپی؛ چرخش توکن؛ پاک‌سازی کش؛ قطع اتصال
+- **امنیت و داده‌ها:** بخش «امنیت و داده‌ها» در تنظیمات (چرخش توکن، پاک‌کردن کش، قطع اتصال)؛ `FLAG_SECURE` روی صفحات حساس؛ `allowBackup=false`؛ cleartext فقط برای loopback؛ مجوزهای حساس مسدود؛ APK فقط `arm64-v8a` با R8/minify
+- **بدون بخش‌های دیباگ در انتشار:** صفحه «عیب‌یابی»/`/logs` و `console.*`/`debugger` فقط در buildهای داخلی (`dev`) هستند و در buildهای `preview`/`release` حذف/پنهان می‌شوند
+- **APK کوچک‌تر:** حذف `expo-camera`، `expo-haptics`، `expo-intent-launcher`، `expo-localization`، حذف صفحه اسکن، فقط ABI `arm64-v8a`، R8 + shrinkResources + legacy packaging
 
 جزئیات کامل در `docs/PRD.md`.
 
@@ -30,34 +34,41 @@
 
 ## شروع سریع (روی گوشی)
 
-### ۱) پیش‌نیازها در Termux
+### ۱) نصب اپ
 
-Termux را از F-Droid/GitHub نصب کن، سپس:
+APK آخرین نسخه را از [GitHub Releases](https://github.com/m77460289-gif/openbot-mobile/releases/latest) دانلود و نصب کن (`openbot-mobile-<version>-vc<code>.apk`). نسخه ۰.۲ فقط `arm64-v8a` است.
+
+### ۲) راه‌اندازی خودکار هاست (پیشنهادی)
+
+1. Termux را از F-Droid نصب و یک بار باز کن (برای نصب خودکار Bun/OpenCode به اینترنت نیاز دارد).
+2. اپ را باز کن و در صفحه خوش‌آمد «راه‌اندازی و اتصال خودکار» را بزن؛ درخواست مجوز `com.termux.permission.RUN_COMMAND` را تأیید کن.
+3. اپ بقیه کارها را انجام می‌دهد: فعال‌کردن `allow-external-apps` در Termux (اگر فعال نباشد راهنمای دو دستور را نشان می‌دهد)، نصب `curl`/`unzip`/Bun در صورت نیاز، دانلود `SHA256SUMS.txt` و `install-host.sh` از GitHub Release، بررسی SHA-256، اجرای نصب‌کننده (نصب `host.js` و در صورت نبود OpenCode)، ری‌استارت هاست و اتصال خودکار.
+
+اگر می‌خواهی دستی انجام دهی:
 
 ```bash
-pkg update && pkg install -y git
-curl -fsSL https://bun.sh/install | bash
-curl -fsSL https://opencode.ai/install | bash
-# اختیاری: برای Wake Lock و اعلان‌های Termux
-pkg install -y termux-api
+# در Termux
+echo 'allow-external-apps=true' >> ~/.termux/termux.properties
+termux-reload-settings
+curl -fsSL https://github.com/m77460289-gif/openbot-mobile/releases/latest/download/install-host.sh | OPENBOT_RELEASE_BASE=https://github.com/m77460289-gif/openbot-mobile/releases/latest/download bash -s -- --start
 ```
 
-### ۲) نصب و اجرای هاست
+برای نصب از مخزن (برای توسعه‌دهنده‌ها):
 
 ```bash
-cd ~/Openbot_mobile            # ریشه همین مخزن
+cd ~/Openbot_mobile
 ./scripts/install-host.sh      # ساخت bundle با bun build + نصب wrapper در $PREFIX/bin/openbot-host
-openbot-host start             # اجرای هاست در پس‌زمینه + چاپ QR و URI اتصال
+openbot-host start             # اجرای هاست در پس‌زمینه + چاپ URI اتصال
 ```
 
-اگر اسکریپت اجازه اجرا نداشت: `bash scripts/install-host.sh`.
+> نصب‌کننده مخزن (`scripts/install-host.sh`) محلی می‌سازد؛ نصب‌کننده انتشار (`scripts/install-host-remote.sh` که در Release با نام `install-host.sh` منتشر می‌شود) `host.js` را از Release دانلود و SHA-256 آن را بررسی می‌کند.
 
 دستورهای هاست:
 
 ```text
-openbot-host start            اجرای هاست در پس‌زمینه و چاپ QR
+openbot-host start [--no-qr]  اجرای هاست در پس‌زمینه و چاپ QR/URI
 openbot-host stop             توقف هاست
-openbot-host restart          راه‌اندازی مجدد
+openbot-host restart [--no-qr] راه‌اندازی مجدد
 openbot-host status           وضعیت، آدرس، وضعیت OpenCode و تعداد عامل‌ها
 openbot-host logs [-n N] [-f] لاگ‌های هاست
 openbot-host pair [--no-qr]   نمایش دوباره URI و QR اتصال
@@ -70,16 +81,16 @@ openbot-host uninstall [--purge] [--purge-workspaces]
 
 > نکته: `openbot-host start` در Termux در صورت وجود `termux-wake-lock` آن را فعال می‌کند. برای جلوگیری از خواب‌رفتن CPU، بهینه‌سازی باتری Termux را غیرفعال کن.
 
-### ۳) ساخت و اجرای اپ
+### ۳) ساخت و توسعه اپ
 
 ```bash
 cd apps/mobile
-bun run start                  # Metro / Expo dev server
+bun run start                  # Metro / Expo dev server (build داخلی با عیب‌یابی فعال)
 ```
 
-اپ را با Expo Go، یک development build یا APK ساخته‌شده باز کن، در صفحه خوش‌آمد «اسکن QR» را بزن و QR چاپ‌شده در Termux را اسکن کن (یا آدرس `http://127.0.0.1:4780` و توکن را دستی وارد کن).
+در حالت توسعه می‌توانی با Expo Go یا development build وصل شوی (راه‌اندازی خودکار فقط در buildهای بومی که ماژول `termux-runner` را دارند فعال است؛ در Expo Go کد اتصال/دستور دستی را استفاده کن).
 
-ساخت APK/AAB نهایی با EAS Build انجام می‌شود؛ راهنما در `docs/RELEASE.md`.
+ساخت APK/AAB: انتشار رسمی با GitHub Actions انجام می‌شود (به `docs/RELEASE.md` نگاه کن)؛ EAS Build هم پشتیبانی می‌شود.
 
 ---
 
@@ -87,14 +98,19 @@ bun run start                  # Metro / Expo dev server
 
 ```text
 Openbot_mobile/
+  .github/workflows/
+    android-release.yml     build + تست + انتشار خودکار APK/host.js/install-host.sh با GitHub Actions
   apps/
     mobile/                 اپ Expo / React Native (app/ routes، src/lib، src/store، src/components)
+      modules/termux-runner ماژول بومی محلی برای اجرای دستور در Termux (RUN_COMMAND)
+      plugins/              config pluginها: local-proxy-bypass، security-hardening، release-signing
     host/                   هاست Bun (server، runtime، store، acp، files، cli)
   packages/
     contracts/              تایپ‌ها، ثابت‌ها و پارس payload اتصال (مشترک اپ و هاست)
   docs/                     PRD، معماری، پروتکل، مدل داده، امنیت، طراحی، تست، انتشار، مجوز
   scripts/
-    install-host.sh         نصب هاست در Termux + ساخت wrapper `openbot-host`
+    install-host.sh         نصب هاست از مخزن (ساخت محلی bundle) + wrapper `openbot-host`
+    install-host-remote.sh  نصب‌کننده مستقل انتشار (دانلود host.js + بررسی SHA-256) — در Release با نام install-host.sh
     dev.sh                  کمک‌کننده توسعه (host/mobile/all/test/typecheck)
     generate-assets.ts      تولید آیکون/اسپلش اپ
   spike/                    اسکریپت‌های اسپایک ACP (فاز ۰)
@@ -128,17 +144,29 @@ cd apps/mobile
 bun run export:android        # خروجی در dist/ (با --no-bytecode)
 ```
 
+### کانال‌های build
+
+`EXPO_PUBLIC_BUILD_CHANNEL` مقدار `dev` | `preview` | `release` (پیش‌فرض: `__DEV__ ? 'dev' : 'release'`). فقط کانال `dev` بخش‌های عیب‌یابی/لاگ را نشان می‌دهد؛ در `preview`/`release` بخش «عیب‌یابی» پنهان است، مسیر `/logs` به تنظیمات هدایت می‌شود و پلاگین Babel در `apps/mobile/babel.config.js` تمام `console.*` و `debugger` سورس اپ را در باندل غیرتوسعه حذف می‌کند. buildهای تست/انتشار (از جمله `0.2.0-rc.1`) با کانال `release` ساخته می‌شوند تا دقیقاً رفتار نسخه نهایی تست شود.
+
 > در Termux معمولاً `node` نصب نیست و shimهای `node_modules/.bin` با `#!/usr/bin/env node` اجرا نمی‌شوند؛ به همین دلیل اسکریپت‌های `package.json` مستقیماً `bun node_modules/...` را صدا می‌زنند.
+
+---
+
+## انتشار خودکار (GitHub Actions)
+
+workflow `.github/workflows/android-release.yml` روی push تگ‌های `v*` یا `workflow_dispatch` (با ورودی‌های `version`، `version_code`، `tag`، `prerelease`، `publish`، `release_base`) اجرا می‌شود: typecheck + تست هاست + build هاست، prebuild اندروید، `assembleRelease` با امضای release، بررسی گواهی با `apksigner`، ساخت `SHA256SUMS.txt` و انتشار GitHub Release با فایل‌های `openbot-mobile-<version>-vc<code>.apk`، `host.js`، `install-host.sh` و `SHA256SUMS.txt`. نسخه‌های حاوی `-` (مثل `0.2.0-rc.1`) به‌صورت Pre-release منتشر می‌شوند. جزئیات و Secrets در `docs/RELEASE.md`.
 
 ---
 
 ## عیب‌یابی سریع
 
+- **راه‌اندازی خودکار خطای `allow-external-apps` می‌دهد:** در Termux این دو دستور را اجرا کن و دوباره تلاش کن: `echo 'allow-external-apps=true' >> ~/.termux/termux.properties` و `termux-reload-settings`.
+- **راه‌اندازی خودکار خطای مجوز Termux می‌دهد:** در تنظیمات اپ → Openbot Mobile → مجوزها، «اجرای فرمان» (Termux RUN_COMMAND) را فعال کن؛ یا در Termux دستور دستی بخش شروع سریع را اجرا کن.
 - **اپ به هاست وصل می‌شود ولی بنر «اتصال به هاست قطع شد» می‌ماند:** برخی VPNها (مثل pattng/v2rayNG) روی شبکه VPN یک HTTP proxy محلی (`127.0.0.1:10808`) اعلام می‌کنند؛ OkHttp اندروید ترافیک loopback را هم از آن عبور می‌دهد، پروکسی هدرهای `Upgrade`/`Connection` وب‌سوکت را حذف می‌کند و WebSocket برقرار نمی‌شود. اپ با پلاگین `apps/mobile/plugins/with-local-proxy-bypass.js` در `MainApplication.onCreate` یک `ProxySelector` سراسری نصب می‌کند که loopback/شبکه محلی را مستقیم و بدون پروکسی می‌فرستد؛ بنابراین در APKهای جدید VPN روشن مشکلی ایجاد نمی‌کند. در Expo Go (بدون پلاگین) یا بیلدهای قدیمی، VPN را خاموش کنید یا localhost را مستثنی کنید. (مشاهده‌شده با pattng روی Android 12)
 - **`adb install` روی MIUI خطای `INSTALL_FAILED_USER_RESTRICTED` می‌دهد:** در Developer options گزینه‌های «Install via USB» و «USB debugging (Security settings)» را روشن کنید؛ اگر باز هم رد شد، APK را از فایل‌منیجر گوشی دستی نصب کنید.
 - **EAS روی fingerprint گیر می‌کند:** با `EAS_SKIP_AUTO_FINGERPRINT=1 eas build ...` اجرا کنید.
 - **EAS هنگام upload خطای `403 AccessDenied ... not available in your location` می‌دهد:** VPN روشن کنید و دوباره build بزنید.
-- **دانلود APK از EAS قطع می‌شود:** با `curl -C - -o app.apk "<artifact-url>"` ادامه دهید.
+- **دانلود APK از EAS یا Release قطع می‌شود:** با `curl -C - -o app.apk "<artifact-url>"` ادامه دهید.
 
 ---
 
@@ -150,10 +178,10 @@ bun run export:android        # خروجی در dist/ (با --no-bytecode)
 | `docs/ARCHITECTURE.md` | معماری اپ، هاست، آداپتور ACP و جریان داده |
 | `docs/PROTOCOL.md` | REST API، WebSocket، رویدادها، کدهای خطا |
 | `docs/DATA-MODEL.md` | جداول SQLite هاست و اپ، مهاجرت‌ها، کلیدها |
-| `docs/SECURITY.md` | مدل تهدید، توکن، sandbox فایل، لاگ‌ها |
+| `docs/SECURITY.md` | مدل تهدید، توکن، sandbox فایل، لاگ‌ها، نگاشت MASVS |
 | `docs/DESIGN.md` | دیزاین سیستم، RTL، کامپوننت‌ها و صفحات |
 | `docs/TEST-PLAN.md` | استراتژی تست، موارد دستی و معیار خروج |
-| `docs/RELEASE.md` | EAS Build، Play Store، چک‌لیست انتشار |
+| `docs/RELEASE.md` | GitHub Actions، EAS Build، Play Store، چک‌لیست انتشار |
 | `docs/LICENSE-NOTES.md` | مجوز MIT، تفاوت با OpenBot، علامت تجاری |
 
 ---

@@ -22,7 +22,9 @@
 | توکن، sandbox فایل، مجوزها، لاگ‌ها و مدل تهدید | `docs/SECURITY.md` |
 | دیزاین سیستم، تم، RTL/فارسی، کامپوننت‌ها و صفحات | `docs/DESIGN.md` |
 | تست‌ها، تعداد pass/skip، چک‌لیست دستگاه و معیار خروج | `docs/TEST-PLAN.md` و در صورت تغییر تعداد تست‌ها، `README.md` |
-| EAS Build، پروفایل‌ها، Play Store، GitHub Release و نسخه‌گذاری | `docs/RELEASE.md` |
+| EAS Build، پروفایل‌ها، Play Store، GitHub Release، GitHub Actions و نسخه‌گذاری | `docs/RELEASE.md` |
+| کانال‌های build، پنهان‌سازی عیب‌یابی در انتشار، سخت‌سازی امنیتی و مجوزها | `docs/SECURITY.md` و در صورت تغییر جریان کاربر `docs/PRD.md` |
+| راه‌اندازی خودکار هاست در Termux (ماژول `termux-runner`، اسکریپت نصب، `install-host-remote.sh`) | `docs/ARCHITECTURE.md`، `docs/SECURITY.md`، `docs/RELEASE.md` و `README.md` |
 | مجوز، تفاوت با OpenBot و علامت تجاری | `docs/LICENSE-NOTES.md` |
 | دستورهای نصب/اجرا، متغیرهای محیطی یا ساختار مخزن | `README.md` |
 
@@ -31,6 +33,8 @@
 - **همگام‌سازی نسخه:** `version` اپ در `apps/mobile/app.json`، `version` ریشه و `HOST_VERSION` در `packages/contracts/src/index.ts` را هم‌راستا نگه دار.
 - **قراردادها:** تغییرات تایپ/ثابت مشترک را در `packages/contracts` انجام بده تا اپ و هاست هم‌زمان به‌روز شوند.
 - **اعتبارسنجی:** پس از تغییرات، حداقل `bun run typecheck` و `bun run host:test` را اجرا کن؛ برای تغییرات اپ، `cd apps/mobile && bun run export:android` را هم بررسی کن.
+- **انتشار:** انتشار رسمی فقط از طریق GitHub Actions (`.github/workflows/android-release.yml`) با کلید امضای EAS (vc9) انجام می‌شود؛ نسخه‌های تست با پسوند `-rc.N` به‌صورت Pre-release و با همان کانال `release` (بدون بخش‌های دیباگ) ساخته می‌شوند. `versionCode` هر انتشار باید از نسخه قبلی بزرگ‌تر باشد.
+- **کانال build:** `EXPO_PUBLIC_BUILD_CHANNEL` را در buildهای انتشار روی `release` نگه دار؛ بخش‌های عیب‌یابی/لاگ فقط در کانال `dev` مجاز هستند.
 - **امنیت:** توکن، رمز، فایل امضا، APK/AAB و فایل‌های `.env` را هرگز commit نکن.
 - **خروجی‌های تولیدی:** `graphify-out/`، `node_modules/`، `dist/`، `coverage/` و خروجی‌های build در `.gitignore` هستند و نباید وارد git شوند.
 - **زبان مستندات:** مستندات اصلی فارسی هستند؛ اصطلاحات فنی و نام فایل‌ها/دستورها را به همان شکل انگلیسی حفظ کن.

@@ -2,14 +2,16 @@
 
 ## ۱. استراتژی
 
-| لایه | ابزار | محل | وضعیت MVP |
+| لایه | ابزار | محل | وضعیت 0.2 |
 |---|---|---|---|
 | تست‌های خودکار هاست (واحد + یکپارچه با fake ACP) | `bun test` | `apps/host/test` | ✅ ۴۵ تست pass، ۳ skip، ۰ fail |
 | تست واقعی ACP با OpenCode نصب‌شده | `bun test` با `OPENBOT_REAL_TEST=1` | `apps/host/test/real-opencode.test.ts` | ✅ روی گوشی با OpenCode 2.5.1 pass |
 | Typecheck | TypeScript 6 (`tsc --noEmit`) برای هاست و اپ | `bun run typecheck` | ✅ |
-| باندل اپ | `expo export --platform android --no-bytecode` | `apps/mobile` | ✅ (۱۴۳۸ ماژول) |
-| تست نصب‌کننده و CLI | اسکریپت دستی با `PREFIX`/`OPENBOT_MOBILE_*` موقت | `scripts/install-host.sh` | ✅ |
-| تست دستی دستگاه | Expo Go / build روی Android 12–16 | چک‌لیست بخش ۴ | 🟡 Expo Go ✅؛ APK vc4، vc7 و vc8 تست شدند؛ باگ کیبورد Composer و اتصال مجدد با VPN در vc9 (پلاگین بومی) رفع شده و در انتظار تأیید نهایی است |
+| باندل اپ | `expo export --platform android --no-bytecode` | `apps/mobile` | ✅ (کانال `release`، ~۲.۵MB، بدون `console.*`/`debugger`) |
+| تست نصب‌کننده‌ها و CLI | اسکریپت دستی با `PREFIX`/`OPENBOT_MOBILE_*` موقت | `scripts/install-host.sh` و `scripts/install-host-remote.sh` | ✅ |
+| تست نصب‌کننده از Release | راه‌اندازی خودکار در اپ (`AutoHostSetup`) | GitHub Release `v0.2.0-rc.1` | ✅ روی دستگاه (دانلود، SHA-256، نصب، restart، pair، اتصال) |
+| workflow انتشار | GitHub Actions `android-release.yml` | `.github/workflows/` | ✅ run `50690542345` سبز؛ Release `v0.2.0-rc.1` |
+| تست دستی دستگاه | buildهای انتشار روی Android 12–16 | چک‌لیست بخش ۴ | ✅ vc10 (`0.2.0-rc.1`) روی Android 12 تست شد؛ vc9 با VPN روشن تأیید شد |
 | تست‌های خودکار UI | (پیشنهاد V1: Jest + React Native Testing Library / Maestro) | — | ⏳ خارج از MVP |
 
 ### اجرای تست‌ها
@@ -45,7 +47,7 @@ T=/data/data/com.termux/files/usr/tmp/openbot-test
 rm -rf "$T" && mkdir -p "$T"
 PREFIX="$T/prefix" OPENBOT_INSTALL_DIR="$T/app" ./scripts/install-host.sh
 export OPENBOT_MOBILE_DATA="$T/data" OPENBOT_MOBILE_WORKSPACES="$T/ws" OPENBOT_MOBILE_PORT=4791 OPENBOT_NO_WAKELOCK=1
-"$T/prefix/bin/openbot-host" --version          # 0.1.0
+"$T/prefix/bin/openbot-host" --version          # 0.2.0
 "$T/prefix/bin/openbot-host" start --no-qr      # شروع روی 4791 + URI با پورت 4791
 "$T/prefix/bin/openbot-host" status             # running + Provider: OpenCode 2.5.1 (available)
 "$T/prefix/bin/openbot-host" pair --no-qr       # URI با همان پورت/توکن
@@ -58,6 +60,12 @@ export OPENBOT_MOBILE_DATA="$T/data" OPENBOT_MOBILE_WORKSPACES="$T/ws" OPENBOT_M
 
 موارد بررسی: مجوز `host.json` = `0600`؛ `host.log` ساخته می‌شود؛ `start` دوباره وقتی هاست در حال اجراست idempotent است؛ `doctor` وقتی OpenCode در PATH نیست خطای واضح می‌دهد؛ `OPENBOT_MOBILE_PORT` در `start/status/pair/serve` یکسان اعمال می‌شود.
 
+نصب‌کننده انتشار (`scripts/install-host-remote.sh` که در Release با نام `install-host.sh` منتشر می‌شود):
+
+- `bash -n scripts/install-host-remote.sh` سبز؛ اسکریپت تولیدشده `buildSetupScript` در `hostSetup.ts` هم `bash -n` را پاس کرد.
+- بررسی SHA-256: `sha256sum -c SHA256SUMS.txt` روی assetهای Release (APK، `host.js`، `install-host.sh`) سبز است؛ در راه‌اندازی خودکار، نصب‌کننده پیش از اجرا با Bun بررسی می‌شود و خود نصب‌کننده `host.js` را بررسی می‌کند.
+- نصب‌کننده در صورت نبود `curl`/`unzip`/Bun/OpenCode آن‌ها را نصب می‌کند (اسکریپت راه‌اندازی خودکار هم قبل از Bun، `curl`/`unzip` را با `pkg` نصب می‌کند)؛ خطای checksum یا دانلود با پیام واضح متوقف می‌شود.
+
 ## ۴. چک‌لیست تست میدانی دستگاه
 
 پیش‌نیاز: هاست روی `127.0.0.1:4780` در حال اجرا (`openbot-host start`)، OpenCode نصب و مدل پیش‌فرض در دسترس، اپ نصب‌شده (dev build یا APK).
@@ -65,11 +73,10 @@ export OPENBOT_MOBILE_DATA="$T/data" OPENBOT_MOBILE_WORKSPACES="$T/ws" OPENBOT_M
 > **نکته VPN/پروکسی محلی:** برخی VPNها (مثل pattng/v2rayNG) روی شبکه VPN پروکسی HTTP محلی `127.0.0.1:10808` اعلام می‌کنند. OkHttp اندروید ترافیک `127.0.0.1` را هم از آن عبور می‌دهد؛ در نتیجه HTTP کار می‌کند اما پروکسی هدرهای `Upgrade`/`Connection` وب‌سوکت را حذف می‌کند و `server.upgrade` رد می‌شود (بنر «اتصال به هاست قطع شد؛ در حال تلاش مجدد…» و تلاش‌های تکراری reconnect که شبیه هنگ دیده می‌شوند). اپ با پلاگین `apps/mobile/plugins/with-local-proxy-bypass.js` (`LocalProxyBypass` در `MainApplication.onCreate`) `ProxySelector` سراسری را طوری جایگزین می‌کند که loopback/RFC1918/`.local` بدون پروکسی بروند؛ پس در APK نهایی باید اتصال و reconnect با VPN روشن هم برقرار بماند. Expo Go این پلاگین را ندارد و برای تست با Expo Go باید VPN خاموش باشد. (تأییدشده روی Android 12 با pattng.)
 
 ### ۴.۱ نصب، اتصال، خوش‌آمد
-- [x] اجرای اول: صفحه خوش‌آمد با متن فارسی RTL، لوگو، ۳ گام و دکمه‌های کپی دستور. (Expo Go و APK ریلیز vc4)
+- [x] اجرای اول: صفحه خوش‌آمد با متن فارسی RTL، لوگو، کارت «راه‌اندازی خودکار هاست»، ۳ گام راه‌اندازی دستی و دکمه‌های کپی دستور. (Expo Go و APKهای vc4 و vc10)
 - [x] کپی دستور با Toast «کپی شد» تأیید می‌شود. (Expo Go، صفحه خوش‌آمد)
-- [ ] اسکن QR: درخواست مجوز دوربین، اسکن موفق → صفحه اتصال با فیلدهای پر و اتصال موفق → لیست عامل‌ها. (در Expo Go صفحه اسکنر با نشانگر دوربین فعال باز شد؛ اسکن QR کامل انجام نشد)
-- [ ] QR نامعتبر → پیام «کد QR معتبر نیست» و امکان اسکن دوباره.
-- [ ] رد دائمی مجوز دوربین → دکمه باز کردن تنظیمات.
+- [x] ~~اسکن QR/دوربین~~ — در 0.2 حذف شد؛ اتصال با کد اتصال یا ورود دستی. (مسیر `/scan`، صفحه و وابستگی `expo-camera` حذف شدند)
+- [x] راه‌اندازی خودکار هاست: دکمه «راه‌اندازی و اتصال خودکار» → درخواست مجوز `RUN_COMMAND` → Alert تأیید → دانلود/بررسی/نصب/restart هاست در Termux → اتصال خودکار و رفتن به لیست عامل‌ها. (APK vc10 با هاست متوقف؛ ~۳۰ ثانیه؛ هاست از 0.1.0 به 0.2.0 ارتقا یافت و اتصال برقرار شد)
 - [x] اتصال دستی با URL/Token درست؛ (Expo Go و APK ریلیز vc4 با URI جفت‌شدن و دکمه «اتصال و بررسی هاست»)
 - [x] توکن غلط → جعبه خطای ترجمه‌شده «توکن نامعتبر است. دوباره جفت‌سازی کن…» و ماندن در صفحه اتصال. (Expo Go)
 - [x] لینک عمیق `openbotmobile://pair?...` به صفحه اتصال می‌رود و فیلدهای URL/توکن/نام را پر می‌کند. (APK ریلیز vc4؛ نکته: در `adb shell` کل URI باید داخل کوتیشن تکی باشد وگرنه `&` توسط shell دستگاه قطع می‌شود)
@@ -105,7 +112,7 @@ export OPENBOT_MOBILE_DATA="$T/data" OPENBOT_MOBILE_WORKSPACES="$T/ws" OPENBOT_M
 - [ ] توقف turn با pending → تأییدیه `cancelled` و از لیست حذف می‌شود.
 
 ### ۴.۵ فایل‌ها و پیوست‌ها
-- [x] پیوست عکس از گالری و دوربین، و فایل از Document Picker → آپلود با spinner، FileChip در Composer و پیام، فایل در `uploads/` و لیست فایل‌ها. (Expo Go: گالری؛ عکس دوربین `uploads/1f6c7689-….jpeg`؛ فایل `attach-test.txt` → `uploads/attach-test.txt` با `copyToCacheDirectory: false`)
+- [x] پیوست عکس از گالری (Photo Picker سیستمی) و فایل از Document Picker → آپلود با spinner، FileChip در Composer و پیام، فایل در `uploads/` و لیست فایل‌ها. (Expo Go: گالری و فایل `attach-test.txt` → `uploads/attach-test.txt` با `copyToCacheDirectory: false`؛ vc9: `test-vc9.txt`؛ عکس دوربین در 0.2 حذف شد)
 - [x] فایل بزرگ‌تر از ۱۰MB → خطای «حجم فایل بیشتر از حد مجاز (۱۰ مگابایت) است.» (Expo Go با `big-11mb.bin`؛ پیش‌بررسی سمت کلاینت و بدون ارسال)
 - [x] مرور پوشه‌ها، ساخت فایل جدید، ویرایش و ذخیره متن (Toast موفقیت، نشانگر ذخیره‌نشده)، خروج بدون ذخیره → Alert. (APK vc4: لیست/باز کردن `opencode.json`/کپی محتوا/ساخت `note-test.md`/ذخیره؛ Expo Go: زیرپوشه `subfolder`، ساخت فایل، ذخیره/ذخیره‌نشده و Alert خروج، Sheet بالای کیبورد و JSON با آکولادهای LTR)
 - [x] پیش‌نمایش تصویر (با هدر Authorization)، اشتراک‌گذاری فایل باینری/متنی با share sheet اندروید. (Expo Go)
@@ -136,9 +143,25 @@ export OPENBOT_MOBILE_DATA="$T/data" OPENBOT_MOBILE_WORKSPACES="$T/ws" OPENBOT_M
 - [ ] بهینه‌سازی باتری خاموش/روشن: رفتار مستند شود.
 - [x] چند عامل هم‌زمان: سقف ۲ turn هم‌زمان رعایت می‌شود؛ سومی در صف می‌ماند. (Expo Go: دو عامل هم‌زمان stream شدند و پیام سوم عامل اول در صف ماند؛ سقف سراسری با عامل سوم تست نشد)
 - [ ] قطع و وصل Wi-Fi/داده در حین turn: اتصال WS برمی‌گردد و استریم/catch-up کامل می‌شود.
-- [ ] با VPN روشن (pattng/v2rayNG): اتصال اولیه، reconnect پس از بازگشت از پیکر/تنظیمات/HOME و ارسال پیام بدون بنر قطعی کار می‌کند. (نیازمند APK دارای پلاگین `with-local-proxy-bypass`)
+- [x] با VPN روشن (pattng/v2rayNG، `HttpProxy 127.0.0.1:10808`): اتصال اولیه (شروع سرد)، اتصال مجدد پس از HOME/بازگشت، ارسال/دریافت پیام چت و «بررسی اتصال» بدون بنر قطعی کار می‌کند. (APK vc10 روی Android 12: هاست `Openbot Mobile Host · متصل`، پیام `vpn-rc10-test` → «vpn-rc10-test دریافت شد.»، «اتصال برقرار است (0.2.0)»؛ VPN بلافاصله خاموش شد)
 
-### وضعیت اجرای فعلی (۲۰۲۶-۱۲-۲۰)
+### ۴.۹ نسخه 0.2: سخت‌سازی، حذف دیباگ و انتشار
+
+- [x] **ارتقای مستقیم:** نصب `vc10` روی `vc9` با `adb install -r` موفق؛ `firstInstallTime` حفظ شد؛ اتصال SecureStore، عامل‌ها و تاریخچه چت حفظ شدند و اپ بدون pair مجدد متصل شد. (vc10 روی vc9؛ گواهی V2 SHA-256 هر دو `86214ba8…bf73f`)
+- [x] **حجم APK:** `vc10` = 22,931,542 بایت (~۲۱.۹MB) در برابر 136,083,713 بایت vc9 (~۱۳۰MB)؛ فقط `lib/arm64-v8a`؛ `native-code: 'arm64-v8a'` در badging.
+- [x] **مجوزها:** badging هیچ مجوز حساسی (دوربین، میکروفون، حافظه/مدیا، مخاطبین، موقعیت، تقویم، SMS، تماس/phone state، sensor، SYSTEM_ALERT_WINDOW، REQUEST_INSTALL_PACKAGES) نشان نمی‌دهد؛ فقط `INTERNET`، `POST_NOTIFICATIONS`، `VIBRATE`، `ACCESS_NETWORK_STATE`، `com.termux.permission.RUN_COMMAND` و مجوزهای عادی کتابخانه‌ها (اعلان/badge).
+- [x] **manifest:** `allowBackup=false`، `fullBackupContent`، `dataExtractionRules`، `usesCleartextTraffic=false`، `networkSecurityConfig` ست شده‌اند؛ `<queries>` شامل `com.termux` است؛ فایل‌های XML (`network_security_config.xml`، `backup_rules.xml`، `data_extraction_rules.xml`) در prebuild تولید شدند.
+- [x] **پنهان‌بودن عیب‌یابی در انتشار:** در تنظیمات vc10 بخش «عیب‌یابی» وجود ندارد؛ «امنیت و داده‌ها» (چرخش توکن، پاک‌کردن کش) و «درباره» با نسخه `0.2.0-rc.1` نمایش داده می‌شوند؛ deep link `openbotmobile://logs` به تنظیمات می‌رود.
+- [x] **FLAG_SECURE:** در تنظیمات، `dumpsys window` پرچم `SECURE` را نشان داد و `screencap` خروجی صفر بایت داد (اسکرین‌شات مسدود).
+- [x] **باندل بدون لاگ:** `bun run export:android` با کانال `release` موفق (۲٬۵۱۶٬۴۰۴ بایت)؛ پلاگین Babel `console.*`/`debugger` سورس اپ را حذف می‌کند.
+- [x] **راه‌اندازی خودکار:** هاست متوقف + مجوز RUN_COMMAND لغو → دیالوگ سیستمی مجوز Termux → Alert تأیید → اسکریپت در Termux → هاست 0.2.0 اجرا و اپ متصل شد (بخش ۴.۱).
+- [x] **چت روی نسخه جدید:** ارسال `rc10-test` → «rc10-test دریافت شد.» (۱۲٬۳۵۹ توکن) و `vpn-rc10-test` با VPN روشن → پاسخ درست.
+- [x] **VPN روشن:** بخش ۴.۸.
+- [x] **workflow و Release:** اجرای `50690542345` همه ۱۶ مرحله موفق؛ Release `v0.2.0-rc.1` غیر-draft و prerelease با ۴ asset؛ `sha256sum -c SHA256SUMS.txt` سبز؛ `apksigner` گواهی vc9 را تأیید کرد؛ `versionCode=10`، `versionName=0.2.0-rc.1`.
+- [ ] **نسخه نهایی `v0.2.0`:** تگ `v0.2.0` → workflow با `versionCode=11` → Release نهایی (latest، غیر-prerelease) با ۴ asset → نصب ارتقایی روی vc10 و تست دود (اجرا/اتصال/راه‌اندازی خودکار/چت).
+- [ ] تست اعلان در vc10+ (کانال `openbot` و لمس اعلان) — در vc9 تأیید شده بود؛ تغییرات 0.2 در مسیر اعلان نیست ولی در نسخه نهایی دوباره بررسی شود.
+
+### وضعیت اجرای فعلی (۲۰۲۶-۱۲-۲۱)
 
 - دیباگ با Expo Go روی `M2102J20SG` (Android 12) تقریباً کامل شد: خوش‌آمد/کپی دستور، اتصال/قطع و اتصال مجدد/توکن نامعتبر، صفحه اسکن QR (بدون اسکن کامل)، ساخت/ویرایش/سنجاق/آرشیو/حذف عامل، چت/استریم واقعی، Markdown (تیتر/لیست/جدول/بلوک کد)، صف/لغو/توقف، Retry پس از ری‌استارت هاست، بارگذاری تاریخچه >۵۰، کارت/بنر/لیست تأییدیه‌ها (یک‌بار/رد/همیشه)، پیوست گالری/دوربین/DocumentPicker و خطای >۱۰MB، مرور/ویرایش/حذف فایل‌ها، آفلاین، اعلان روشن/خاموش، تنظیمات (بررسی اتصال/لاگ‌ها/چرخش توکن UI/پاک‌کردن کش/قطع اتصال)، دو عامل هم‌زمان و پردازش turn با صفحه خاموش ✅.
 - APK ریلیز vc4 (EAS build `7f365f36-de84-4f24-8cd4-ca1b2dc43060`، `versionCode 4`، SHA-256: `6b25022681c3607115bf70479556b9006a322233acbf5e45c7c0015130eeb48d`) روی دستگاه نصب و تست شد: onboarding، deep link جفت‌شدن، اتصال دستی، لیست عامل‌ها، چت واقعی (پاسخ ۱۲ به ۷+۵)، بلوک تفکر، تأییدیه «اجازه یک‌بار» و اجرای `echo openbot-ok`، فایل‌ها (لیست/باز کردن/کپی محتوا/ساخت فایل/ویرایش و ذخیره)، آفلاین/outbox دقیقاً یک‌بار، اعلان پس‌زمینه و باز شدن چت با لمس اعلان، تغییر زبان/تم، بررسی اتصال.
@@ -173,7 +196,9 @@ export OPENBOT_MOBILE_DATA="$T/data" OPENBOT_MOBILE_WORKSPACES="$T/ws" OPENBOT_M
   - **باقی‌مانده:** تست نهایی با VPN واقعی (pattng/v2rayNG) پس از ساعت ۲:۲۰ به وقت ایران؛ تا آن زمان VPN روشن نمی‌شود.
 - تست‌ها: `bun run typecheck`، `bun run host:test` (۴۵ pass / ۳ skip / ۰ fail) و `export:android` سبز.
 - محدودیت‌های Expo Go (نیازمند تأیید در APK نهایی): اعلان‌ها روی کانال `expo_notifications_fallback_notification_channel` می‌روند چون `host.exp.exponent` کانال `openbot` ندارد؛ لمس اعلان در Expo Go اپ را به foreground نمی‌آورد؛ پلاگین بومی `with-local-proxy-bypass` در Expo Go اجرا نمی‌شود و برای تست Expo Go باید VPN خاموش باشد.
-- مراحل بعدی: تست نهایی vc9 با VPN روشن (اتصال، reconnect پس از پیکر/HOME، ارسال پیام) و سپس انتشار GitHub Release `v0.1.0` همراه APK، `host.js` و SHA-256.
+- **تأیید VPN روشن (۲۰۲۶-۱۲-۲۱، پس از ساعت ۲:۲۰ به وقت ایران):** با APK vc10 و VPN pattng متصل (`HttpProxy 127.0.0.1:10808`، `tun0`): شروع سرد اپ → «Openbot Mobile Host · متصل»؛ HOME/بازگشت → متصل؛ ارسال `vpn-rc10-test` در چت → پاسخ «vpn-rc10-test دریافت شد.» (۱۲٬۳۷۹ توکن)؛ «بررسی اتصال» → «اتصال برقرار است (0.2.0)». VPN بلافاصله خاموش شد. یعنی `LocalProxyBypass` در APK امضاشده با build جدید (R8/minify) هم loopback را از پروکسی VPN مستثنی می‌کند.
+- **APK `0.2.0-rc.1` (vc10، GitHub Actions run `50690542345`، SHA-256: `095e26d1703ac5becb54c05b3c2c0846e1f5c03fd7cc7be1718f7de47f57bd61`، 22,931,542 بایت):** روی vc9 نصب ارتقایی شد و موارد بخش ۴.۹ تأیید شدند: حفظ داده/اتصال، راه‌اندازی خودکار هاست از GitHub Release (vc10 با `EXPO_PUBLIC_HOST_RELEASE_BASE` روی URL تگ `v0.2.0-rc.1` ساخته شد)، اتصال و چت، پنهان‌بودن عیب‌یابی، `FLAG_SECURE`، مجوزها/اندازه/امضا، VPN روشن. هاست هم به `0.2.0` ارتقا یافت (`host.js` SHA-256: `9e2b17dfa4df67336de1b1056e5b42d5658e21eee0da3c0e167d27ed9c58ee57`؛ `install-host.sh` SHA-256: `e54310641b0fba42633fb7071d561e1cfa784c5269a17f5a0f4a563fb43e9017`).
+- مراحل بعدی: به‌روزرسانی مستندات/گراف، انتشار نهایی `v0.2.0` (vc11) با push تگ و تست دود نسخه نهایی.
 
 ## ۵. تست‌های عملکردی (اهداف PRD)
 
@@ -192,5 +217,6 @@ export OPENBOT_MOBILE_DATA="$T/data" OPENBOT_MOBILE_WORKSPACES="$T/ws" OPENBOT_M
 - تست واقعی OpenCode سبز.
 - چک‌لیست‌های بخش ۴ روی حداقل یک دستگاه Android 12+ (ترجیحاً ۲ دستگاه، یکی Android 14+) بدون نقص بحرانی تأیید شوند.
 - هیچ ابزار خطرناکی در حالت پیش‌فرض بدون تصمیم کاربر اجرا نشود.
-- نصب هاست و اتصال در < ۵ دقیقه برای کاربر جدید.
+- نصب هاست و اتصال در < ۵ دقیقه برای کاربر جدید (0.2: راه‌اندازی خودکار یک‌ضربه‌ای در ~۳۰ ثانیه).
+- APK انتشار بدون بخش‌های دیباگ، با حداقل مجوزها، امضاشده با کلید vc9 و قابل ارتقا از نسخه قبلی؛ Release با ۴ asset و `SHA256SUMS.txt` معتبر.
 - مستندات `README`/`PRD`/`ARCHITECTURE`/`PROTOCOL`/`DATA-MODEL`/`SECURITY`/`DESIGN`/`RELEASE`/`LICENSE-NOTES` همگام با پیاده‌سازی.

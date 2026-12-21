@@ -8,14 +8,19 @@
 │  ┌──────────────────────────── اپ Openbot Mobile ──────────────────────┐  │
 │  │ Expo SDK 58 / React Native 0.88 / Expo Router                     │  │
 │  │  app/            صفحات و ناوبری                                   │  │
-│  │  src/components  دیزاین سیستم، Markdown، حباب پیام، Composer      │  │
+│  │  src/components  دیزاین سیستم، Markdown، حباب پیام، Composer،     │  │
+│  │                  AutoHostSetup                                    │  │
 │  │  src/store       zustand: settings / session / data               │  │
-│  │  src/lib         ApiClient، HostSocket، db (expo-sqlite)، i18n    │  │
+│  │  src/lib         ApiClient، HostSocket، db (expo-sqlite)، i18n،   │  │
+│  │                  build (کانال build)، hostSetup (اسکریپت نصب)     │  │
+│  │  modules/termux-runner  ماژول بومی: اجرای دستور در Termux         │  │
+│  │  plugins/        config pluginها (proxy bypass، hardening، signing)│  │
 │  │  SecureStore     آدرس + توکن هاست                                 │  │
 │  │  SQLite          کش عامل/پیام/تأییدیه + outbox + kv               │  │
-│  └───────────────┬───────────────────────────────────────────────────┘  │
-│                  │ HTTP REST + WebSocket (127.0.0.1:4780) + Bearer Token │
-│                  ▼                                                       │
+│  └───────────────┬───────────────────────────────┬───────────────────┘  │
+│                  │ HTTP REST + WebSocket          │ RUN_COMMAND intent   │
+│                  │ (127.0.0.1:4780) + Bearer      │ (نصب/اجرا/restart)   │
+│                  ▼                               ▼                       │
 │  ┌──────────────────────────── هاست محلی (Termux) ────────────────────┐  │
 │  │ Bun + TypeScript                                                  │  │
 │  │  server.ts   Bun.serve: REST، WS hub، auth، throttle، CORS       │  │
@@ -24,7 +29,7 @@
 │  │  events.ts   EventBus: seq، event log، broadcast به WS            │  │
 │  │  acp/        AcpClient (JSON-RPC روی stdio) + OpenCodeProvider    │  │
 │  │  files.ts    مرور/خواندن/نوشتن/آپلود امن در workspace هر عامل     │  │
-│  │  cli.ts      openbot-host start|stop|status|pair|logs|doctor|...  │  │
+│  │  cli.ts      openbot-host start|stop|restart|status|pair|logs|... │  │
 │  │  SQLite      ~/.local/share/openbot-mobile/host.db                │  │
 │  │  Workspaces  ~/Openbot_mobile/agents/<id>/                        │  │
 │  └───────────────┬───────────────────────────────────────────────────┘  │
@@ -34,11 +39,14 @@
 │  │ پروسه CLI به‌ازای هر عامل فعال؛ مدل ابری/انتخابی کاربر            │  │
 │  └───────────────────────────────────────────────────────────────────┘  │
 │                                                                          │
-│  فقط اتصال خروجی: درخواست‌های مدل از سمت OpenCode                       │
+│  فقط اتصال خروجی: درخواست‌های مدل از سمت OpenCode (و دانلود بسته       │
+│  انتشار از GitHub هنگام راه‌اندازی خودکار هاست)                        │
 └──────────────────────────────────────────────────────────────────────────┘
 ```
 
 هیچ سروری در اینترنت واسط نیست؛ هاست فقط روی `127.0.0.1` گوش می‌دهد و اپ روی همان گوشی به آن وصل می‌شود. (در V2 همان پروتکل می‌تواند برای هاست ریموت با TLS استفاده شود.)
+
+**انتشار:** GitHub Actions (`.github/workflows/android-release.yml`) روی runner اوبونتو APK امضاشده (کلید EAS نسخه vc9)، `host.js`، `install-host.sh` و `SHA256SUMS.txt` را می‌سازد و در GitHub Release منتشر می‌کند؛ اپ هنگام راه‌اندازی خودکار همین بسته‌ها را از Release دانلود و با SHA-256 بررسی می‌کند.
 
 ---
 
@@ -51,24 +59,31 @@ apps/mobile/
   app/
     _layout.tsx            fonts، bootstrap تنظیمات/نشست، AppState، deep link، اعلان، Toasts
     index.tsx              redirect: متصل → tabs/agents، وگرنه onboarding
-    onboarding.tsx         راهنمای Termux + دستورها + دکمه اتصال/اسکن
+    onboarding.tsx         راه‌اندازی خودکار هاست (AutoHostSetup) + راهنمای دستی Termux
     connect.tsx            اتصال سریع (URI/JSON) یا دستی (URL/Token/Name) + راهنما
-    scan.tsx               اسکنر QR با expo-camera (+ چراغ قوه)
     (tabs)/_layout.tsx     تب‌های عامل‌ها و تنظیمات
     (tabs)/agents.tsx      لیست/جستجو/فیلتر فعال-آرشیو، بنر تأییدیه/آفلاین، FAB، منوی عامل
-    (tabs)/settings.tsx    اتصال، ظاهر/زبان/تم، پیش‌فرض‌ها، اعلان‌ها، عیب‌یابی، درباره
+    (tabs)/settings.tsx    اتصال، ظاهر/زبان/تم، پیش‌فرض‌ها، اعلان‌ها، امنیت و داده‌ها، (عیب‌یابی فقط dev)، درباره
     agent/new.tsx          فرم ساخت عامل
     agent/[id]/index.tsx   چت (استریم، صف، تأییدیه، فایل‌ها، ویرایش)
     agent/[id]/edit.tsx    فرم ویرایش
     agent/[id]/files.tsx   مرورگر فایل‌های workspace
     agent/[id]/file.tsx    نمایش/ویرایش متن، پیش‌نمایش تصویر، اشتراک‌گذاری
     approvals.tsx          تأییدیه‌های در انتظار
-    logs.tsx               عیب‌یابی + گزارش قابل کپی
+    logs.tsx               عیب‌یابی + گزارش قابل کپی (فقط dev؛ در غیر dev → Redirect به تنظیمات)
   src/
-    components/            Text، Screen، ui، Header، Toasts، Markdown، MessageBubble، ApprovalCard، Composer، AgentForm
-    lib/                   api، client، ws، connection، db، notifications، i18n، theme، status، files، types
+    components/            Text، Screen، ui، Header، Toasts، Markdown، MessageBubble، ApprovalCard، Composer، AgentForm، AutoHostSetup
+    lib/                   api، client، ws، connection، db، notifications، i18n، theme، status، files، types، build، hostSetup
     store/                 settings، session، data
+  modules/termux-runner/   ماژول بومی محلی (Kotlin): runTermuxCommand، isTermuxInstalled، hasTermuxPermission، openTermux، openAppSettings
+  plugins/
+    with-local-proxy-bypass.js   ساخت LocalProxyBypass.kt و نصب ProxySelector در MainApplication.onCreate
+    with-security-hardening.js   network_security_config، backup/data extraction rules، مجوزها، <queries> Termux
+    with-release-signing.js      تزریق signingConfigs.release از متغیرهای محیطی (CI)
+  babel.config.js          حذف console.*/debugger در باندل‌های غیرتوسعه
 ```
+
+> صفحه `scan.tsx` و وابستگی‌های دوربین/هاپتیک/لینک/لوکالایزیشن در 0.2 حذف شدند. `Screen` با prop `secure` روی صفحات حساس `FLAG_SECURE` را فعال می‌کند (از طریق `setSecureFlag` در ماژول `termux-runner`).
 
 ### ۲.۲ استورها (Zustand)
 
@@ -96,6 +111,21 @@ apps/mobile/
 - `HostSocket` (`src/lib/ws.ts`): WebSocket با `?token=` (چون پیاده‌سازی‌های WebSocket در RN در پشتیبانی هدر متفاوت‌اند؛ سرور هر دو را می‌پذیرد).
 - **عبور از پروکسی VPN برای ترافیک محلی:** پلاگین Expo `apps/mobile/plugins/with-local-proxy-bypass.js` (ثبت‌شده در `app.json`) در prebuild فایل `LocalProxyBypass.kt` را کنار `MainApplication.kt` می‌سازد و در `MainApplication.onCreate()` (قبل از `loadReactNative`) `LocalProxyBypass.install()` را صدا می‌زند. این متد `ProxySelector.setDefault` را با یک selector جایگزین می‌کند که `localhost`، `127.0.0.0/8`، `::1`، `0.0.0.0`، `10/8`، `172.16/12`، `192.168/16`، `169.254/16` و `*.local` را بدون پروکسی (`Proxy.NO_PROXY`) و بقیه آدرس‌ها را با selector پیش‌فرض قبلی سیستم می‌فرستد؛ چون همه کلاینت‌های OkHttp (fetch، WebSocket، ماژول‌های Expo) در ساخت از `ProxySelector.getDefault()` استفاده می‌کنند، این کار جلوی شکستن WebSocket محلی توسط پروکسی HTTP برخی VPNها (مثل `127.0.0.1:10808` در pattng/v2rayNG) را می‌گیرد. نکته: در RN 0.88 اندروید از آرتیفکت آماده `com.facebook.react:react-android` استفاده می‌شود و پچ‌کردن سورس `node_modules/react-native` در APK اثری ندارد (در vc8 تأیید شد)؛ به همین دلیل از پلاگین استفاده می‌شود.
 - `getApiClient()`/`setApiClient()` در `src/lib/client.ts` نمونه singleton را با `connection` همگام نگه می‌دارند. `fileUrl()` برای تصاویر/دانلود با همان هدر استفاده می‌شود.
+
+### ۲.۵ کانال build و حذف بخش‌های دیباگ
+
+- `src/lib/build.ts`: `BUILD_CHANNEL` از `EXPO_PUBLIC_BUILD_CHANNEL` (`dev` | `preview` | `release`) یا پیش‌فرض `__DEV__ ? 'dev' : 'release'`؛ `IS_DEV_BUILD`، `DIAGNOSTICS_ENABLED = IS_DEV_BUILD` و `APP_VERSION` از `Constants.expoConfig.version`.
+- در buildهای `preview`/`release`: بخش «عیب‌یابی» در تنظیمات رندر نمی‌شود، مسیر `/logs` با `<Redirect href="/settings" />` به تنظیمات برمی‌گردد و «چرخش توکن»/«پاک‌کردن کش» در بخش همیشه‌نمایان «امنیت و داده‌ها» هستند.
+- پلاگین Babel داخلی (`babel.config.js`) در باندل‌های غیرتوسعه (`caller.isDev !== true` و `NODE_ENV`/`BABEL_ENV` غیر development) تمام `console.*` را حذف/به `void 0` تبدیل و `debugger` را حذف می‌کند؛ `node_modules` دست‌نخورده می‌ماند.
+
+### ۲.۶ راه‌اندازی خودکار هاست (`modules/termux-runner` + `lib/hostSetup.ts`)
+
+- ماژول بومی محلی `modules/termux-runner` (Expo autolinking) توابع `runTermuxCommand(script, timeoutMs)`، `isTermuxInstalled()`، `hasTermuxPermission()`، `setSecureFlag(enabled)`، `openTermux()` و `openAppSettings()` را در اختیار JS می‌گذارد.
+- `runTermuxCommand` یک `Intent` با اکشن `com.termux.RUN_COMMAND` و کلاس `com.termux.app.RunCommandService` می‌سازد (`RUN_COMMAND_PATH`، `RUN_COMMAND_ARGUMENTS`، `RUN_COMMAND_BACKGROUND=true`، `RUN_COMMAND_SESSION_ACTION=0`، `RUN_COMMAND_PENDING_INTENT` mutable/one-shot) و آن را با `startService` به Termux می‌فرستد. Termux باید `allow-external-apps = true` داشته باشد و مجوز `com.termux.permission.RUN_COMMAND` (تعریف‌شده توسط Termux) granted باشد.
+- نتیجه (stdout/stderr/exitCode/err/errmsg) از طریق `PendingIntent` به سرویس **غیرصادرشده** `TermuxResultService` (`android:exported="false"`) در همان اپ برمی‌گردد؛ `EXTRA_EXECUTION_ID` پاسخ را به Promise متناظر در `TermuxRunnerState` نگاشت می‌کند. timeout سمت ماژول (پیش‌فرض ۱۰ دقیقه) Promise را در صورت بی‌پاسخی reject می‌کند.
+- `buildSetupScript(releaseBase)` در `hostSetup.ts` اسکریپت ثابت Termux را می‌سازد: `PATH` شامل `~/.bun/bin` و `~/.opencode/bin`؛ نصب `curl` (و در صورت نیاز `unzip`) با `pkg`؛ نصب Bun از `https://bun.sh/install` در صورت نبود؛ دانلود `SHA256SUMS.txt` و `install-host.sh` از `BASE`؛ بررسی SHA-256 نصب‌کننده با Bun؛ اجرای نصب‌کننده با `OPENBOT_RELEASE_BASE="$BASE"` (خروجی به stderr)؛ `bun "$HOME/.local/share/openbot-mobile/app/host.js" restart --no-qr`؛ خواندن `pair --no-qr` و چاپ `OPENBOT_SETUP_OK=1` + `OPENBOT_PAIRING=<uri>` روی stdout. خطاها با `OPENBOT_SETUP_ERROR=<code>` روی stderr و کد خروج غیرصفر گزارش می‌شوند.
+- `AutoHostSetup.tsx`: بررسی `checkHostSetup()` (پشتیبانی بومی، نصب بودن Termux، مجوز RUN_COMMAND) → درخواست مجوز با `PermissionsAndroid.request` یا نمایش راهنما/باز کردن تنظیمات → تأیید کاربر → `runHostSetup()` → `parseSetupResult()` → `session.connect()` (بررسی `/v1/info` پیش از ذخیره) → تازه‌سازی عامل‌ها/تأییدیه‌ها → `router.replace('/(tabs)/agents')`. خطاها به کدهای `termux_missing`، `termux_permission_missing`، `termux_external_apps`، `ERR_TERMUX_TIMEOUT`، `host_pairing_missing`، `host_setup_failed` و... نگاشت می‌شوند و خروجی نمایشی با `redactSetupOutput`/`tailLines` (۸ خط آخر، حداکثر ۱۲۰۰ کاراکتر) پاک‌سازی می‌شود.
+- `HOST_RELEASE_BASE` پیش‌فرض `https://github.com/m77460289-gif/openbot-mobile/releases/latest/download` است و در CI با `EXPO_PUBLIC_HOST_RELEASE_BASE` روی URL همان تگ انتشار تنظیم می‌شود تا نسخه‌های Pre-release هم قابل راه‌اندازی خودکار باشند. راهنمای دستی در `onboarding.tsx` از همین `HOST_RELEASE_BASE` برای دانلود و `OPENBOT_RELEASE_BASE` استفاده می‌کند.
 
 ---
 
@@ -172,3 +202,8 @@ apps/mobile/
 | رویدادهای `seq`دار + catch-up | بازیابی شکاف پس از قطعی بدون از دست رفتن یا تکرار رویداد |
 | `clientMessageId` اجباری | idempotency در ارسال مجدد/outbox و جلوگیری از پیام تکراری |
 | کامپوننت‌های داخلی + Vazirmatn/Inter | کنترل کامل RTL، وزن کم، بدون وابستگی به UI Kit ناپایدار |
+| راه‌اندازی خودکار هاست از داخل اپ با `RUN_COMMAND` | حذف کلون مخزن و اسکن QR برای کاربر عادی؛ استفاده از همان نصب‌کننده رسمی و بررسی SHA-256؛ ماژول بومی کوچک و محلی بدون وابستگی خارجی |
+| حذف QR/دوربین و وابستگی‌های بلااستفاده | کاهش شدید حجم APK (~۱۳۶MB → ~۲۳MB) و سطح مجوزها؛ اتصال با کد اتصال/دستی کافی است |
+| حذف `console.*`/`debugger` و بخش عیب‌یابی در buildهای غیر `dev` | جلوگیری از نشت اطلاعات و کاهش سطح حمله در نسخه‌های عمومی؛ حفظ قابلیت عیب‌یابی در توسعه |
+| config pluginهای امنیتی/امضا به‌جای ویرایش دستی `android/` | `android/` تولیدشده و gitignored است؛ prebuild در CI و EAS همان تغییرات را بازتولید می‌کند |
+| GitHub Actions با امضای release (کلید vc9) | build/انتشار تکرارپذیر و خودکار بدون وابستگی به EAS؛ ارتقای مستقیم از v0.1.0؛ کلید فقط در Secrets |
