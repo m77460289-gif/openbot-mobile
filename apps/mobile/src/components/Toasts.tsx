@@ -3,12 +3,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from './Text';
 import { useData } from '../store/data';
-import { radius, spacing, usePalette } from '../lib/theme';
+import { radius, spacing, useIsRtl, usePalette } from '../lib/theme';
+import { autoTextStyle } from '../lib/bidi';
 
 export function Toasts() {
   const toasts = useData((s) => s.toasts);
   const palette = usePalette();
   const insets = useSafeAreaInsets();
+  const rtl = useIsRtl();
   if (toasts.length === 0) return null;
   return (
     <View pointerEvents="none" style={[styles.wrap, { bottom: insets.bottom + 82 }]}>
@@ -34,7 +36,11 @@ export function Toasts() {
             ]}
           >
             <Ionicons name={icon} size={18} color={color} />
-            <Text size={13.5} weight="medium" style={{ flex: 1 }}>
+            <Text
+              size={13.5}
+              weight="medium"
+              style={[{ flex: 1 }, autoTextStyle(toast.text, rtl ? 'rtl' : 'ltr')]}
+            >
               {toast.text}
             </Text>
           </View>

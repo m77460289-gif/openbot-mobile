@@ -8,6 +8,7 @@
     "android": "bun node_modules/expo/bin/cli start --android",
     "ios": "bun node_modules/expo/bin/cli start --ios",
     "typecheck": "bun node_modules/typescript/bin/tsc --noEmit",
+    "test": "bun test test",
     "export:android": "bun node_modules/expo/bin/cli export --platform android --no-bytecode",
     "doctor": "bunx expo-doctor"
   },

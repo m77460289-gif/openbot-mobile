@@ -6,6 +6,7 @@ import { Text } from './Text';
 import { Button } from './ui';
 import { useSettings } from '../store/settings';
 import { translate } from '../lib/i18n';
+import { isolate } from '../lib/bidi';
 import { monoFont, radius, spacing, usePalette } from '../lib/theme';
 
 function kindKey(kind: string): string {
@@ -65,8 +66,9 @@ export function ApprovalCard({
             {translate(lang, 'chatApprovalTitle')}
           </Text>
           <Text size={11.5} color={palette.textMuted} numberOfLines={2}>
-            {agentName ? `${agentName} · ` : ''}
-            {translate(lang, kindKey(approval.kind))} — {approval.title}
+            {agentName ? `${isolate(agentName)} · ` : ''}
+            {translate(lang, kindKey(approval.kind))}
+            {approval.title ? ` — ${isolate(approval.title)}` : ''}
           </Text>
         </View>
         {input ? (
@@ -82,7 +84,13 @@ export function ApprovalCard({
 
       {expanded && input ? (
         <View style={[styles.detail, { backgroundColor: palette.codeBg, borderColor: palette.border }]}>
-          <Text size={11.5} color={palette.codeText} style={{ fontFamily: monoFont, lineHeight: 17 }} align="left" selectable>
+          <Text
+            size={11.5}
+            color={palette.codeText}
+            style={{ fontFamily: monoFont, lineHeight: 17, writingDirection: 'ltr', textAlign: 'left' }}
+            align="left"
+            selectable
+          >
             {input}
           </Text>
         </View>
@@ -91,7 +99,13 @@ export function ApprovalCard({
       {approval.detail.locations && approval.detail.locations.length > 0 ? (
         <View style={styles.locations}>
           {approval.detail.locations.map((loc, i) => (
-            <Text key={i} size={10.5} color={palette.textMuted} align="left" style={{ fontFamily: monoFont }}>
+            <Text
+              key={i}
+              size={10.5}
+              color={palette.textMuted}
+              align="left"
+              style={{ fontFamily: monoFont, writingDirection: 'ltr', textAlign: 'left' }}
+            >
               {loc.path}
               {loc.line ? `:${loc.line}` : ''}
             </Text>

@@ -30,6 +30,7 @@ import { useSettings } from '../../src/store/settings';
 import { getApiClient } from '../../src/lib/client';
 import { describeApiError } from '../../src/lib/api';
 import { translate } from '../../src/lib/i18n';
+import { autoTextStyle, isolate } from '../../src/lib/bidi';
 import { AGENT_STATUS_KEY, CONN_KEY, agentStatusColor, connColor } from '../../src/lib/status';
 import { radius, spacing, usePalette } from '../../src/lib/theme';
 import type { AgentStatus } from '@openbot-mobile/contracts';
@@ -173,7 +174,12 @@ export default function AgentsScreen() {
         <View style={{ flex: 1, gap: 2 }}>
           <View style={styles.titleRow}>
             {item.pinned ? <Ionicons name="pin" size={12} color={palette.accent} /> : null}
-            <Text size={15.5} weight="bold" numberOfLines={1} style={{ flexShrink: 1 }}>
+            <Text
+              size={15.5}
+              weight="bold"
+              numberOfLines={1}
+              style={[{ flexShrink: 1 }, autoTextStyle(item.name, lang === 'fa' ? 'rtl' : 'ltr')]}
+            >
               {item.name}
             </Text>
             {pending > 0 ? (
@@ -185,7 +191,12 @@ export default function AgentsScreen() {
               </View>
             ) : null}
           </View>
-          <Text size={12.5} color={palette.textMuted} numberOfLines={1}>
+          <Text
+            size={12.5}
+            color={palette.textMuted}
+            numberOfLines={1}
+            style={autoTextStyle(item.description || t('agentNoDescription'), lang === 'fa' ? 'rtl' : 'ltr')}
+          >
             {item.description || t('agentNoDescription')}
           </Text>
           <View style={styles.statusRow}>

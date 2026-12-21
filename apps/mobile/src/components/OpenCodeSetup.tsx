@@ -9,6 +9,7 @@ import { useData } from '../store/data';
 import { translate, formatNumber } from '../lib/i18n';
 import { monoFont, radius, spacing, usePalette } from '../lib/theme';
 import { checkHostSetup, redactSetupOutput } from '../lib/hostSetup';
+import { autoTextStyle, isolate, isolateLtr as l } from '../lib/bidi';
 import { openAppSettings, openTermux } from '../../modules/termux-runner';
 import {
   OpenCodeSetupError,
@@ -117,7 +118,7 @@ export function OpenCodeSetup() {
     } else if (err.code.startsWith('pkg-install-failed') || err.code === 'verify-failed-after-install') {
       message = `${fallback}: ${t('opencodeInstallFailedHint')}`;
     } else if (!err.code.startsWith('ERR_') && err.message && err.code !== 'opencode_scan_invalid') {
-      message = `${fallback} (${redactSetupOutput(err.message)})`;
+      message = `${fallback} (${isolate(redactSetupOutput(err.message))})`;
     }
     return {
       message,
@@ -173,9 +174,9 @@ export function OpenCodeSetup() {
 
   const methodLabel = (method: string | null) => {
     if (method === 'termux-pkg') return t('opencodeMethodTermuxPkg');
-    if (method === 'path') return t('opencodeMethodPath');
+    if (method === 'path') return l(t('opencodeMethodPath'));
     if (method === 'filesystem') return t('opencodeMethodFilesystem');
-    return method ?? '—';
+    return method ? l(method) : '—';
   };
 
   const reasonLabel = (reason: string) => {
@@ -187,7 +188,7 @@ export function OpenCodeSetup() {
     if (reason === 'not-executable') return t('opencodeReasonNotExecutable');
     if (reason === 'not-a-file') return t('opencodeReasonNotFile');
     const exit = /^(version|help)-exit-(-?\d+)$/.exec(reason);
-    if (exit) return t('opencodeReasonExit', { flag: exit[1], code: exit[2] });
+    if (exit) return t('opencodeReasonExit', { flag: `--${exit[1]}`, code: exit[2] });
     return reason;
   };
 
@@ -242,7 +243,14 @@ export function OpenCodeSetup() {
         <View style={[styles.errorBox, { backgroundColor: palette.dangerSoft, borderColor: palette.danger }]}>
           <Ionicons name="alert-circle" size={17} color={palette.danger} />
           <View style={{ flex: 1 }}>
-            <Text size={13} color={palette.danger} style={{ lineHeight: 20 }}>
+            <Text
+              size={13}
+              color={palette.danger}
+              style={[
+                { lineHeight: 20 },
+                autoTextStyle(error.message, lang === 'fa' ? 'rtl' : 'ltr'),
+              ]}
+            >
               {error.message}
             </Text>
             {error.commands
@@ -264,7 +272,7 @@ export function OpenCodeSetup() {
                 ))
               : null}
             {error.detail ? (
-              <Text size={11} color={palette.danger} style={{ lineHeight: 17, marginTop: 6 }} align="left" selectable>
+              <Text size={11} color={palette.danger} style={styles.errorDetail} align="left" selectable>
                 {error.detail}
               </Text>
             ) : null}
@@ -320,8 +328,8 @@ export function OpenCodeSetup() {
             ) : null}
             {found ? (
               <Text size={11.5} color={palette.textMuted} style={{ lineHeight: 18, marginTop: 3 }}>
-                {t('opencodeMethodLabel')}: {methodLabel(detection.method)}
-                {detection.packageVersion ? ` · ${t('opencodePackageLabel')}: ${detection.packageVersion}` : ''}
+                {`${t('opencodeMethodLabel')}: ${methodLabel(detection.method)}`}
+                {detection.packageVersion ? ` · ${t('opencodePackageLabel')}: ${l(detection.packageVersion)}` : ''}
               </Text>
             ) : null}
             {state?.action === 'install' ? (
@@ -335,21 +343,26 @@ export function OpenCodeSetup() {
                   {t('opencodeRejectedTitle')}
                 </Text>
                 {detection.rejected.slice(0, 8).map((item) => (
-                  <Text
-                    key={`${item.path}|${item.reason}`}
-                    size={10.5}
-                    color={palette.textFaint}
-                    style={styles.monoLine}
-                    align="left"
-                    selectable
-                    numberOfLines={2}
-                  >
-                    {item.path} — {reasonLabel(item.reason)}
-                  </Text>
+                  <View key={`${item.path}|${item.reason}`} style={styles.rejectedItem}>
+                    <Text
+                      size={10.5}
+                      color={palette.textFaint}
+                      style={styles.rejectedPath}
+                      align="left"
+                      selectable
+                      numberOfLines={2}
+                      ellipsizeMode="middle"
+                    >
+                      {item.path}
+                    </Text>
+                    <Text size={11} color={palette.textFaint} style={{ lineHeight: 17 }}>
+                      {reasonLabel(item.reason)}
+                    </Text>
+                  </View>
                 ))}
                 {detection.rejected.length > 8 ? (
-                  <Text size={10.5} color={palette.textFaint}>
-                    +{detection.rejected.length - 8}
+                  <Text size={10.5} color={palette.textFaint} style={{ marginTop: 4 }}>
+                    {l(`+${formatNumber(detection.rejected.length - 8, lang)}`)}
                   </Text>
                 ) : null}
               </View>
@@ -470,6 +483,13 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
   },
   rejected: { gap: 2, marginTop: spacing.sm },
+  rejectedItem: { marginTop: 5, gap: 1 },
+  rejectedPath: {
+    fontFamily: monoFont,
+    lineHeight: 16,
+    writingDirection: 'ltr',
+    textAlign: 'left',
+  },
   methods: {
     borderTopWidth: StyleSheet.hairlineWidth,
     marginTop: spacing.lg,
@@ -498,6 +518,13 @@ const styles = StyleSheet.create({
     fontFamily: monoFont,
     lineHeight: 16,
     marginTop: 4,
+    writingDirection: 'ltr',
+    textAlign: 'left',
+  },
+  errorDetail: {
+    fontFamily: monoFont,
+    lineHeight: 17,
+    marginTop: 6,
     writingDirection: 'ltr',
     textAlign: 'left',
   },

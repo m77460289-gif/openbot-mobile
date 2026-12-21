@@ -17,6 +17,7 @@ import { describeApiError } from '../lib/api';
 import { useData } from '../store/data';
 import { useSettings } from '../store/settings';
 import { translate } from '../lib/i18n';
+import { autoTextStyle, isolate } from '../lib/bidi';
 import { radius, spacing, useIsRtl, usePalette } from '../lib/theme';
 import type { PickedFile } from '../lib/types';
 
@@ -123,8 +124,13 @@ export function Composer({ agentId, busy, onSend, onStop }: ComposerProps) {
               style={[styles.attachment, { backgroundColor: palette.surfaceAlt, borderColor: palette.border }]}
             >
               <Ionicons name="document-attach-outline" size={13} color={palette.textMuted} />
-              <Text size={11.5} color={palette.textMuted} numberOfLines={1} style={{ maxWidth: 150 }}>
-                {file.name}
+              <Text
+                size={11.5}
+                color={palette.textMuted}
+                numberOfLines={1}
+                style={[{ maxWidth: 150 }, autoTextStyle(file.name, rtl ? 'rtl' : 'ltr')]}
+              >
+                {isolate(file.name)}
               </Text>
               <Pressable
                 hitSlop={6}

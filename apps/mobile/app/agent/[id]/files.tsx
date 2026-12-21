@@ -27,6 +27,7 @@ import { getApiClient } from '../../../src/lib/client';
 import { describeApiError } from '../../../src/lib/api';
 import { baseName, isCodePath, isTextPath, joinPath, mimeFromPath } from '../../../src/lib/files';
 import { formatBytes, formatDateTime, translate } from '../../../src/lib/i18n';
+import { autoTextStyle, isolate } from '../../../src/lib/bidi';
 import { useData } from '../../../src/store/data';
 import { useSettings } from '../../../src/store/settings';
 import { radius, spacing, usePalette } from '../../../src/lib/theme';
@@ -204,8 +205,18 @@ export default function FilesScreen() {
 
       <View style={[styles.crumb, { backgroundColor: palette.surface, borderBottomColor: palette.border }]}>
         <Ionicons name="folder-open-outline" size={14} color={palette.accent} />
-        <Text size={12} color={palette.textMuted} numberOfLines={1} style={{ flex: 1 }} align="left">
-          {dirPath ? `~/${dirPath}` : `~ (${t('filesRoot')})`}
+        <Text
+          size={12}
+          color={palette.textMuted}
+          numberOfLines={1}
+          style={
+            dirPath
+              ? { flex: 1, fontFamily: 'monospace', writingDirection: 'ltr', textAlign: 'left' }
+              : { flex: 1 }
+          }
+          align={dirPath ? 'left' : undefined}
+        >
+          {dirPath ? `~/${dirPath}` : t('filesRoot')}
         </Text>
         {uploading ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
@@ -307,8 +318,13 @@ export default function FilesScreen() {
                     />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text size={14.5} weight="medium" numberOfLines={1}>
-                      {entry.name}
+                    <Text
+                      size={14.5}
+                      weight="medium"
+                      numberOfLines={1}
+                      style={autoTextStyle(entry.name, lang === 'fa' ? 'rtl' : 'ltr')}
+                    >
+                      {isolate(entry.name)}
                     </Text>
                     <Text size={11.5} color={palette.textFaint} numberOfLines={1}>
                       {dir
@@ -348,7 +364,7 @@ export default function FilesScreen() {
           error={newFileError}
           autoCapitalize="none"
           autoCorrect={false}
-          inputStyle={{ fontFamily: 'monospace' }}
+          inputStyle={{ fontFamily: 'monospace', writingDirection: 'ltr', textAlign: 'left' }}
           containerStyle={{ marginBottom: spacing.md }}
         />
         <Button

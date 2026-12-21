@@ -9,6 +9,7 @@ import { useSession } from '../store/session';
 import { useData } from '../store/data';
 import { describeApiError } from '../lib/api';
 import { translate } from '../lib/i18n';
+import { autoTextStyle, isolate } from '../lib/bidi';
 import { monoFont, spacing, radius, usePalette } from '../lib/theme';
 import {
   HostSetupError,
@@ -57,7 +58,7 @@ export function AutoHostSetup() {
         else if (err.code === 'host_pairing_missing') message = t('autoSetupPairingMissing');
         else if (err.code === 'ERR_TERMUX_NOT_INSTALLED') message = t('autoSetupTermuxMissingBody');
         else if (err.code !== 'host_setup_failed' && err.message && !err.code.startsWith('ERR_')) {
-          message = `${t('autoSetupFailed')} (${redactSetupOutput(err.message)})`;
+          message = `${t('autoSetupFailed')} (${isolate(redactSetupOutput(err.message))})`;
         }
         setError({
           message,
@@ -154,7 +155,14 @@ export function AutoHostSetup() {
         <View style={[styles.errorBox, { backgroundColor: palette.dangerSoft, borderColor: palette.danger }]}>
           <Ionicons name="alert-circle" size={17} color={palette.danger} />
           <View style={{ flex: 1 }}>
-            <Text size={13} color={palette.danger} style={{ lineHeight: 20 }}>
+            <Text
+              size={13}
+              color={palette.danger}
+              style={[
+                { lineHeight: 20 },
+                autoTextStyle(error.message, lang === 'fa' ? 'rtl' : 'ltr'),
+              ]}
+            >
               {error.message}
             </Text>
             {error.commands
@@ -163,14 +171,20 @@ export function AutoHostSetup() {
                     key={command}
                     style={[styles.command, { backgroundColor: palette.codeBg, borderColor: palette.border }]}
                   >
-                    <Text size={11.5} color={palette.codeText} style={{ fontFamily: monoFont, lineHeight: 17 }} align="left" selectable>
+                    <Text
+                      size={11.5}
+                      color={palette.codeText}
+                      style={{ fontFamily: monoFont, lineHeight: 17, writingDirection: 'ltr', textAlign: 'left' }}
+                      align="left"
+                      selectable
+                    >
                       {command}
                     </Text>
                   </View>
                 ))
               : null}
             {error.detail ? (
-              <Text size={11} color={palette.danger} style={{ lineHeight: 17, marginTop: 6 }} align="left" selectable>
+              <Text size={11} color={palette.danger} style={styles.errorDetail} align="left" selectable>
                 {error.detail}
               </Text>
             ) : null}
@@ -224,6 +238,13 @@ export function AutoHostSetup() {
 }
 
 const styles = StyleSheet.create({
+  errorDetail: {
+    fontFamily: monoFont,
+    lineHeight: 17,
+    marginTop: 6,
+    writingDirection: 'ltr',
+    textAlign: 'left',
+  },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
   iconWrap: {
     width: 42,

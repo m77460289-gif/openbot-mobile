@@ -44,6 +44,9 @@ jobs:
       - name: Run host tests
         run: bun run host:test
 
+      - name: Run mobile bidi tests
+        run: bun run mobile:test
+
       - name: Build host bundle
         run: bun run host:build
 

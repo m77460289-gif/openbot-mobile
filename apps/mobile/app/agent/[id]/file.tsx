@@ -194,7 +194,7 @@ export default function FileScreen() {
 
       {textLike ? (
         <View style={[styles.toolbar, { backgroundColor: palette.surface, borderBottomColor: palette.border }]}>
-          <Text size={11.5} color={palette.textFaint} style={{ flex: 1 }} numberOfLines={1} align="left">
+          <Text size={11.5} color={palette.textFaint} style={{ flex: 1 }} numberOfLines={1}>
             {text !== null ? t('fileLines', { count: formatNumber(lineCount, lang) }) : '—'}
             {dirty ? ` · ${t('fileUnsaved')}` : ''}
           </Text>
@@ -259,7 +259,13 @@ export default function FileScreen() {
             transition={150}
           />
           <View style={[styles.imageBar, { backgroundColor: palette.surface, borderTopColor: palette.border }]}>
-            <Text size={12} color={palette.textMuted} style={{ flex: 1 }} numberOfLines={2}>
+            <Text
+              size={12}
+              color={palette.textMuted}
+              style={{ flex: 1, fontFamily: monoFont, writingDirection: 'ltr', textAlign: 'left' }}
+              numberOfLines={2}
+              align="left"
+            >
               {filePath}
             </Text>
             <Button

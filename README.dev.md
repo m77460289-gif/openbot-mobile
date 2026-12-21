@@ -36,12 +36,12 @@ More detail: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/PROTOCOL.md`
 Openbot_mobile/
   .github/workflows/
     android-release.yml     Build + test + publish APKs/host.js/install-host.sh
-    ci.yml                  Typecheck, host tests, bundle checks
+    ci.yml                  Typecheck, host + mobile tests, bundle checks
   apps/
     mobile/                 Expo / React Native app
       app/                  Expo Router routes (onboarding, connect, tabs, agent chat/files, settings)
       src/components/       UI kit, AutoHostSetup, OpenCodeSetup, chat/files/agent components
-      src/lib/              api, client, ws, hostSetup, opencodeScripts, opencodeSetup, i18n, theme, ...
+      src/lib/              api, client, ws, hostSetup, opencodeScripts, opencodeSetup, i18n, bidi, theme, ...
       src/store/            settings, session, data (Zustand)
       modules/termux-runner Local Kotlin module (RUN_COMMAND bridge)
       plugins/              Config plugins: local-proxy-bypass, security-hardening, release-signing, abi-splits
@@ -72,7 +72,7 @@ bun install
 ./scripts/dev.sh host         # run the host in the foreground
 ./scripts/dev.sh mobile       # run the Expo dev server
 ./scripts/dev.sh all          # host in background + Expo in foreground
-./scripts/dev.sh test         # host tests
+./scripts/dev.sh test         # host + mobile tests
 ./scripts/dev.sh typecheck    # typecheck host + mobile
 ```
 
@@ -93,6 +93,8 @@ Expo Go does not include the local `termux-runner` native module or the `with-lo
 ```bash
 bun run typecheck             # host + mobile TypeScript
 bun run host:test             # 53 pass, 3 skip (real OpenCode tests skipped by default)
+bun run mobile:test           # 10 bidi/i18n tests
+bun run test                  # host:test + mobile:test
 bun run host:build            # build apps/host/dist/host.js
 OPENBOT_REAL_TEST=1 bun test apps/host/test/real-opencode.test.ts   # real model test, needs installed OpenCode
 cd apps/mobile && bun run export:android   # Android bundle check (outputs to apps/mobile/dist)
@@ -180,7 +182,7 @@ Read [`AGENTS.md`](AGENTS.md) before opening a PR. In short:
 
 - **Update docs with every behavior change.** The table in `AGENTS.md` maps change types to the documents that must be updated (`PRD`, `ARCHITECTURE`, `SECURITY`, `DESIGN`, `TEST-PLAN`, `RELEASE`, `README*`).
 - Keep the version numbers in sync across app, host, contracts, and package manifests.
-- Run at least `bun run typecheck` and `bun run host:test`; for app changes also run `cd apps/mobile && bun run export:android`.
+- Run at least `bun run typecheck`, `bun run host:test`, and `bun run mobile:test` (`bun run test` runs both test suites); for app changes also run `cd apps/mobile && bun run export:android`.
 - Never commit `graphify-out/`, APKs/AABs, keystores, signing secrets, `.env` files, `node_modules/`, or build output.
 - After significant architecture/code-structure changes, refresh the knowledge graph with `graphify update .` and `graphify cluster-only .`, preserving curated labels in `graphify-out/.graphify_labels.json` (output stays untracked).
 

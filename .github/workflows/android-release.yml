@@ -141,10 +141,11 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      - name: Typecheck, host tests and host bundle
+      - name: Typecheck, tests and host bundle
         run: |
           bun run typecheck
           bun run host:test
+          bun run mobile:test
           bun run host:build
 
       - name: Decode release keystore

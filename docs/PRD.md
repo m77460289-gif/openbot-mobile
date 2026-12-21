@@ -189,7 +189,8 @@
 ### FR-09 — فارسی و RTL
 - تمام رشته‌های رابط در MVP دوزبانه (fa/en) با پیش‌فرض فارسی.
 - چیدمان RTL کامل، فونت وزیرمتن، قالب‌بندی اعداد/تاریخ.
-- **پذیرش:** هیچ متن بریده یا ناهم‌تراز در صفحات اصلی در حالت RTL دیده نشود.
+- متن ترکیبی فارسی/انگلیسی: پارامترها و توکن‌های ثابت لاتین داخل جمله‌های فارسی با ایزوله‌های یونیکد (`FSI`/`LRI … PDI` در `src/lib/bidi.ts`) جدا می‌شوند و بلوک‌های پویا (پیام‌ها، Markdown، هدر/کارت‌ها، خطاها، اعلان‌ها) جهت پایه را از محتوا می‌گیرند؛ کد/مسیر/دستور/URL همیشه LTR و چپ‌چین می‌ماند. جزئیات در `docs/DESIGN.md`.
+- **پذیرش:** هیچ متن بریده یا ناهم‌تراز در صفحات اصلی در حالت RTL دیده نشود؛ هیچ جملهٔ ترکیبی فارسی/انگلیسی جابه‌جا یا با نقطه‌گذاری/پرانتز نادرست نمایش داده نشود و متن انگلیسی در UI فارسی LTR بماند.
 
 ### FR-10 — CLI و سرویس هاست
 - دستورهای هاست: `start`, `stop`, `status`, `logs`, `token`, `doctor`, `uninstall`.
@@ -386,6 +387,7 @@
 
 ### وضعیت پیاده‌سازی 0.2.1
 - اپ: کارت «بررسی و نصب OpenCode» در تنظیمات و خوش‌آمد (`OpenCodeSetup` + `opencodeScripts.ts` + `opencodeSetup.ts`) با اسکن کامل PATH/dpkg/فایل‌سیستم، تأیید هویت `--version`/`--help`، گزارش موارد ردشده و نصب خودکار بسته رسمی Termux؛ سه روش آزمایش‌شده نصب با کپی؛ ماژول `termux-runner` با برچسب/توضیح اعلان و timeoutهای ۳۰ دقیقه‌ای.
+- متن ترکیبی فارسی/انگلیسی (پس از انتشار `v0.2.1`، روی `main`): ماژول `apps/mobile/src/lib/bidi.ts` (ایزوله‌های `LRI`/`RLI`/`FSI…PDI`، `detectDirection`/`autoTextStyle`) و کدگذاری کامل در `i18n.ts`، `Markdown`، `MessageBubble`، `OpenCodeSetup`، `AgentForm`، `ApprovalCard`، `Composer`، `Header`، `ui.tsx`، `Toasts` و صفحات؛ تست‌های `apps/mobile/test/bidi.test.ts` (۱۰ تست) و اجرای آن‌ها در CI (`mobile:test`). APK منتشرشدهٔ `0.2.1` این تغییرات را ندارد.
 - هاست: نسخه 0.2.1 (`HOST_VERSION`)؛ `OpencodeProvider.detect`/`resolveOpenCodeCli` و `openbot-host doctor` همه ورودی‌های `PATH` را می‌گردند و فقط باینری تأییدشده OpenCode را می‌پذیرند؛ نصب‌کننده‌های `install-host-remote.sh`/`install-host.sh` هویت OpenCode را بررسی می‌کنند، `$PREFIX/bin` را جلوتر از `~/.opencode/bin` می‌گذارند و روی Termux در صورت نبود OpenCode بسته رسمی را با `pkg` نصب می‌کنند.
 - انتشار: workflow `android-release.yml` (GitHub Actions) با امضای release هم‌کلید vc9؛ نسخه‌های `0.2.0` (vc10/vc11/vc12) و `0.2.1` (vc13، workflowهای تست `50848251491` و انتشار `50860326207`) منتشر و روی دستگاه تست شدند: Release `v0.2.1` (Latest) با ۸ asset و checksum/امضای تأییدشده، نصب ارتقایی APK منتشرشده با حفظ داده، راه‌اندازی خودکار هاست با ارتقای `0.2.0→0.2.1`، بررسی/نصب OpenCode در Termux، اتصال، چت، FLAG_SECURE، پنهان‌بودن عیب‌یابی، و اتصال/چت با VPN روشن (جزئیات و هش‌ها در `docs/TEST-PLAN.md`).
 - موارد باز: تست‌های خودکار UI، انتشار Play Store، امضای دیجیتال بسته‌های انتشار (خارج از محدوده 0.2).

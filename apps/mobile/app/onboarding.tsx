@@ -22,7 +22,13 @@ function CommandBlock({ command }: { command: string }) {
   const lang = useSettings((s) => s.language);
   return (
     <View style={[styles.code, { backgroundColor: palette.codeBg, borderColor: palette.border }]}>
-      <Text size={12} color={palette.codeText} style={{ fontFamily: monoFont, lineHeight: 18, flex: 1 }} align="left" selectable>
+      <Text
+        size={12}
+        color={palette.codeText}
+        style={{ fontFamily: monoFont, lineHeight: 18, flex: 1, writingDirection: 'ltr', textAlign: 'left' }}
+        align="left"
+        selectable
+      >
         {command}
       </Text>
       <Pressable

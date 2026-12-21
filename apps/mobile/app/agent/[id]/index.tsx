@@ -21,6 +21,7 @@ import { useData } from '../../../src/store/data';
 import { useSession } from '../../../src/store/session';
 import { useSettings } from '../../../src/store/settings';
 import { translate } from '../../../src/lib/i18n';
+import { autoTextStyle } from '../../../src/lib/bidi';
 import { AGENT_STATUS_KEY, CONN_KEY } from '../../../src/lib/status';
 import { radius, spacing, usePalette } from '../../../src/lib/theme';
 
@@ -272,7 +273,12 @@ export default function ChatScreen() {
             </View>
             {queue.map((item) => (
               <View key={item.id} style={styles.queueItem}>
-                <Text size={12.5} color={palette.textMuted} numberOfLines={1} style={{ flex: 1 }}>
+                <Text
+                  size={12.5}
+                  color={palette.textMuted}
+                  numberOfLines={1}
+                  style={[{ flex: 1 }, autoTextStyle(item.text || '📎', lang === 'fa' ? 'rtl' : 'ltr')]}
+                >
                   {item.text || '📎'}
                 </Text>
                 <Pressable

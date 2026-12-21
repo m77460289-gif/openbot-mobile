@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Text } from './Text';
 import { IconButton } from './ui';
 import { spacing, useIsRtl, usePalette } from '../lib/theme';
+import { autoTextStyle } from '../lib/bidi';
 
 interface HeaderProps {
   title: string;
@@ -39,11 +40,23 @@ export function Header({ title, subtitle, onBack, right, left, border = false }:
         )}
       </View>
       <View style={styles.titleWrap}>
-        <Text size={17} weight="bold" align="center" numberOfLines={1}>
+        <Text
+          size={17}
+          weight="bold"
+          align="center"
+          numberOfLines={1}
+          style={autoTextStyle(title, rtl ? 'rtl' : 'ltr')}
+        >
           {title}
         </Text>
         {subtitle ? (
-          <Text size={11.5} color={palette.textMuted} align="center" numberOfLines={1}>
+          <Text
+            size={11.5}
+            color={palette.textMuted}
+            align={autoTextStyle(subtitle, rtl ? 'rtl' : 'ltr').textAlign}
+            numberOfLines={1}
+            style={autoTextStyle(subtitle, rtl ? 'rtl' : 'ltr')}
+          >
             {subtitle}
           </Text>
         ) : null}

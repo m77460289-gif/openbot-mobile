@@ -4,7 +4,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Lexer, type Token, type Tokens } from 'marked';
 import * as Clipboard from 'expo-clipboard';
 import { Text } from './Text';
-import { monoFont, radius, spacing, usePalette } from '../lib/theme';
+import { monoFont, radius, spacing, useIsRtl, usePalette } from '../lib/theme';
+import { autoTextStyle, FSI, PDI, type TextDirection } from '../lib/bidi';
 
 function CodeBlock({ code, lang }: { code: string; lang?: string }) {
   const palette = usePalette();
@@ -31,7 +32,7 @@ function CodeBlock({ code, lang }: { code: string; lang?: string }) {
         <Text
           size={12.5}
           color={palette.codeText}
-          style={styles.codeText}
+          style={[styles.codeText, { writingDirection: 'ltr', textAlign: 'left' }]}
           selectable
           align="left"
         >
@@ -86,7 +87,9 @@ function inline(
             }}
           >
             {' '}
-            {(token as Tokens.Codespan).text}{' '}
+            {FSI}
+            {(token as Tokens.Codespan).text}
+            {PDI}{' '}
           </Text>
         );
       case 'br':
@@ -102,7 +105,9 @@ function inline(
               Linking.openURL(link.href).catch(() => {});
             }}
           >
+            {FSI}
             {inline(link.tokens, palette, key)}
+            {PDI}
           </Text>
         );
       }
@@ -110,7 +115,9 @@ function inline(
         const image = token as Tokens.Image;
         return (
           <Text key={key} color={palette.textMuted}>
-            [{image.text}]
+            [{FSI}
+            {image.text}
+            {PDI}]
           </Text>
         );
       }
@@ -127,6 +134,7 @@ function inline(
 function renderBlocks(
   tokens: Token[],
   palette: ReturnType<typeof usePalette>,
+  fallbackDir: TextDirection,
   keyPrefix = 'md',
 ): React.ReactNode[] {
   return tokens.map((token, index) => {
@@ -140,28 +148,35 @@ function renderBlocks(
         const heading = token as Tokens.Heading;
         const size = heading.depth <= 1 ? 22 : heading.depth === 2 ? 19 : heading.depth === 3 ? 17 : 15.5;
         return (
-          <Text key={key} weight="bold" size={size} style={styles.heading}>
+          <Text
+            key={key}
+            weight="bold"
+            size={size}
+            style={[styles.heading, autoTextStyle(heading.text, fallbackDir)]}
+          >
             {inline(heading.tokens, palette, key)}
           </Text>
         );
       }
-      case 'paragraph':
+      case 'paragraph': {
+        const paragraph = token as Tokens.Paragraph;
         return (
-          <Text key={key} style={styles.paragraph}>
-            {inline((token as Tokens.Paragraph).tokens, palette, key)}
+          <Text key={key} style={[styles.paragraph, autoTextStyle(paragraph.text, fallbackDir)]}>
+            {inline(paragraph.tokens, palette, key)}
           </Text>
         );
+      }
       case 'text': {
         const text = token as Tokens.Text;
         if (text.tokens && text.tokens.length > 0) {
           return (
-            <Text key={key} style={styles.paragraph}>
+            <Text key={key} style={[styles.paragraph, autoTextStyle(text.text, fallbackDir)]}>
               {inline(text.tokens, palette, key)}
             </Text>
           );
         }
         return (
-          <Text key={key} style={styles.paragraph}>
+          <Text key={key} style={[styles.paragraph, autoTextStyle(text.text, fallbackDir)]}>
             {text.text}
           </Text>
         );
@@ -173,7 +188,7 @@ function renderBlocks(
             key={key}
             style={[styles.quote, { borderStartColor: palette.accent, backgroundColor: palette.accentSoft }]}
           >
-            {renderBlocks(quote.tokens, palette, key)}
+            {renderBlocks(quote.tokens, palette, fallbackDir, key)}
           </View>
         );
       }
@@ -204,6 +219,7 @@ function renderBlocks(
                             size={15}
                             style={[
                               styles.paragraph,
+                              autoTextStyle(textToken.text, fallbackDir),
                               item.task && item.checked
                                 ? { textDecorationLine: 'line-through', opacity: 0.7 }
                                 : null,
@@ -215,10 +231,10 @@ function renderBlocks(
                           </Text>
                         );
                       }
-                      return <View key={contentKey}>{renderBlocks([t], palette, contentKey)}</View>;
+                      return <View key={contentKey}>{renderBlocks([t], palette, fallbackDir, contentKey)}</View>;
                     })}
                     {nestedLists.map((t, i) => (
-                      <View key={`${itemKey}-n${i}`}>{renderBlocks([t], palette, `${itemKey}-n${i}`)}</View>
+                      <View key={`${itemKey}-n${i}`}>{renderBlocks([t], palette, fallbackDir, `${itemKey}-n${i}`)}</View>
                     ))}
                   </View>
                 </View>
@@ -239,7 +255,11 @@ function renderBlocks(
                     key={`${key}-h${cellIndex}`}
                     style={[styles.tableCell, { borderColor: palette.border, width: cellWidth }]}
                   >
-                    <Text size={13} weight="semi">
+                    <Text
+                      size={13}
+                      weight="semi"
+                      style={autoTextStyle(cell.text, fallbackDir)}
+                    >
                       {inline(cell.tokens, palette, `${key}-h${cellIndex}`)}
                     </Text>
                   </View>
@@ -252,7 +272,9 @@ function renderBlocks(
                       key={`${key}-r${rowIndex}c${cellIndex}`}
                       style={[styles.tableCell, { borderColor: palette.border, width: cellWidth }]}
                     >
-                      <Text size={13}>{inline(cell.tokens, palette, `${key}-r${rowIndex}c${cellIndex}`)}</Text>
+                      <Text size={13} style={autoTextStyle(cell.text, fallbackDir)}>
+                        {inline(cell.tokens, palette, `${key}-r${rowIndex}c${cellIndex}`)}
+                      </Text>
                     </View>
                   ))}
                 </View>
@@ -261,12 +283,19 @@ function renderBlocks(
           </ScrollView>
         );
       }
-      case 'html':
+      case 'html': {
+        const html = (token as Tokens.HTML).text;
         return (
-          <Text key={key} size={13} color={palette.textMuted} style={styles.paragraph} align="left">
-            {(token as Tokens.HTML).text}
+          <Text
+            key={key}
+            size={13}
+            color={palette.textMuted}
+            style={[styles.paragraph, autoTextStyle(html, fallbackDir)]}
+          >
+            {html}
           </Text>
         );
+      }
       default:
         return null;
     }
@@ -275,14 +304,16 @@ function renderBlocks(
 
 export function Markdown({ text }: { text: string }) {
   const palette = usePalette();
+  const rtl = useIsRtl();
+  const fallbackDir: TextDirection = rtl ? 'rtl' : 'ltr';
   if (!text) return null;
   let tokens: Token[];
   try {
     tokens = Lexer.lex(text);
   } catch {
-    return <Text style={styles.paragraph}>{text}</Text>;
+    return <Text style={[styles.paragraph, autoTextStyle(text, fallbackDir)]}>{text}</Text>;
   }
-  return <View style={styles.root}>{renderBlocks(tokens, palette)}</View>;
+  return <View style={styles.root}>{renderBlocks(tokens, palette, fallbackDir)}</View>;
 }
 
 const styles = StyleSheet.create({

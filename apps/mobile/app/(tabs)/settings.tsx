@@ -25,6 +25,7 @@ import { APP_VERSION, DIAGNOSTICS_ENABLED } from '../../src/lib/build';
 import { describeApiError } from '../../src/lib/api';
 import { requestNotificationPermission } from '../../src/lib/notifications';
 import { translate } from '../../src/lib/i18n';
+import { autoTextStyle, isolateLtr as l } from '../../src/lib/bidi';
 import { CONN_KEY, connColor } from '../../src/lib/status';
 import { monoFont, radius, spacing, usePalette } from '../../src/lib/theme';
 import type { Language } from '../../src/lib/i18n';
@@ -139,10 +140,21 @@ export default function SettingsScreen() {
               <Ionicons name="server-outline" size={20} color={palette.accent} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text size={15.5} weight="bold" numberOfLines={1}>
+              <Text
+                size={15.5}
+                weight="bold"
+                numberOfLines={1}
+                style={autoTextStyle(connection?.name || t('settingsHost'), lang === 'fa' ? 'rtl' : 'ltr')}
+              >
                 {connection?.name || t('settingsHost')}
               </Text>
-              <Text size={12} color={palette.textMuted} style={{ fontFamily: monoFont }} align="left" numberOfLines={1}>
+              <Text
+                size={12}
+                color={palette.textMuted}
+                style={{ fontFamily: monoFont, writingDirection: 'ltr', textAlign: 'left' }}
+                align="left"
+                numberOfLines={1}
+              >
                 {connection?.url ?? '—'}
               </Text>
             </View>
@@ -157,10 +169,14 @@ export default function SettingsScreen() {
           <View style={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.md, gap: 6 }}>
             <InfoLine label={t('settingsProvider')} value={
               info?.provider
-                ? `OpenCode ${info.provider.version ?? ''} — ${info.provider.available ? t('done') : t('errNoProvider')}`
+                ? `${l(`OpenCode ${info.provider.version ?? ''}`.trim())} — ${info.provider.available ? t('done') : t('errNoProvider')}`
                 : '—'
             } />
-            <InfoLine label="Token" value={connection ? maskToken(connection.token) : '—'} ltr />
+            <InfoLine
+              label={t('settingsTokenLabel')}
+              value={connection ? maskToken(connection.token) : '—'}
+              ltr
+            />
           </View>
 
           <Divider />
@@ -330,7 +346,13 @@ export default function SettingsScreen() {
             key={command}
             style={[styles.command, { backgroundColor: palette.codeBg, borderColor: palette.border }]}
           >
-            <Text size={12.5} color={palette.codeText} style={{ fontFamily: monoFont, flex: 1 }} align="left" selectable>
+            <Text
+              size={12.5}
+              color={palette.codeText}
+              style={{ fontFamily: monoFont, flex: 1, writingDirection: 'ltr', textAlign: 'left' }}
+              align="left"
+              selectable
+            >
               {command}
             </Text>
             <Pressable

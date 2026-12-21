@@ -18,6 +18,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { Text } from './Text';
 import { radius, spacing, useIsRtl, usePalette, type FontWeight } from '../lib/theme';
+import { autoTextStyle } from '../lib/bidi';
 
 export type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -422,6 +423,7 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   const palette = usePalette();
+  const rtl = useIsRtl();
   return (
     <View style={styles.empty}>
       {emoji ? (
@@ -445,8 +447,11 @@ export function EmptyState({
         <Text
           size={14}
           color={palette.textMuted}
-          align="center"
-          style={{ marginTop: spacing.sm, lineHeight: 22 }}
+          style={[
+            { marginTop: spacing.sm, lineHeight: 22 },
+            autoTextStyle(body, rtl ? 'rtl' : 'ltr'),
+            { textAlign: 'center' },
+          ]}
         >
           {body}
         </Text>
@@ -494,7 +499,7 @@ export function Sheet({
             <View style={[styles.sheetHandle, { backgroundColor: palette.borderStrong }]} />
             {title ? (
               <View style={styles.sheetHeader}>
-                <Text size={17} weight="bold">
+                <Text size={17} weight="bold" style={autoTextStyle(title, rtl ? 'rtl' : 'ltr')}>
                   {title}
                 </Text>
                 <IconButton icon="close" onPress={onClose} color={palette.textMuted} />
@@ -559,6 +564,8 @@ export function ListRow({
   last?: boolean;
 }) {
   const palette = usePalette();
+  const rtl = useIsRtl();
+  const fallbackDir = rtl ? 'rtl' : 'ltr';
   return (
     <Pressable
       onPress={onPress}
@@ -584,11 +591,21 @@ export function ListRow({
         />
       </View>
       <View style={{ flex: 1 }}>
-        <Text size={15} weight="medium" color={destructive ? palette.danger : palette.text}>
+        <Text
+          size={15}
+          weight="medium"
+          color={destructive ? palette.danger : palette.text}
+          style={autoTextStyle(title, fallbackDir)}
+        >
           {title}
         </Text>
         {subtitle ? (
-          <Text size={12.5} color={palette.textMuted} style={{ marginTop: 2 }} numberOfLines={2}>
+          <Text
+            size={12.5}
+            color={palette.textMuted}
+            style={[{ marginTop: 2 }, autoTextStyle(subtitle, fallbackDir)]}
+            numberOfLines={2}
+          >
             {subtitle}
           </Text>
         ) : null}

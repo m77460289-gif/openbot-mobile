@@ -10,7 +10,7 @@ if [ -z "${BASH_VERSION:-}" ]; then exec bash "$0" "$@"; fi
 #   mobile     Start the Expo / Metro dev server for the mobile app.
 #   all        Start the host in the background (via `openbot-host start` style daemon)
 #              and run the Expo dev server in the foreground.
-#   test       Run host tests.
+#   test       Run host and mobile tests.
 #   typecheck  Typecheck host and mobile.
 #
 # Environment:
@@ -49,7 +49,7 @@ case "$MODE" in
     exec bun run --cwd apps/mobile start
     ;;
   test)
-    exec bun test apps/host/test
+    exec bun run test
     ;;
   typecheck)
     bun run host:typecheck

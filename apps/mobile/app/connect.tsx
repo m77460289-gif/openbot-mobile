@@ -13,6 +13,7 @@ import { useSession } from '../src/store/session';
 import { useData } from '../src/store/data';
 import { useSettings } from '../src/store/settings';
 import { describeApiError } from '../src/lib/api';
+import { autoTextStyle, isolate } from '../src/lib/bidi';
 import { translate } from '../src/lib/i18n';
 import { monoFont, radius, spacing, usePalette } from '../src/lib/theme';
 
@@ -130,7 +131,7 @@ export default function ConnectScreen() {
                 multiline
                 autoCapitalize="none"
                 autoCorrect={false}
-                inputStyle={{ fontFamily: monoFont, fontSize: 12.5 }}
+                inputStyle={{ fontFamily: monoFont, fontSize: 12.5, writingDirection: 'ltr', textAlign: 'left' }}
               />
               <Button
                 title={connecting ? t('connectConnecting') : t('connectSubmit')}
@@ -153,7 +154,7 @@ export default function ConnectScreen() {
                 autoCapitalize="none"
                 autoCorrect={false}
                 keyboardType="url"
-                inputStyle={{ fontFamily: monoFont, fontSize: 13.5 }}
+                inputStyle={{ fontFamily: monoFont, fontSize: 13.5, writingDirection: 'ltr', textAlign: 'left' }}
               />
               <Field
                 label={t('connectTokenLabel')}
@@ -165,7 +166,7 @@ export default function ConnectScreen() {
                 placeholder={t('connectTokenPlaceholder')}
                 autoCapitalize="none"
                 autoCorrect={false}
-                inputStyle={{ fontFamily: monoFont, fontSize: 13 }}
+                inputStyle={{ fontFamily: monoFont, fontSize: 13, writingDirection: 'ltr', textAlign: 'left' }}
               />
               <Field
                 label={t('connectNameLabel')}
@@ -187,15 +188,29 @@ export default function ConnectScreen() {
         {error ? (
           <View style={[styles.errorBox, { backgroundColor: palette.dangerSoft, borderColor: palette.danger }]}>
             <Ionicons name="alert-circle" size={17} color={palette.danger} />
-            <Text size={13} color={palette.danger} style={{ flex: 1, lineHeight: 20 }}>
+            <Text
+              size={13}
+              color={palette.danger}
+              style={[
+                { flex: 1, lineHeight: 20 },
+                autoTextStyle(error, lang === 'fa' ? 'rtl' : 'ltr'),
+              ]}
+            >
               {error}
             </Text>
           </View>
         ) : null}
 
         {existing ? (
-          <Text size={12} color={palette.textFaint} style={{ marginTop: spacing.md, lineHeight: 19 }}>
-            {existing.name ? `${existing.name} — ${existing.url}` : existing.url}
+          <Text
+            size={12}
+            color={palette.textFaint}
+            style={[
+              { marginTop: spacing.md, lineHeight: 19 },
+              autoTextStyle(existing.name || existing.url, lang === 'fa' ? 'rtl' : 'ltr'),
+            ]}
+          >
+            {existing.name ? `${isolate(existing.name)} — ${isolate(existing.url)}` : isolate(existing.url)}
           </Text>
         ) : null}
 
@@ -219,7 +234,13 @@ export default function ConnectScreen() {
                 key={command}
                 style={[styles.command, { backgroundColor: palette.codeBg, borderColor: palette.border }]}
               >
-                <Text size={12} color={palette.codeText} style={{ fontFamily: monoFont, flex: 1 }} align="left" selectable>
+                <Text
+                  size={12}
+                  color={palette.codeText}
+                  style={{ fontFamily: monoFont, flex: 1, writingDirection: 'ltr', textAlign: 'left' }}
+                  align="left"
+                  selectable
+                >
                   {command}
                 </Text>
                 <Pressable

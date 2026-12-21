@@ -30,7 +30,8 @@ import { describeApiError } from '../lib/api';
 import { useData } from '../store/data';
 import { useSettings } from '../store/settings';
 import { translate } from '../lib/i18n';
-import { radius, spacing, usePalette } from '../lib/theme';
+import { autoTextStyle, isolate, isolateLtr as l } from '../lib/bidi';
+import { monoFont, radius, spacing, usePalette } from '../lib/theme';
 
 const WORKSPACE_RE = /^[A-Za-z0-9._-]{1,48}$/;
 
@@ -284,7 +285,7 @@ export function AgentForm({ mode, agent }: AgentFormProps) {
           value={instructions}
           onChangeText={setInstructions}
           placeholder={t('formInstructionsPlaceholder')}
-          hint={`${t('formInstructionsHint')} (${instructions.length}/20000)`}
+          hint={`${t('formInstructionsHint')} (${isolate(`${instructions.length}/20000`)})`}
           multiline
           maxLength={20000}
           inputStyle={{ minHeight: 130, lineHeight: 23 }}
@@ -301,7 +302,7 @@ export function AgentForm({ mode, agent }: AgentFormProps) {
           </View>
           <View style={{ flex: 1 }}>
             <Text size={14} weight="semi">
-              {t('formProvider')}: OpenCode
+              {`${t('formProvider')}: ${l('OpenCode')}`}
             </Text>
             <Text size={12} color={palette.textMuted} style={{ marginTop: 2 }}>
               {t('formProviderOpenCodeDesc')}
@@ -319,7 +320,11 @@ export function AgentForm({ mode, agent }: AgentFormProps) {
         ) : modelsError && !models ? (
           <View style={[styles.warnBox, { backgroundColor: palette.warningSoft, borderColor: palette.warning }]}>
             <Ionicons name="warning-outline" size={15} color={palette.warning} />
-            <Text size={12} color={palette.warning} style={{ flex: 1, lineHeight: 19 }}>
+            <Text
+              size={12}
+              color={palette.warning}
+              style={[styles.rawError, autoTextStyle(modelsError, lang === 'fa' ? 'rtl' : 'ltr')]}
+            >
               {modelsError}
             </Text>
           </View>
@@ -327,7 +332,7 @@ export function AgentForm({ mode, agent }: AgentFormProps) {
         <ListRow
           icon="cube-outline"
           title={t('formModel')}
-          subtitle={modelName(model)}
+          subtitle={isolate(modelName(model))}
           onPress={() => setModelSheet(true)}
           last
         />
@@ -423,14 +428,19 @@ export function AgentForm({ mode, agent }: AgentFormProps) {
             error={fieldError.workspace ?? null}
             autoCapitalize="none"
             autoCorrect={false}
-            inputStyle={{ fontFamily: 'monospace' }}
+            inputStyle={{ fontFamily: monoFont, writingDirection: 'ltr', textAlign: 'left' }}
           />
         ) : (
           <View style={{ marginBottom: spacing.sm }}>
             <Text size={13} weight="semi" color={palette.textMuted} style={{ marginBottom: 4 }}>
               {t('formWorkspaceReadonly')}
             </Text>
-            <Text size={12.5} color={palette.textMuted} selectable>
+            <Text
+              size={12.5}
+              color={palette.textMuted}
+              selectable
+              style={{ fontFamily: monoFont, writingDirection: 'ltr', textAlign: 'left' }}
+            >
               {agent?.workspace ?? '—'}
             </Text>
           </View>
@@ -497,7 +507,11 @@ export function AgentForm({ mode, agent }: AgentFormProps) {
               {t('formModelDefault')}
             </Text>
             {models?.defaultModel ? (
-              <Text size={11.5} color={palette.textFaint}>
+              <Text
+                size={11.5}
+                color={palette.textFaint}
+                style={{ fontFamily: monoFont, writingDirection: 'ltr', textAlign: 'left' }}
+              >
                 {models.defaultModel}
               </Text>
             ) : null}
@@ -521,10 +535,21 @@ export function AgentForm({ mode, agent }: AgentFormProps) {
               style={[styles.modelRow, { borderBottomColor: palette.border }]}
             >
               <View style={{ flex: 1 }}>
-                <Text size={14} weight="medium" numberOfLines={1}>
+                <Text
+                  size={14}
+                  weight="medium"
+                  numberOfLines={1}
+                  style={autoTextStyle(option.name, lang === 'fa' ? 'rtl' : 'ltr')}
+                >
                   {option.name}
                 </Text>
-                <Text size={11} color={palette.textFaint} numberOfLines={1} align="left">
+                <Text
+                  size={11}
+                  color={palette.textFaint}
+                  numberOfLines={1}
+                  align="left"
+                  style={{ fontFamily: monoFont, writingDirection: 'ltr', textAlign: 'left' }}
+                >
                   {option.value}
                 </Text>
               </View>
@@ -547,6 +572,7 @@ export function AgentForm({ mode, agent }: AgentFormProps) {
 }
 
 const styles = StyleSheet.create({
+  rawError: { flex: 1, lineHeight: 19 },
   content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl },
   emojiGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: spacing.xs },
   emojiCell: {

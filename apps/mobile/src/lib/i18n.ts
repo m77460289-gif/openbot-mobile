@@ -1,3 +1,5 @@
+import { FSI, PDI, isolateLtr as l } from './bidi';
+
 export type Language = 'fa' | 'en';
 
 type Dict = Record<string, string>;
@@ -38,106 +40,87 @@ const fa: Dict = {
   /* Onboarding */
   onboardingBadge: 'کاملاً روی گوشی خودت',
   onboardingTitle: 'عامل‌های هوش مصنوعی، روی گوشی خودت',
-  onboardingSubtitle:
-    'Openbot Mobile یک اپ اندروید است که عامل‌های کدنویسی و دستیار هوش مصنوعی را روی همین گوشی اجرا می‌کند؛ بدون نیاز به کامپیوتر یا سرور.',
-  onboardingStep1Title: '۱. Termux را آماده کن',
-  onboardingStep1Body:
-    'Termux را از F-Droid نصب کن، یک بار بازش کن و اجازه اجرای فرمان از اپ‌های بیرونی را فعال کن:',
+  onboardingSubtitle: `${l('Openbot Mobile')} یک اپ اندروید است که عامل‌های کدنویسی و دستیار هوش مصنوعی را روی همین گوشی اجرا می‌کند؛ بدون نیاز به کامپیوتر یا سرور.`,
+  onboardingStep1Title: `۱. ${l('Termux')} را آماده کن`,
+  onboardingStep1Body: `${l('Termux')} را از ${l('F-Droid')} نصب کن، یک بار بازش کن و اجازه اجرای فرمان از اپ‌های بیرونی را فعال کن:`,
   onboardingStep2Title: '۲. هاست را نصب و اجرا کن',
-  onboardingStep2Body:
-    'این دستور نصب‌کننده رسمی را از آخرین نسخه GitHub اجرا می‌کند؛ Bun و OpenCode در صورت نبود نصب می‌شوند:',
+  onboardingStep2Body: `این دستور نصب‌کننده رسمی را از آخرین نسخه ${l('GitHub')} اجرا می‌کند؛ ${l('Bun')} و ${l('OpenCode')} در صورت نبود نصب می‌شوند:`,
   onboardingStep3Title: '۳. وصل شو',
   onboardingStep3Body:
     'کد اتصال چاپ‌شده را کپی کن و در صفحه «اتصال به هاست» بچسبان، یا آدرس و توکن را دستی وارد کن.',
   onboardingStart: 'اتصال دستی / کد اتصال',
-  onboardingHint: 'هاست فقط روی 127.0.0.1 خود گوشی گوش می‌دهد و با یک توکن محلی محافظت می‌شود.',
+  onboardingHint: `هاست فقط روی ${l('127.0.0.1')} خود گوشی گوش می‌دهد و با یک توکن محلی محافظت می‌شود.`,
   onboardingManualTitle: 'راه‌اندازی دستی (جایگزین)',
 
   /* Auto host setup */
   autoSetupTitle: 'راه‌اندازی خودکار هاست',
-  autoSetupBody:
-    'با یک ضربه، هاست Openbot از انتشار رسمی GitHub دانلود، بررسی و در Termux نصب و اجرا می‌شود و اپ به‌طور خودکار وصل می‌شود.',
+  autoSetupBody: `با یک ضربه، هاست ${l('Openbot')} از انتشار رسمی ${l('GitHub')} دانلود، بررسی و در ${l('Termux')} نصب و اجرا می‌شود و اپ به‌طور خودکار وصل می‌شود.`,
   autoSetupButton: 'راه‌اندازی و اتصال خودکار',
-  autoSetupRunning: 'در حال نصب و اجرای هاست در Termux…',
+  autoSetupRunning: `در حال نصب و اجرای هاست در ${l('Termux')}…`,
   autoSetupConnecting: 'در حال اتصال به هاست…',
-  autoSetupStepNote: 'ممکن است چند دقیقه طول بکشد؛ در صورت نیاز Bun و OpenCode نصب می‌شوند.',
+  autoSetupStepNote: `ممکن است چند دقیقه طول بکشد؛ در صورت نیاز ${l('Bun')} و ${l('OpenCode')} نصب می‌شوند.`,
   autoSetupConfirmTitle: 'راه‌اندازی خودکار هاست',
-  autoSetupConfirmBody:
-    'Openbot Mobile در Termux دستور نصب هاست را از انتشار رسمی GitHub اجرا می‌کند، صحت فایل را با SHA-256 بررسی می‌کند، هاست را روی 127.0.0.1 اجرا (یا ری‌استارت) می‌کند و سپس به آن وصل می‌شود. اگر Termux را هنوز باز نکرده‌ای، اول یک بار بازش کن. ادامه می‌دهی؟',
+  autoSetupConfirmBody: `${l('Openbot Mobile')} در ${l('Termux')} دستور نصب هاست را از انتشار رسمی ${l('GitHub')} اجرا می‌کند، صحت فایل را با ${l('SHA-256')} بررسی می‌کند، هاست را روی ${l('127.0.0.1')} اجرا (یا ری‌استارت) می‌کند و سپس به آن وصل می‌شود. اگر ${l('Termux')} را هنوز باز نکرده‌ای، اول یک بار بازش کن. ادامه می‌دهی؟`,
   autoSetupConfirmStart: 'شروع راه‌اندازی',
-  autoSetupTermuxMissingTitle: 'Termux نصب نیست',
-  autoSetupTermuxMissingBody:
-    'برای راه‌اندازی خودکار، ابتدا Termux را از F-Droid نصب کن و یک بار بازش کن.',
-  autoSetupInstallTermux: 'دریافت Termux',
-  autoSetupPermissionTitle: 'اجازه Termux لازم است',
-  autoSetupPermissionBody:
-    'برای اجرای نصب‌کننده در Termux، اجازه «اجرای فرمان» لازم است. آن را از تنظیمات اپ فعال کن.',
-  autoSetupExternalAppsBody:
-    'در Termux باید allow-external-apps فعال باشد. این دو دستور را در Termux اجرا کن و دوباره تلاش کن:',
+  autoSetupTermuxMissingTitle: `${l('Termux')} نصب نیست`,
+  autoSetupTermuxMissingBody: `برای راه‌اندازی خودکار، ابتدا ${l('Termux')} را از ${l('F-Droid')} نصب کن و یک بار بازش کن.`,
+  autoSetupInstallTermux: `دریافت ${l('Termux')}`,
+  autoSetupPermissionTitle: `اجازهٔ ${l('Termux')} لازم است`,
+  autoSetupPermissionBody: `برای اجرای نصب‌کننده در ${l('Termux')}، اجازهٔ «اجرای فرمان» لازم است. آن را از تنظیمات اپ فعال کن.`,
+  autoSetupExternalAppsBody: `در ${l('Termux')} باید ${l('allow-external-apps')} فعال باشد. این دو دستور را در ${l('Termux')} اجرا کن و دوباره تلاش کن:`,
   autoSetupOpenSettings: 'تنظیمات اپ',
-  autoSetupOpenTermux: 'باز کردن Termux',
+  autoSetupOpenTermux: `باز کردن ${l('Termux')}`,
   autoSetupTimeout: 'راه‌اندازی بیش از حد طول کشید. اتصال اینترنت را بررسی کن و دوباره تلاش کن.',
-  autoSetupPairingMissing:
-    'هاست راه‌اندازی شد اما کد اتصال دریافت نشد. در Termux دستور «openbot-host pair» را اجرا کن و کد را دستی وارد کن.',
+  autoSetupPairingMissing: `هاست راه‌اندازی شد اما کد اتصال دریافت نشد. در ${l('Termux')} دستور «${l('openbot-host pair')}» را اجرا کن و کد را دستی وارد کن.`,
   autoSetupFailed: 'راه‌اندازی خودکار ناموفق بود',
-  autoSetupNativeUnavailable: 'این قابلیت فقط در نسخه نصب‌شده اندروید در دسترس است (نه در Expo Go).',
-  autoSetupManualHint: 'می‌توانی مراحل راه‌اندازی دستی را پایین ببینی یا در Termux دستور «openbot-host start» را اجرا کنی.',
-
+  autoSetupNativeUnavailable: `این قابلیت فقط در نسخهٔ نصب‌شدهٔ اندروید در دسترس است (نه در ${l('Expo Go')}).`,
+  autoSetupManualHint: `می‌توانی مراحل راه‌اندازی دستی را پایین ببینی یا در ${l('Termux')} دستور «${l('openbot-host start')}» را اجرا کنی.`,
   /* OpenCode setup */
-  opencodeTitle: 'بررسی و نصب OpenCode',
-  opencodeBody:
-    'OpenCode باید به‌صورت واقعی در Termux نصب باشد. بررسی، PATH و بسته‌های Termux و فایل‌سیستم را می‌گردد و فقط فایلی را می‌پذیرد که «--version» و «--help» را با نشانه‌های OpenCode و ACP تأیید کند؛ فایل‌های هم‌نام نامرتبط رد می‌شوند.',
-  opencodeCheckButton: 'بررسی OpenCode در Termux',
-  opencodeChecking: 'در حال جستجوی کامل Termux…',
-  opencodeInstallButton: 'نصب خودکار OpenCode',
-  opencodeInstalling: 'در حال نصب OpenCode در Termux…',
-  opencodeBusyNote:
-    'ممکن است چند دقیقه یا بیشتر (بسته به سرعت اینترنت) طول بکشد؛ اگر OpenCode واقعی نصب باشد، نصب دوباره انجام نمی‌شود.',
-  opencodeConfirmTitle: 'نصب خودکار OpenCode',
-  opencodeConfirmBody:
-    'ابتدا OpenCode واقعی در Termux جستجو و بررسی می‌شود. اگر پیدا نشد، بسته رسمی «opencode» از مخزن Termux با pkg نصب و سپس دوباره بررسی می‌شود. ادامه می‌دهی؟',
+  opencodeTitle: `بررسی و نصب ${l('OpenCode')}`,
+  opencodeBody: `${l('OpenCode')} باید به‌صورت واقعی در ${l('Termux')} نصب باشد. بررسی، ${l('PATH')} و بسته‌های ${l('Termux')} و فایل‌سیستم را می‌گردد و فقط فایلی را می‌پذیرد که «${l('--version')}» و «${l('--help')}» را با نشانه‌های ${l('OpenCode')} و ${l('ACP')} تأیید کند؛ فایل‌های هم‌نام نامرتبط رد می‌شوند.`,
+  opencodeCheckButton: `بررسی ${l('OpenCode')} در ${l('Termux')}`,
+  opencodeChecking: `در حال جستجوی کامل ${l('Termux')}…`,
+  opencodeInstallButton: `نصب خودکار ${l('OpenCode')}`,
+  opencodeInstalling: `در حال نصب ${l('OpenCode')} در ${l('Termux')}…`,
+  opencodeBusyNote: `ممکن است چند دقیقه یا بیشتر (بسته به سرعت اینترنت) طول بکشد؛ اگر ${l('OpenCode')} واقعی نصب باشد، نصب دوباره انجام نمی‌شود.`,
+  opencodeConfirmTitle: `نصب خودکار ${l('OpenCode')}`,
+  opencodeConfirmBody: `ابتدا ${l('OpenCode')} واقعی در ${l('Termux')} جستجو و بررسی می‌شود. اگر پیدا نشد، بستهٔ رسمی «${l('opencode')}» از مخزن ${l('Termux')} با ${l('pkg')} نصب و سپس دوباره بررسی می‌شود. ادامه می‌دهی؟`,
   opencodeConfirmStart: 'شروع نصب',
-  opencodeFoundTitle: 'OpenCode واقعی پیدا شد (نسخه {version})',
-  opencodeNotFound: 'OpenCode واقعی در Termux پیدا نشد.',
+  opencodeFoundTitle: `${l('OpenCode')} واقعی پیدا شد (نسخه {version})`,
+  opencodeNotFound: `${l('OpenCode')} واقعی در ${l('Termux')} پیدا نشد.`,
   opencodeScanSummary: '{checked} مورد بررسی شد؛ {rejected} مورد هم‌نام/نامعتبر رد شد.',
-  opencodeReasonVersionMarker: 'خروجی --version نشانه OpenCode/نسخه ندارد',
-  opencodeReasonHelpMarker: 'خروجی --help عنوان OpenCode CLI ندارد',
-  opencodeReasonAcpMarker: 'خروجی --help نشانه ACP ندارد',
-  opencodeReasonVersionTimeout: 'اجرای --version بیش از حد طول کشید',
-  opencodeReasonHelpTimeout: 'اجرای --help بیش از حد طول کشید',
+  opencodeReasonVersionMarker: `خروجی ${l('--version')} نشانهٔ ${l('OpenCode')} یا شمارهٔ نسخه را ندارد`,
+  opencodeReasonHelpMarker: `خروجی ${l('--help')} عنوان ${l('OpenCode CLI')} را ندارد`,
+  opencodeReasonAcpMarker: `خروجی ${l('--help')} نشانهٔ ${l('ACP')} را ندارد`,
+  opencodeReasonVersionTimeout: `اجرای ${l('--version')} بیش از حد طول کشید`,
+  opencodeReasonHelpTimeout: `اجرای ${l('--help')} بیش از حد طول کشید`,
   opencodeReasonNotExecutable: 'قابل اجرا نیست',
   opencodeReasonNotFile: 'فایل نیست',
-  opencodeReasonExit: 'اجرای --{flag} با کد {code} ناموفق بود',
+  opencodeReasonExit: 'اجرای {flag} با کد {code} ناموفق بود',
   opencodeMethodLabel: 'روش',
-  opencodePackageLabel: 'بسته Termux',
-  opencodeMethodTermuxPkg: 'بسته رسمی Termux',
+  opencodePackageLabel: `بستهٔ ${l('Termux')}`,
+  opencodeMethodTermuxPkg: `بستهٔ رسمی ${l('Termux')}`,
   opencodeMethodPath: 'PATH',
   opencodeMethodFilesystem: 'جستجوی فایل‌سیستم',
   opencodeRejectedTitle: 'موارد ردشده',
-  opencodeAlreadyInstalled: 'OpenCode از قبل نصب بود و تأیید شد.',
-  opencodeInstalled: 'OpenCode از مخزن رسمی Termux نصب/به‌روزرسانی و تأیید شد.',
-  opencodeCheckFailed: 'بررسی OpenCode ناموفق بود',
-  opencodeInstallFailed: 'نصب خودکار OpenCode ناموفق بود',
-  opencodeTimeout:
-    'بررسی/نصب OpenCode بیش از حد طول کشید. اتصال اینترنت و مخزن Termux را بررسی کن و دوباره تلاش کن.',
-  opencodePkgMissing: 'مدیر بسته Termux (pkg) پیدا نشد؛ Termux را از F-Droid نصب یا به‌روزرسانی کن.',
+  opencodeAlreadyInstalled: `${l('OpenCode')} از قبل نصب بود و تأیید شد.`,
+  opencodeInstalled: `${l('OpenCode')} از مخزن رسمی ${l('Termux')} نصب یا به‌روزرسانی و تأیید شد.`,
+  opencodeCheckFailed: `بررسی ${l('OpenCode')} ناموفق بود`,
+  opencodeInstallFailed: `نصب خودکار ${l('OpenCode')} ناموفق بود`,
+  opencodeTimeout: `بررسی یا نصب ${l('OpenCode')} بیش از حد طول کشید. اتصال اینترنت و مخزن ${l('Termux')} را بررسی کن و دوباره تلاش کن.`,
+  opencodePkgMissing: `مدیر بستهٔ ${l('Termux')} (${l('pkg')}) پیدا نشد؛ ${l('Termux')} را از ${l('F-Droid')} نصب یا به‌روزرسانی کن.`,
   opencodeInstallFailedHint: 'جزئیات خطا و روش‌های نصب دستی پایین آمده است.',
-  opencodeManualHint:
-    'می‌توانی از روش‌های نصب دستی پایین استفاده کنی یا در Termux دستور «pkg install -y opencode» را اجرا کنی.',
-  opencodeMethodsTitle: 'روش‌های واقعی نصب OpenCode در Termux',
-  opencodeMethodsBody:
-    'این دستورها روی Termux/Android تست شده‌اند. روش اول همان روشی است که نصب خودکار استفاده می‌کند.',
-  opencodeMethodPkgTitle: 'مخزن رسمی Termux (پیشنهادی)',
-  opencodeMethodPkgBody:
-    'نصب بسته رسمی opencode از مخزن main؛ وابستگی‌ها (bun، ripgrep و libc++) خودکار نصب می‌شوند.',
-  opencodeMethodAptTitle: 'نصب مستقیم با APT',
-  opencodeMethodAptBody: 'همان بسته رسمی، بدون واسط pkg؛ مناسب وقتی pkg مشکل دارد.',
-  opencodeMethodDebTitle: 'دانلود و نصب فایل .deb',
+  opencodeManualHint: `می‌توانی از روش‌های نصب دستی پایین استفاده کنی یا در ${l('Termux')} دستور «${l('pkg install -y opencode')}» را اجرا کنی.`,
+  opencodeMethodsTitle: `روش‌های واقعی نصب ${l('OpenCode')} در ${l('Termux')}`,
+  opencodeMethodsBody: `این دستورها روی ${l('Termux/Android')} تست شده‌اند. روش اول همان روشی است که نصب خودکار استفاده می‌کند.`,
+  opencodeMethodPkgTitle: `مخزن رسمی ${l('Termux')} (پیشنهادی)`,
+  opencodeMethodPkgBody: `نصب بستهٔ رسمی ${l('opencode')} از مخزن ${l('main')}؛ وابستگی‌ها (${l('bun')}، ${l('ripgrep')} و ${l('libc++')}) خودکار نصب می‌شوند.`,
+  opencodeMethodAptTitle: `نصب مستقیم با ${l('APT')}`,
+  opencodeMethodAptBody: `همان بستهٔ رسمی، بدون واسط ${l('pkg')}؛ مناسب وقتی ${l('pkg')} مشکل دارد.`,
+  opencodeMethodDebTitle: `دانلود و نصب فایل ${l('.deb')}`,
   opencodeMethodDebBody:
     'بسته رسمی را در پوشه جاری دانلود و به‌صورت محلی نصب می‌کند؛ برای شبکه‌های ناپایدار یا نصب آفلاین.',
-  opencodeMethodsNote:
-    'نصب‌کننده‌های رسمی OpenCode (curl/npm/bun) روی Termux کار نمی‌کنند: باینری‌های glibc/musl مخصوص لینوکس‌اند و npm پلتفرم android را رد می‌کند. از روش‌های بالا استفاده کن.',
-
+  opencodeMethodsNote: `نصب‌کننده‌های رسمی ${l('OpenCode')} (${l('curl/npm/bun')}) روی ${l('Termux')} کار نمی‌کنند: باینری‌های ${l('glibc/musl')} مخصوص لینوکس‌اند و ${l('npm')} پلتفرم ${l('android')} را رد می‌کند. از روش‌های بالا استفاده کن.`,
   /* Connect */
   connectTitle: 'اتصال به هاست',
   connectSubtitle: 'با راه‌اندازی خودکار وصل شو، یا کد اتصال را پیست کن / آدرس و توکن را دستی وارد کن.',
@@ -145,21 +128,20 @@ const fa: Dict = {
   connectTabManual: 'ورود دستی',
   connectQuickLabel: 'کد اتصال',
   connectQuickPlaceholder: 'openbotmobile://pair?url=…&token=…',
-  connectQuickHint: 'خروجی «openbot-host pair» یا محتوای QR را اینجا بچسبان.',
+  connectQuickHint: `خروجی «${l('openbot-host pair')}» یا محتوای ${l('QR')} را اینجا بچسبان.`,
   connectUrlLabel: 'آدرس هاست',
   connectUrlPlaceholder: 'http://127.0.0.1:4780',
   connectTokenLabel: 'توکن دسترسی',
-  connectTokenPlaceholder: 'خروجی «openbot-host token» را اینجا بچسبان',
+  connectTokenPlaceholder: `خروجی «${l('openbot-host token')}» را اینجا بچسبان`,
   connectNameLabel: 'نام نمایشی (اختیاری)',
   connectNamePlaceholder: 'هاست گوشی من',
   connectSubmit: 'اتصال و بررسی هاست',
   connectConnecting: 'در حال بررسی هاست…',
-  connectErrorInvalidCode: 'کد اتصال معتبر نیست. کد کامل openbotmobile://pair?... را پیست کن.',
+  connectErrorInvalidCode: `کد اتصال معتبر نیست. کد کامل ${l('openbotmobile://pair?...')} را پیست کن.`,
   connectNeedUrl: 'آدرس هاست را وارد کن.',
   connectNeedToken: 'توکن دسترسی را وارد کن.',
   connectHelpTitle: 'هاست را چطور اجرا کنم؟',
-  connectHelpBody: 'دکمه «راه‌اندازی خودکار» را بزن یا در Termux دستور «openbot-host start» را اجرا کن. اگر هاست اجرا نشده باشد، اتصال برقرار نمی‌شود.',
-
+  connectHelpBody: `دکمهٔ «راه‌اندازی خودکار» را بزن یا در ${l('Termux')} دستور «${l('openbot-host start')}» را اجرا کن. اگر هاست اجرا نشده باشد، اتصال برقرار نمی‌شود.`,
   /* Agents */
   agentsTitle: 'عامل‌ها',
   agentsSearchPlaceholder: 'جستجوی عامل…',
@@ -217,16 +199,16 @@ const fa: Dict = {
   formInstructionsHint: 'این متن در ابتدای هر درخواست به مدل داده می‌شود.',
   formWorkspace: 'نام پوشه کاری',
   formWorkspacePlaceholder: 'اختیاری (پیش‌فرض: شناسه عامل)',
-  formWorkspaceHint: 'پوشه در ~/Openbot_mobile/agents ساخته می‌شود و بعداً قابل تغییر نیست.',
+  formWorkspaceHint: `پوشه در ${l('~/Openbot_mobile/agents')} ساخته می‌شود و بعداً قابل تغییر نیست.`,
   formPin: 'سنجاق در بالای لیست',
   formProvider: 'ارائه‌دهنده',
-  formProviderOpenCodeDesc: 'اجرای OpenCode CLI روی همین گوشی از طریق ACP',
-  formProviderUnavailable: 'OpenCode در دسترس نیست: {error}',
-  formProviderUnavailableHint: 'در تنظیمات «بررسی OpenCode» را بزن یا در Termux دستور «pkg install -y opencode» را اجرا کن؛ سپس هاست را دوباره راه‌اندازی کن.',
+  formProviderOpenCodeDesc: `اجرای ${l('OpenCode CLI')} روی همین گوشی از طریق ${l('ACP')}`,
+  formProviderUnavailable: `${l('OpenCode')} در دسترس نیست: {error}`,
+  formProviderUnavailableHint: `در تنظیمات «بررسی ${l('OpenCode')}» را بزن یا در ${l('Termux')} دستور «${l('pkg install -y opencode')}» را اجرا کن؛ سپس هاست را دوباره راه‌اندازی کن.`,
   formModel: 'مدل',
-  formModelDefault: 'پیش‌فرض OpenCode',
+  formModelDefault: `پیش‌فرض ${l('OpenCode')}`,
   formModelRefresh: 'بروزرسانی لیست مدل‌ها',
-  formModelNone: 'مدلی از OpenCode گزارش نشد؛ مدل پیش‌فرض استفاده می‌شود.',
+  formModelNone: `مدلی از ${l('OpenCode')} گزارش نشد؛ مدل پیش‌فرض استفاده می‌شود.`,
   formModelLoading: 'در حال دریافت مدل‌ها…',
   formEffort: 'میزان تلاش',
   formEffortDefault: 'پیش‌فرض',
@@ -321,7 +303,7 @@ const fa: Dict = {
   filesUpload: 'آپلود فایل',
   filesNewFile: 'فایل جدید',
   filesNewFileTitle: 'ساخت فایل جدید',
-  filesNewFileName: 'مسیر فایل (مثلاً notes/todo.md)',
+  filesNewFileName: `مسیر فایل (مثلاً ${l('notes/todo.md')})`,
   filesNewFileCreate: 'ساخت',
   filesDeleteConfirmTitle: 'حذف «{name}»',
   filesDeleteConfirmBody: 'این مورد برای همیشه از پوشه کاری عامل حذف می‌شود.',
@@ -360,7 +342,7 @@ const fa: Dict = {
   /* Settings */
   settingsTitle: 'تنظیمات',
   settingsConnection: 'اتصال',
-  settingsOpenCode: 'OpenCode در Termux',
+  settingsOpenCode: `${l('OpenCode')} در ${l('Termux')}`,
   settingsHost: 'هاست',
   settingsHostUrl: 'آدرس',
   settingsHostName: 'نام',
@@ -377,7 +359,7 @@ const fa: Dict = {
   settingsAppearance: 'نمایش',
   settingsLanguage: 'زبان',
   settingsLanguageFa: 'فارسی',
-  settingsLanguageEn: 'English',
+  settingsLanguageEn: `${l('English')}`,
   settingsTheme: 'تم',
   settingsThemeSystem: 'سیستم',
   settingsThemeLight: 'روشن',
@@ -394,19 +376,18 @@ const fa: Dict = {
   settingsSecurityData: 'امنیت و داده‌ها',
   settingsRotateToken: 'چرخش توکن امنیتی',
   settingsRotateTokenTitle: 'چرخش توکن',
-  settingsRotateTokenBody: 'برای امنیت بیشتر، توکن هاست را عوض کن. در Termux این دستورها را اجرا کن:',
-  settingsRotateTokenAfter: 'بعد از آن، با QR یا کد اتصال جدید دوباره جفت‌سازی کن.',
+  settingsRotateTokenBody: `برای امنیت بیشتر، توکن هاست را عوض کن. در ${l('Termux')} این دستورها را اجرا کن:`,
+  settingsRotateTokenAfter: `بعد از آن، با ${l('QR')} یا کد اتصال جدید دوباره جفت‌سازی کن.`,
   settingsData: 'داده‌ها',
   settingsClearCache: 'پاک‌کردن کش پیام‌ها و عامل‌ها',
   settingsCacheCleared: 'کش پاک شد',
   settingsOutboxCount: '{count} پیام در صف ارسال آفلاین',
+  settingsTokenLabel: 'توکن',
   settingsToken: 'توکن: {token}',
   settingsAbout: 'درباره',
-  settingsAboutTitle: 'Openbot Mobile',
-  settingsAboutText:
-    'نسخه {version} — نرم‌افزار آزاد با مجوز MIT. الهام‌گرفته از ایده OpenBot؛ این پروژه مستقل است و کد یا دارایی مشترکی با OpenBot ندارد.',
-  settingsTech: 'اپ Expo + هاست محلی Bun/OpenCode ACP',
-
+  settingsAboutTitle: `${l('Openbot Mobile')}`,
+  settingsAboutText: `نسخه {version} — نرم‌افزار آزاد با مجوز ${l('MIT')}. الهام‌گرفته از ایدهٔ ${l('OpenBot')}؛ این پروژه مستقل است و کد یا دارایی مشترکی با ${l('OpenBot')} ندارد.`,
+  settingsTech: `اپ ${l('Expo')} و هاست محلی ${l('Bun/OpenCode ACP')}`,
   /* Logs */
   logsTitle: 'عیب‌یابی',
   logsConnection: 'وضعیت اتصال',
@@ -427,8 +408,8 @@ const fa: Dict = {
   logsPendingMessages: 'پیام‌های در صف',
 
   /* Errors */
-  errNetwork: 'اتصال به هاست برقرار نیست. مطمئن شو «openbot-host start» در Termux اجرا شده است.',
-  errUnauthorized: 'توکن نامعتبر است. دوباره جفت‌سازی کن یا خروجی «openbot-host token» را بررسی کن.',
+  errNetwork: `اتصال به هاست برقرار نیست. مطمئن شو «${l('openbot-host start')}» در ${l('Termux')} اجرا شده است.`,
+  errUnauthorized: `توکن نامعتبر است. دوباره جفت‌سازی کن یا خروجی «${l('openbot-host token')}» را بررسی کن.`,
   errNotFound: 'مورد پیدا نشد.',
   errConflict: 'این عملیات با وضعیت فعلی سازگار نیست.',
   errTooLarge: 'حجم فایل بیشتر از حد مجاز (۱۰ مگابایت) است.',
@@ -436,7 +417,7 @@ const fa: Dict = {
   errTimeout: 'زمان درخواست تمام شد.',
   errServer: 'خطای داخلی هاست.',
   errUnknown: 'خطای ناشناخته',
-  errNoProvider: 'OpenCode در دسترس نیست.',
+  errNoProvider: `${l('OpenCode')} در دسترس نیست.`,
   errApproval: 'ثبت تصمیم تأییدیه ناموفق بود',
 };
 
@@ -545,7 +526,7 @@ const en: Dict = {
   opencodeReasonHelpTimeout: '--help timed out',
   opencodeReasonNotExecutable: 'not executable',
   opencodeReasonNotFile: 'not a file',
-  opencodeReasonExit: '--{flag} exited with code {code}',
+  opencodeReasonExit: '{flag} exited with code {code}',
   opencodeMethodLabel: 'Method',
   opencodePackageLabel: 'Termux package',
   opencodeMethodTermuxPkg: 'Official Termux package',
@@ -828,6 +809,7 @@ const en: Dict = {
   settingsClearCache: 'Clear cached messages and agents',
   settingsCacheCleared: 'Cache cleared',
   settingsOutboxCount: '{count} messages waiting in the offline outbox',
+  settingsTokenLabel: 'Token',
   settingsToken: 'Token: {token}',
   settingsAbout: 'About',
   settingsAboutTitle: 'Openbot Mobile',
@@ -873,7 +855,10 @@ export function translate(lang: Language, key: string, params?: Record<string, s
   let text = dict[key] ?? DICTS.fa[key] ?? key;
   if (params) {
     for (const [k, v] of Object.entries(params)) {
-      text = text.replace(new RegExp(`\\{${k}\\}`, 'g'), String(v));
+      const value = String(v);
+      // Isolate every interpolated value (FSI … PDI) so a Latin name, path or
+      // version cannot flip the direction or punctuation of the sentence.
+      text = text.replace(new RegExp(`\\{${k}\\}`, 'g'), () => (value ? `${FSI}${value}${PDI}` : ''));
     }
   }
   return text;

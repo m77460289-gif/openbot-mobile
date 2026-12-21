@@ -2,9 +2,10 @@
 
 ## ۱. استراتژی
 
-| لایه | ابزار | محل | وضعیت 0.2.1 |
+| لایه | ابزار | محل | وضعیت 0.2.1 (+ bidi روی main) |
 |---|---|---|---|
 | تست‌های خودکار هاست (واحد + یکپارچه با fake ACP) | `bun test` | `apps/host/test` | ✅ ۵۳ تست pass، ۳ skip، ۰ fail |
+| تست‌های خودکار اپ (bidi و i18n) | `bun test` | `apps/mobile/test` | ✅ ۱۰ تست pass، ۰ fail (۳۱ expect) |
 | تست واقعی ACP با OpenCode نصب‌شده | `bun test` با `OPENBOT_REAL_TEST=1` | `apps/host/test/real-opencode.test.ts` | ✅ روی گوشی با OpenCode 2.6.6 pass |
 | Typecheck | TypeScript 6 (`tsc --noEmit`) برای هاست و اپ | `bun run typecheck` | ✅ |
 | باندل اپ | `expo export --platform android --no-bytecode` | `apps/mobile` | ✅ (کانال `release`، ~۲.۶MB، بدون `console.*`/`debugger`) |
@@ -19,15 +20,17 @@
 ```bash
 bun install
 bun run host:test                 # همه تست‌های هاست (سریع، بدون شبکه/مدل)
+bun run mobile:test               # تست‌های bidi/i18n اپ (۱۰ تست)
+bun run test                      # host:test + mobile:test
 bun run typecheck                 # typecheck هاست + اپ
 OPENBOT_REAL_TEST=1 bun test apps/host/test/real-opencode.test.ts   # ~۱۵ ثانیه، مصرف مدل رایگان
 cd apps/mobile && bun run export:android   # تست باندل اندروید
-./scripts/dev.sh test             # همان host:test
+./scripts/dev.sh test             # همان host:test + mobile:test
 ```
 
 > در Termux ممکن است `node` نباشد؛ اسکریپت‌های `package.json` عمداً از `bun node_modules/...` استفاده می‌کنند.
 
-## ۲. پوشش تست‌های خودکار هاست
+## ۲. پوشش تست‌های خودکار هاست و اپ
 
 فایل‌های `apps/host/test/`:
 
@@ -36,6 +39,10 @@ cd apps/mobile && bun run export:android   # تست باندل اندروید
 - **تست‌های جریان هاست (`host-flows.test.ts`)**: چرخه کامل عامل→پیام→استریم→پایان؛ لغو/توقف و پاک‌سازی صف؛ retry پیام ناموفق؛ تأییدیه allow/deny و تغییر حالت ask/auto؛ بازیابی پس از restart (از جمله انتشار مجدد `message.completed` برای پیام کاربرِ ناموفق) و retry؛ حذف عامل با/بدون فایل‌ها؛ آپلود multipart و خام؛ رویدادهای WS و catch-up با `seq`؛ snapshot `agent.status` برای همه عامل‌ها در هر اتصال WebSocket؛ خطاهای احراز هویت.
 - **تست واقعی (`real-opencode.test.ts`)**: با `OPENBOT_REAL_TEST=1` اجرا می‌شود: `PONG` و `SECOND` از مدل واقعی، استفاده مجدد از نشست، لیست مدل‌ها (`opencode/big-pickle`, `opencode/deepseek-v4.1-flash-free`, …)، effortها (`low,high,max,default`) و حالت‌ها (`build,plan`). بدون این متغیر skip می‌شود.
 - **تست‌های راه‌اندازی/تشخیص OpenCode (`opencode-setup.test.ts`)**: پارس خروجی تشخیص/نصب (شامل `REJECTED_ITEM`، `LOG` و redact)، اعتبارسنجی `bash -n` اسکریپت‌های تولیدشده بررسی/نصب و `install-host.sh`/`install-host-remote.sh`، نشانه‌های هویت در `inspectOpenCodeCli` (پذیرش نسخه/help معتبر OpenCode و رد `opencode-pty`/باینری glibc/musl)، و `resolveOpenCodeCli` برای رد کردن نامزد خراب اول `PATH` و یافتن نمونه معتبر بعدی (شامل `~/.opencode/bin/opencode` خراب قبل از `$PREFIX/bin/opencode`).
+
+فایل‌های `apps/mobile/test/` (با `bun test` اجرا می‌شوند و در `apps/mobile/tsconfig.json` از typecheck اپ مستثنا هستند چون `bun:test` تایپ‌های خود را دارد):
+
+- **`bidi.test.ts`**: ایزوله‌سازی `LRI`/`RLI`/`FSI…PDI` و حذف مقدار خالی، تشخیص جهت بلوک‌های فارسی/ترکیبی (حتی با شروع لاتین مثل `OpenCode CLI روی Termux` یا `vc13-smoke-test دریافت شد.`)، لاتین خالص (LTR)، متن خنثی/خالی با fallback، `autoTextStyle`، ایزوله‌شدن پارامترهای `translate()` در هر دو زبان (از جمله حذف پارامتر خالی)، ایزوله‌بودن توکن‌های ثابت لاتین در رشته‌های فارسی و دست‌نخورده‌بودن رشته‌های انگلیسی، و رفتار کلید ناموجود.
 
 در صورت افزودن قابلیت جدید به هاست، تست متناظر در همان فایل‌ها اضافه شود؛ هر باگ بازتولیدشده ابتدا به تست تبدیل شود.
 
@@ -136,6 +143,7 @@ export OPENBOT_MOBILE_DATA="$T/data" OPENBOT_MOBILE_WORKSPACES="$T/ws" OPENBOT_M
 - [x] تغییر زبان فارسی↔انگلیسی → کل رابط بدون ری‌استارت عوض می‌شود؛ جهت چیدمان و فونت تغییر می‌کند. (APK ریلیز vc4؛ باگ ماندن متن فارسی نتیجه «بررسی اتصال» پس از تغییر زبان رفع شد)
 - [x] تم سیستم/روشن/تیره → همه صفحات (شامل Sheet، Toast، Header، StatusBar) هماهنگ می‌شوند. (APK ریلیز vc4: تم روشن و تیره بررسی شد؛ StatusBar و کارت‌ها/دکمه‌ها هماهنگ بودند)
 - [x] بررسی RTL: هیچ متن بریده/ناهم‌تراز در صفحات اصلی نباشد؛ کد/مسیر/URL چپ‌چین بماند؛ اعداد فارسی درست نمایش داده شوند. (اپ در RTL درست بود؛ آکولادهای JSON در ویرایشگر کد جابه‌جا می‌شدند که با `direction: 'ltr'` رفع و در Expo Go تأیید شد)
+- [x] متن ترکیبی فارسی/انگلیسی (bidi، پس از v0.2.1): جزئیات و نتایج تأیید در بخش ۴.۱۰.
 - [x] «بررسی اتصال» → پیام موفقیت با نسخه هاست؛ در حالت آفلاین → پیام خطا. (موفقیت در APK vc4: «اتصال برقرار است (0.1.0)»؛ خطای ترجمه‌شده/آفلاین در Expo Go؛ نتیجه ذخیره و پس از تغییر زبان بازترجمه می‌شود)
 - [ ] «چرخش توکن» → دستورها کپی‌پذیرند؛ پس از rotate، اتصال فعلی باید دوباره pair شود. (Sheet و دستورهای LTR و Toast «کپی شد» — پس از بستن Sheet چون Toast پشت Modal است — در Expo Go تأیید شد؛ اجرای واقعی rotate و pair مجدد تست نشد)
 - [x] «پاک کردن کش» → کش/outbox پاک و داده از سرور دوباره بارگذاری می‌شود. (Expo Go: Toast «کش پاک شد» و بارگذاری مجدد داده)
@@ -175,6 +183,13 @@ export OPENBOT_MOBILE_DATA="$T/data" OPENBOT_MOBILE_WORKSPACES="$T/ws" OPENBOT_M
     - `install-host.sh` — 8,412 بایت — `8fdf34bbdca6026cc064f68329b359592230ca7947b028c1e3f16d9adda808a5`
     - `SHA256SUMS.txt` — 679 بایت — `e669b326e1d00f3dec9cc422da92013b9bdd20b25759cb64abfd490eb5df569d`
   - **تست APK منتشرشده روی دستگاه:** APK دانلودشده `arm64-v8a` با `adb install -r` روی build تستی vc13 نصب شد؛ `firstInstallTime` حفظ شد و SHA-256 فایل `base.apk` نصب‌شده دقیقاً `ee2c29b1…` (همان asset منتشرشده) است. اجرا → اتصال «متصل»، دو عامل و تاریخچه چت بارگذاری شد. از مسیر «تغییر اتصال» → «راه‌اندازی و اتصال خودکار» → تأیید، اسکریپت در Termux `install-host.sh`/`SHA256SUMS.txt` را از Release `v0.2.1` دانلود و بررسی کرد، `host.js` با SHA-256 `5e635625…` نصب شد و هاست از `0.2.0` (PID 32634) به `0.2.1` (PID 28734) ری‌استارت شد؛ `openbot-host doctor` همه ✓، «بررسی اتصال» → «اتصال برقرار است (0.2.1)» و چت `release-vc13-smoke` → «release-vc13-smoke دریافت شد.» (۱۳٬۹۲۳ توکن). `FLAG_SECURE` در تنظیمات/اتصال فعال بود (`screencap` صفر بایت؛ ناوبری با `uiautomator dump` تأیید شد).
+
+### ۴.۱۰ بهبود متن ترکیبی فارسی/انگلیسی (bidi، پس از v0.2.1)
+
+- [x] **تست‌های خودکار:** `bun run mobile:test` → ۱۰ pass، ۰ fail (۳۱ expect)؛ `bun run typecheck` سبز؛ `bun run host:test` بدون تغییر ۵۳ pass/۳ skip؛ `bun run export:android` سبز (باندل ~۲.۶MB).
+- [x] **Expo Go روی Android 12 (`M2102J20SG`)** با کد bidi: کارت OpenCode در تنظیمات (عنوان، توضیح، سه روش نصب، دستورهای LTR، یادداشت `curl`/npm/bun)، کارت اتصال/InfoLine ارائه‌دهنده/توکن، لیست عامل‌ها و بنر آفلاین، هدر «در حال اتصال مجدد… · Openbot Mobile Host»، پیام ترکیبی کاربر `پاسخ کوتاه بده: JSEVT1`/`JSEVT2`/`JSFROZ1` با پاسخ‌های لاتین تک‌خطی (`JSEVT1` و ...) و بلوک تفکر، Alert «فقط در نسخهٔ نصب‌شدهٔ اندروید… (نه در Expo Go)»، صفحه اتصال و تنظیمات در حالت انگلیسی (بدون ایزولهٔ اضافه/جابه‌جایی) بررسی و خوانا بودند؛ نقطه‌گذاری/پرانتز جابه‌جا نشد و دستور/URL/توکن LTR ماند.
+- [x] **رفع‌های کد:** ایزوله‌سازی همهٔ پارامترهای `translate`؛ ایزوله‌سازی توکن‌های لاتین ثابت در رشته‌های `fa` (۳۸۸ کلید همگام `fa`/`en`)؛ جداسازی ردیف‌های ردشدهٔ OpenCode (مسیر LTR + دلیل RTL)؛ جهت خودکار بلوک‌های پویا/خطا/اعلان/Toast/هدر/کارت؛ LTR برای کد/مسیر/URL/خروجی ابزار؛ ایزوله‌سازی inline Markdown؛ اصلاح پیام خروج پرچم (`--{flag} exited with code {code}`)؛ افزودن تست `apps/mobile/test/bidi.test.ts` و اجرای آن در CI (`mobile:test`).
+- [ ] **باقی‌مانده برای نخستین build نسخهٔ بعدی:** تأیید بصری ردیف‌های ردشدهٔ OpenCode در APK واقعی (در Expo Go دکمهٔ بررسی فقط Alert «فقط در نسخهٔ نصب‌شده» می‌دهد و APK منتشرشدهٔ 0.2.1 این تغییرات bidi را ندارد) و کارت ابزار/Approval با مسیر و خروجی ترکیبی.
 
 ### وضعیت اجرای فعلی (۲۰۲۶-۱۲-۲۱)
 

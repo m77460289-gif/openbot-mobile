@@ -13,6 +13,7 @@ import { translate } from '../src/lib/i18n';
 import { DIAGNOSTICS_ENABLED } from '../src/lib/build';
 import { CONN_KEY, connColor } from '../src/lib/status';
 import { monoFont, spacing, usePalette } from '../src/lib/theme';
+import { autoTextStyle } from '../src/lib/bidi';
 
 function preview(value: unknown, max = 240): string {
   let text: string;
@@ -30,6 +31,7 @@ function preview(value: unknown, max = 240): string {
 
 function Row({ label, value, ltr }: { label: string; value: string; ltr?: boolean }) {
   const palette = usePalette();
+  const lang = useSettings((s) => s.language);
   return (
     <View style={styles.kvRow}>
       <Text size={12.5} color={palette.textFaint} style={{ width: 120 }}>
@@ -38,7 +40,12 @@ function Row({ label, value, ltr }: { label: string; value: string; ltr?: boolea
       <Text
         size={12.5}
         color={palette.textMuted}
-        style={[{ flex: 1 }, ltr ? { fontFamily: monoFont, textAlign: 'left', writingDirection: 'ltr' } : null]}
+        style={[
+          { flex: 1 },
+          ltr
+            ? { fontFamily: monoFont, textAlign: 'left', writingDirection: 'ltr' }
+            : autoTextStyle(value, lang === 'fa' ? 'rtl' : 'ltr'),
+        ]}
         selectable
       >
         {value}
@@ -167,7 +174,13 @@ function LogsContent() {
             <Text size={14.5} weight="semi">
               {t(CONN_KEY[status])}
             </Text>
-            <Text size={12} color={palette.textFaint} style={{ flex: 1 }} numberOfLines={1}>
+            <Text
+              size={12}
+              color={palette.textFaint}
+              style={{ flex: 1, fontFamily: monoFont, writingDirection: 'ltr', textAlign: 'left' }}
+              numberOfLines={1}
+              align="left"
+            >
               {connection?.url ?? '—'}
             </Text>
           </View>
@@ -193,22 +206,33 @@ function LogsContent() {
                 ]}
               >
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-                  <Text size={12} weight="semi" color={palette.accent} style={{ fontFamily: monoFont }} align="left">
+                  <Text
+                    size={12}
+                    weight="semi"
+                    color={palette.accent}
+                    style={styles.monoLtr}
+                    align="left"
+                  >
                     #{event.seq ?? '—'}
                   </Text>
-                  <Text size={12} weight="semi" color={palette.text} style={{ flex: 1 }} align="left">
+                  <Text size={12} weight="semi" color={palette.text} style={[styles.monoLtr, { flex: 1 }]} align="left">
                     {event.type}
                   </Text>
-                  <Text size={10.5} color={palette.textFaint} style={{ fontFamily: monoFont }} align="left">
+                  <Text size={10.5} color={palette.textFaint} style={styles.monoLtr} align="left">
                     {(event.ts ?? '').slice(11, 19)}
                   </Text>
                 </View>
                 {event.agentId ? (
-                  <Text size={10.5} color={palette.textFaint} style={{ fontFamily: monoFont }} align="left">
+                  <Text size={10.5} color={palette.textFaint} style={styles.monoLtr} align="left">
                     agent={event.agentId}
                   </Text>
                 ) : null}
-                <Text size={10.5} color={palette.textMuted} style={{ fontFamily: monoFont, lineHeight: 16, marginTop: 4 }} align="left">
+                <Text
+                  size={10.5}
+                  color={palette.textMuted}
+                  style={[styles.monoLtr, { lineHeight: 16, marginTop: 4 }]}
+                  align="left"
+                >
                   {preview(event.data)}
                 </Text>
               </View>
@@ -225,7 +249,12 @@ function LogsContent() {
             <View style={{ marginTop: spacing.sm, gap: 6 }}>
               {outbox.map((item) => (
                 <View key={item.clientMessageId} style={[styles.outboxItem, { backgroundColor: palette.surfaceAlt }]}>
-                  <Text size={11.5} color={palette.textMuted} numberOfLines={2}>
+                  <Text
+                    size={11.5}
+                    color={palette.textMuted}
+                    numberOfLines={2}
+                    style={autoTextStyle(item.text || item.error || item.state, lang === 'fa' ? 'rtl' : 'ltr')}
+                  >
                     {item.state} · {item.error ?? ''} · {item.text || '📎'}
                   </Text>
                 </View>
@@ -253,6 +282,7 @@ export default function LogsScreen() {
 }
 
 const styles = StyleSheet.create({
+  monoLtr: { fontFamily: monoFont, writingDirection: 'ltr', textAlign: 'left' },
   content: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.xxl },
   kvRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, paddingVertical: 3 },
   dot: { width: 9, height: 9, borderRadius: 5 },

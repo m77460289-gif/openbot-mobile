@@ -31,7 +31,7 @@ Everything stays on your phone: agents, chat history, approvals, files, and the 
 | **Files & attachments** | Attach photos and files from the system picker; browse workspace folders; view, edit, create, upload, delete, and share files. |
 | **Offline-first** | SQLite cache, exactly-once outbox (`clientMessageId`), automatic WebSocket reconnect with backoff, and `seq`-based event replay. |
 | **Notifications** | Local notifications when a reply finishes, fails, or needs approval while the app is in the background; tapping one opens that chat. |
-| **Bilingual & themed** | Full Persian (RTL) and English UI, Vazirmatn/Inter fonts, and light / dark / system themes. |
+| **Bilingual & themed** | Full Persian (RTL) and English UI with proper isolation for mixed Persian/English text, Vazirmatn/Inter fonts, and light / dark / system themes. |
 | **Hardened by default** | Token in SecureStore, host bound to `127.0.0.1`, `FLAG_SECURE` on sensitive screens, `allowBackup=false`, cleartext limited to loopback, sensitive permissions blocked, and debug tooling removed from release builds. |
 
 ## Requirements

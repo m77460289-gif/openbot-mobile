@@ -8,6 +8,7 @@ import { Markdown } from './Markdown';
 import { useData } from '../store/data';
 import { useSettings } from '../store/settings';
 import { translate, formatNumber, formatTime } from '../lib/i18n';
+import { autoTextStyle, isolate } from '../lib/bidi';
 import { monoFont, radius, spacing, usePalette } from '../lib/theme';
 
 function statusColor(status: string, palette: ReturnType<typeof usePalette>): string {
@@ -33,14 +34,14 @@ function DetailBlock({ label, value }: { label: string; value: string }) {
   if (!value || value === 'undefined' || value === 'null') return null;
   return (
     <View style={{ marginTop: spacing.sm }}>
-      <Text size={11} weight="semi" color={palette.textFaint} style={{ marginBottom: 4 }} align="left">
+      <Text size={11} weight="semi" color={palette.textFaint} style={{ marginBottom: 4 }}>
         {label}
       </Text>
       <View style={[styles.detailBox, { backgroundColor: palette.codeBg, borderColor: palette.border }]}>
         <Text
           size={11.5}
           color={palette.codeText}
-          style={{ fontFamily: monoFont, lineHeight: 17 }}
+          style={{ fontFamily: monoFont, lineHeight: 17, writingDirection: 'ltr', textAlign: 'left' }}
           align="left"
           selectable
         >
@@ -64,7 +65,11 @@ function stringify(value: unknown): string {
 
 export function ToolCallCard({ part }: { part: ToolCallPart }) {
   const palette = usePalette();
+  const lang = useSettings((s) => s.language);
+  const fallbackDir = lang === 'fa' ? 'rtl' : 'ltr';
   const [open, setOpen] = useState(false);
+  const title = part.title || part.name || 'Tool';
+  const subtitle = [part.kind, part.name].filter(Boolean).join(' · ');
   const color = statusColor(part.status, palette);
   const hasDetails = Boolean(
     part.rawInput !== undefined ||
@@ -82,12 +87,20 @@ export function ToolCallCard({ part }: { part: ToolCallPart }) {
           <Ionicons name={kindIcon(part.kind, part.name)} size={16} color={color} />
         </View>
         <View style={{ flex: 1 }}>
-          <Text size={13.5} weight="semi" numberOfLines={2}>
-            {part.title || part.name || 'Tool'}
+          <Text size={13.5} weight="semi" numberOfLines={2} style={autoTextStyle(title, fallbackDir)}>
+            {title}
           </Text>
-          <Text size={11} color={palette.textFaint} numberOfLines={1} style={{ marginTop: 1 }} align="left">
-            {[part.kind, part.name].filter(Boolean).join(' · ')}
-          </Text>
+          {subtitle ? (
+            <Text
+              size={11}
+              color={palette.textFaint}
+              numberOfLines={1}
+              style={{ marginTop: 1, writingDirection: 'ltr', textAlign: 'left' }}
+              align="left"
+            >
+              {subtitle}
+            </Text>
+          ) : null}
         </View>
         {part.status === 'in_progress' ? (
           <Ionicons name="ellipsis-horizontal-circle" size={17} color={color} />
@@ -115,7 +128,12 @@ export function ToolCallCard({ part }: { part: ToolCallPart }) {
               {part.locations.map((loc, i) => (
                 <View key={i} style={[styles.locationChip, { backgroundColor: palette.surfaceAlt }]}>
                   <Ionicons name="document-outline" size={11} color={palette.textMuted} />
-                  <Text size={11} color={palette.textMuted} align="left" style={{ fontFamily: monoFont }}>
+                  <Text
+                    size={11}
+                    color={palette.textMuted}
+                    align="left"
+                    style={{ fontFamily: monoFont, writingDirection: 'ltr', textAlign: 'left' }}
+                  >
                     {loc.path ?? ''}
                     {loc.line ? `:${loc.line}` : ''}
                   </Text>
@@ -123,8 +141,8 @@ export function ToolCallCard({ part }: { part: ToolCallPart }) {
               ))}
             </View>
           ) : null}
-          <DetailBlock label="INPUT" value={stringify(part.rawInput)} />
-          <DetailBlock label="OUTPUT" value={stringify(part.rawOutput ?? part.content)} />
+          <DetailBlock label={translate(lang, 'chatToolInput')} value={stringify(part.rawInput)} />
+          <DetailBlock label={translate(lang, 'chatToolOutput')} value={stringify(part.rawOutput ?? part.content)} />
         </View>
       ) : null}
     </View>
@@ -152,7 +170,11 @@ function ThinkingBlock({ text, streaming }: { text: string; streaming: boolean }
         <Text
           size={12.5}
           color={palette.textMuted}
-          style={[styles.thinkingText, { borderTopColor: palette.border }]}
+          style={[
+            styles.thinkingText,
+            { borderTopColor: palette.border },
+            autoTextStyle(text, lang === 'fa' ? 'rtl' : 'ltr'),
+          ]}
           selectable
         >
           {text}
@@ -164,6 +186,7 @@ function ThinkingBlock({ text, streaming }: { text: string; streaming: boolean }
 
 function FileChip({ name, path, dark }: { name: string; path: string; dark?: boolean }) {
   const palette = usePalette();
+  const lang = useSettings((s) => s.language);
   return (
     <View
       style={[
@@ -179,9 +202,9 @@ function FileChip({ name, path, dark }: { name: string; path: string; dark?: boo
         size={12}
         color={dark ? palette.bubbleUserText : palette.textMuted}
         numberOfLines={1}
-        style={{ flexShrink: 1 }}
+        style={[{ flexShrink: 1 }, autoTextStyle(name || path, lang === 'fa' ? 'rtl' : 'ltr')]}
       >
-        {name || path}
+        {isolate(name || path)}
       </Text>
     </View>
   );
@@ -208,6 +231,7 @@ interface MessageBubbleProps {
 export function MessageBubble({ message, onRetry, onRetryLocal }: MessageBubbleProps) {
   const palette = usePalette();
   const lang = useSettings((s) => s.language);
+  const fallbackDir = lang === 'fa' ? 'rtl' : 'ltr';
   const outboxItem = useData((s) =>
     message.clientMessageId ? s.outbox.find((o) => o.clientMessageId === message.clientMessageId) : undefined,
   );
@@ -254,7 +278,7 @@ export function MessageBubble({ message, onRetry, onRetryLocal }: MessageBubbleP
                   key={part.id}
                   size={15}
                   color={failed ? palette.danger : palette.bubbleUserText}
-                  style={{ lineHeight: 22 }}
+                  style={[{ lineHeight: 22 }, autoTextStyle(part.text, fallbackDir)]}
                   selectable
                 >
                   {part.text}
@@ -288,7 +312,17 @@ export function MessageBubble({ message, onRetry, onRetryLocal }: MessageBubbleP
           </View>
           {failed ? (
             <View style={styles.failedRow}>
-              <Text size={11.5} color={palette.danger} style={{ flex: 1 }}>
+              <Text
+                size={11.5}
+                color={palette.danger}
+                style={[
+                  { flex: 1 },
+                  autoTextStyle(
+                    message.error || translate(lang, message.status === 'cancelled' ? 'chatCancelled' : 'chatFailed'),
+                    fallbackDir,
+                  ),
+                ]}
+              >
                 {message.error || translate(lang, message.status === 'cancelled' ? 'chatCancelled' : 'chatFailed')}
               </Text>
               <Pressable
@@ -341,8 +375,12 @@ export function MessageBubble({ message, onRetry, onRetryLocal }: MessageBubbleP
           return (
             <View key={part.id} style={[styles.errorBox, { backgroundColor: palette.dangerSoft, borderColor: palette.danger }]}>
               <Ionicons name="alert-circle" size={15} color={palette.danger} />
-              <Text size={12.5} color={palette.danger} style={{ flex: 1 }}>
-                {part.message}
+              <Text
+                size={12.5}
+                color={palette.danger}
+                style={[{ flex: 1 }, autoTextStyle(part.message, fallbackDir)]}
+              >
+                {isolate(part.message)}
               </Text>
             </View>
           );
@@ -355,7 +393,14 @@ export function MessageBubble({ message, onRetry, onRetryLocal }: MessageBubbleP
       {message.status === 'failed' ? (
         <View style={[styles.errorBox, { backgroundColor: palette.dangerSoft, borderColor: palette.danger }]}>
           <Ionicons name="alert-circle" size={15} color={palette.danger} />
-          <Text size={12.5} color={palette.danger} style={{ flex: 1 }}>
+          <Text
+            size={12.5}
+            color={palette.danger}
+            style={[
+              { flex: 1 },
+              autoTextStyle(message.error || translate(lang, 'chatFailed'), fallbackDir),
+            ]}
+          >
             {message.error || translate(lang, 'chatFailed')}
           </Text>
         </View>

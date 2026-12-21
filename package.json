@@ -12,13 +12,14 @@
     "host:serve": "bun run apps/host/src/cli.ts serve",
     "host:start": "bun run apps/host/src/cli.ts start",
     "host:test": "bun test apps/host/test",
+    "mobile:test": "bun test apps/mobile/test",
     "host:typecheck": "bun node_modules/typescript/bin/tsc -p apps/host/tsconfig.json --noEmit",
     "host:build": "bun build apps/host/src/cli.ts --target=bun --outfile=apps/host/dist/host.js",
     "mobile:start": "bun run --cwd apps/mobile start",
     "mobile:android": "bun run --cwd apps/mobile android",
     "mobile:typecheck": "bun run --cwd apps/mobile typecheck",
     "typecheck": "bun run host:typecheck && bun run mobile:typecheck",
-    "test": "bun test apps/host/test"
+    "test": "bun run host:test && bun run mobile:test"
   },
   "devDependencies": {
     "@types/bun": "^1.4.5",
