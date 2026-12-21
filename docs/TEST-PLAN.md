@@ -219,5 +219,5 @@ export OPENBOT_MOBILE_DATA="$T/data" OPENBOT_MOBILE_WORKSPACES="$T/ws" OPENBOT_M
 - چک‌لیست‌های بخش ۴ روی حداقل یک دستگاه Android 12+ (ترجیحاً ۲ دستگاه، یکی Android 14+) بدون نقص بحرانی تأیید شوند.
 - هیچ ابزار خطرناکی در حالت پیش‌فرض بدون تصمیم کاربر اجرا نشود.
 - نصب هاست و اتصال در < ۵ دقیقه برای کاربر جدید (0.2: راه‌اندازی خودکار یک‌ضربه‌ای در ~۳۰ ثانیه).
-- APK انتشار بدون بخش‌های دیباگ، با حداقل مجوزها، امضاشده با کلید vc9 و قابل ارتقا از نسخه قبلی؛ Release با ۴ asset و `SHA256SUMS.txt` معتبر.
+- APK انتشار بدون بخش‌های دیباگ، با حداقل مجوزها، امضاشده با کلید vc9 و قابل ارتقا از نسخه قبلی؛ Release با هشت asset (پنج APK: `arm64-v8a`، `armeabi-v7a`، `x86`، `x86_64`، `universal` + `host.js` + `install-host.sh` + `SHA256SUMS.txt`) و checksumهای معتبر؛ ABIهای هر APK مطابق نام variant.
 - مستندات `README`/`PRD`/`ARCHITECTURE`/`PROTOCOL`/`DATA-MODEL`/`SECURITY`/`DESIGN`/`RELEASE`/`LICENSE-NOTES` همگام با پیاده‌سازی.

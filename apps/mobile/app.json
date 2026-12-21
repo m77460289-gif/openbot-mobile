@@ -19,7 +19,7 @@
     ],
     "android": {
       "package": "app.openbotmobile.mobile",
-      "versionCode": 11,
+      "versionCode": 12,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#6D5DF6"
@@ -95,7 +95,10 @@
         {
           "android": {
             "buildArchs": [
-              "arm64-v8a"
+              "armeabi-v7a",
+              "arm64-v8a",
+              "x86",
+              "x86_64"
             ],
             "enableMinifyInReleaseBuilds": true,
             "enableShrinkResourcesInReleaseBuilds": true,
@@ -106,7 +109,8 @@
         }
       ],
       "./plugins/with-security-hardening",
-      "./plugins/with-release-signing"
+      "./plugins/with-release-signing",
+      "./plugins/with-abi-splits"
     ],
     "experiments": {
       "typedRoutes": false

@@ -14,7 +14,8 @@
 │  │  src/lib         ApiClient، HostSocket، db (expo-sqlite)، i18n،   │  │
 │  │                  build (کانال build)، hostSetup (اسکریپت نصب)     │  │
 │  │  modules/termux-runner  ماژول بومی: اجرای دستور در Termux         │  │
-│  │  plugins/        config pluginها (proxy bypass، hardening، signing)│  │
+│  │  plugins/        config pluginها (proxy bypass، hardening، signing،  │  │
+│  │                  abi splits)                                      │  │
 │  │  SecureStore     آدرس + توکن هاست                                 │  │
 │  │  SQLite          کش عامل/پیام/تأییدیه + outbox + kv               │  │
 │  └───────────────┬───────────────────────────────┬───────────────────┘  │
@@ -80,6 +81,7 @@ apps/mobile/
     with-local-proxy-bypass.js   ساخت LocalProxyBypass.kt و نصب ProxySelector در MainApplication.onCreate
     with-security-hardening.js   network_security_config، backup/data extraction rules، مجوزها، <queries> Termux
     with-release-signing.js      تزریق signingConfigs.release از متغیرهای محیطی (CI)
+    with-abi-splits.js           تزریق splits.abi (چهار ABI + universalApk) در build.gradle
   babel.config.js          حذف console.*/debugger در باندل‌های غیرتوسعه
 ```
 
@@ -203,7 +205,8 @@ apps/mobile/
 | `clientMessageId` اجباری | idempotency در ارسال مجدد/outbox و جلوگیری از پیام تکراری |
 | کامپوننت‌های داخلی + Vazirmatn/Inter | کنترل کامل RTL، وزن کم، بدون وابستگی به UI Kit ناپایدار |
 | راه‌اندازی خودکار هاست از داخل اپ با `RUN_COMMAND` | حذف کلون مخزن و اسکن QR برای کاربر عادی؛ استفاده از همان نصب‌کننده رسمی و بررسی SHA-256؛ ماژول بومی کوچک و محلی بدون وابستگی خارجی |
-| حذف QR/دوربین و وابستگی‌های بلااستفاده | کاهش شدید حجم APK (~۱۳۶MB → ~۲۳MB) و سطح مجوزها؛ اتصال با کد اتصال/دستی کافی است |
+| حذف QR/دوربین و وابستگی‌های بلااستفاده | کاهش شدید حجم APK (~۱۳۶MB → ~۲۳MB برای arm64) و سطح مجوزها؛ اتصال با کد اتصال/دستی کافی است |
+| ABI splits + APK universal | هر معماری APK جدا و کم‌حجم می‌گیرد (`arm64-v8a`، `armeabi-v7a`، `x86`، `x86_64`)؛ `universal` برای وقتی معماری دستگاه معلوم نیست؛ همه هم‌نسخه، هم‌versionCode و هم‌امضا |
 | حذف `console.*`/`debugger` و بخش عیب‌یابی در buildهای غیر `dev` | جلوگیری از نشت اطلاعات و کاهش سطح حمله در نسخه‌های عمومی؛ حفظ قابلیت عیب‌یابی در توسعه |
 | config pluginهای امنیتی/امضا به‌جای ویرایش دستی `android/` | `android/` تولیدشده و gitignored است؛ prebuild در CI و EAS همان تغییرات را بازتولید می‌کند |
 | GitHub Actions با امضای release (کلید vc9) | build/انتشار تکرارپذیر و خودکار بدون وابستگی به EAS؛ ارتقای مستقیم از v0.1.0؛ کلید فقط در Secrets |

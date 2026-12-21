@@ -11,7 +11,7 @@
 | نسخه | 0.2 |
 | تاریخ | 2026-12-21 |
 | وضعیت | MVP 0.1 منتشرشده؛ 0.2 در حال انتشار |
-| پلتفرم MVP | Android 12+ (arm64) |
+| پلتفرم MVP | Android 7.0+ (minSdk 24؛ تست‌شده روی Android 12–16)؛ چهار ABI + `universal` |
 | مجوز کد پروژه | MIT (کد اصلی؛ بدون کپی از کد OpenBot) |
 | مدل انتشار | رایگان (Play Store + APK مستقیم) |
 | مسیر محصول | اپ مستقل روی گوشی + هاست محلی Termux + CLI روی گوشی |
@@ -83,10 +83,10 @@
 ### نسخه 0.2 (P0 — انتشار عمومی، منتشرشده)
 - **راه‌اندازی خودکار هاست از داخل اپ:** بعد از دانلود APK از GitHub، کاربر بدون کلون مخزن و بدون اسکن QR با یک دکمه هاست را در Termux نصب، بررسی (SHA-256)، اجرا و به آن وصل می‌شود.
 - **حذف اسکنر QR/دوربین:** اتصال با کد اتصال (`openbotmobile://pair?...`) یا آدرس/توکن دستی؛ حذف `expo-camera`، `expo-haptics`، `expo-intent-launcher`، `expo-localization` و صفحه `scan`.
-- **APK کوچک‌تر:** فقط `arm64-v8a`، R8/minify، shrinkResources، legacy packaging؛ حجم از ~۱۳۶MB (0.1) به ~۲۳MB (0.2) کاهش یافت.
+- **APK کوچک‌تر با پوشش همه معماری‌ها:** R8/minify، shrinkResources، legacy packaging و ABI splits: پنج APK هم‌نسخه (`arm64-v8a` حدود ۲۳MB، `armeabi-v7a`، `x86`، `x86_64` و `universal` شامل هر چهار ABI)؛ حجم هر APK معماری نسبت به نسخه 0.1 (~۱۳۶MB) به‌شدت کمتر است.
 - **بدون بخش‌های دیباگ در buildهای انتشار:** صفحه عیب‌یابی/`/logs` و `console.*`/`debugger` فقط در کانال `dev`؛ buildهای `preview`/`release` (از جمله Pre-releaseها) بدون آن‌ها ساخته می‌شوند.
 - **سخت‌سازی امنیتی:** حداقل مجوزها + مسدودسازی مجوزهای حساس، `network_security_config` (cleartext فقط loopback)، `allowBackup=false` و حذف بکاپ/انتقال داده، `FLAG_SECURE` روی صفحات حساس، bypass پروکسی VPN برای loopback، سرویس نتیجه Termux غیرصادرشده، بررسی SHA-256 بسته‌های هاست.
-- **انتشار خودکار:** GitHub Actions (`.github/workflows/android-release.yml`) نسخه‌های تست (Pre-release) و نهایی را با امضای release (همان کلید vc9) می‌سازد و APK + `host.js` + `install-host.sh` + `SHA256SUMS.txt` را منتشر می‌کند.
+- **انتشار خودکار:** GitHub Actions (`.github/workflows/android-release.yml`) نسخه‌های تست (Pre-release) و نهایی را با امضای release (همان کلید vc9) می‌سازد و پنج APK (چهار ABI + `universal`) + `host.js` + `install-host.sh` + `SHA256SUMS.txt` را منتشر می‌کند.
 
 ### V1 (بعد از MVP)
 - کانال‌های چندعاملی: چت مشترک، مالکیت وظیفه، ارجاع کار، حافظه مشترک.
@@ -232,11 +232,11 @@
 ```
 
 - **اپ:** Expo SDK 58، React Native 0.88، TypeScript، Expo Router، Zustand (سه استور `settings`/`session`/`data`)، کامپوننت‌های سبک داخلی با دیزاین سیستم اختصاصی، `marked` برای Markdown، `expo-sqlite`، `expo-secure-store`، `expo-notifications`، `expo-document-picker`، `expo-image-picker` (فقط گالری/Photo Picker)، `expo-file-system`، `expo-sharing`، `expo-clipboard`، `expo-font` (Vazirmatn/Inter)، `expo-linking`، ماژول بومی محلی `modules/termux-runner` (اجرای دستور در Termux با `RUN_COMMAND`). وابستگی‌های `expo-camera`، `expo-haptics`، `expo-intent-launcher` و `expo-localization` در 0.2 حذف شدند.
-- **config pluginها:** `with-local-proxy-bypass.js` (bypass پروکسی VPN برای loopback)، `with-security-hardening.js` (network security config، بکاپ/انتقال داده، مجوزها، `<queries>`)، `with-release-signing.js` (تزریق امضای release از متغیرهای محیطی در CI).
+- **config pluginها:** `with-local-proxy-bypass.js` (bypass پروکسی VPN برای loopback)، `with-security-hardening.js` (network security config، بکاپ/انتقال داده، مجوزها، `<queries>`)، `with-release-signing.js` (تزریق امضای release از متغیرهای محیطی در CI)، `with-abi-splits.js` (تولید پنج APK: چهار ABI + universal).
 - **هاست:** Bun + TypeScript، `Bun.serve` (HTTP + WebSocket)، `bun:sqlite`، `Bun.spawn`، Zod، ACP JSON-RPC.
 - **ارتباط:** `127.0.0.1:4780` (قابل تنظیم) + WebSocket؛ توکن تصادفی ۲۵۶ بیتی.
 - **CLI:** `opencode acp` در پوشه کاری عامل؛ یک پروسه به‌ازای هر عامل فعال (با سقف هم‌زمانی) یا یک پروسه با چند نشست — در فاز ۰ تصمیم نهایی گرفته می‌شود.
-- **ساخت/انتشار:** GitHub Actions (`.github/workflows/android-release.yml`) با JDK 17، Android SDK 37، NDK 27.1.12297006 و CMake 3.30.5؛ EAS Build به‌عنوان مسیر جایگزین باقی مانده است. APK فقط `arm64-v8a` و امضاشده با کلید EAS نسخه vc9 است.
+- **ساخت/انتشار:** GitHub Actions (`.github/workflows/android-release.yml`) با JDK 17، Android SDK 37، NDK 27.1.12297006 و CMake 3.30.5؛ EAS Build به‌عنوان مسیر جایگزین باقی مانده است. APKها برای چهار ABI (`arm64-v8a`، `armeabi-v7a`، `x86`، `x86_64`) به‌صورت جداگانه و `universal` ساخته می‌شوند و با کلید EAS نسخه vc9 امضا می‌شوند.
 
 ---
 
@@ -299,8 +299,8 @@
 - **کارایی:** شروع سرد اپ < ۲s؛ باز کردن چت از cache < ۳۰۰ms؛ تأخیر استریم محلی < ۱۵۰ms.
 - **پایداری:** اتصال مجدد خودکار؛ بازیابی نشست بعد از ری‌استارت هاست؛ بدون پیام تکراری.
 - **مصرف منابع:** هاست idle < ۱۰۰MB RAM (به‌جز CLI)؛ سقف هم‌زمانی پیش‌فرض ۲ turn؛ نشست‌های idle بعد از ۱۵ دقیقه بسته شوند.
-- **سازگاری:** Android 12–16؛ arm64؛ RTL/LTR؛ فونت سیستم.
-- **اندازه و توزیع (0.2):** APK تک‌معماری (`arm64-v8a`) با R8/minify و shrinkResources حدود ۲۳MB (در برابر ~۱۳۶MB نسخه 0.1)؛ بسته هاست ~۱۷۵KB؛ انتشار خودکار با GitHub Actions و بررسی checksum.
+- **سازگاری:** Android 7.0+ (minSdk 24؛ تست‌شده روی Android 12–16)؛ چهار ABI (`arm64-v8a`، `armeabi-v7a`، `x86`، `x86_64`) + `universal`؛ RTL/LTR؛ فونت سیستم.
+- **اندازه و توزیع (0.2):** پنج APK با ABI splits، R8/minify و shrinkResources: `arm64-v8a` حدود ۲۳MB (در برابر ~۱۳۶MB نسخه 0.1)، سه APK معماری دیگر هم‌اندازه/کوچک‌تر و `universal` شامل هر چهار ABI (بزرگ‌تر)؛ بسته هاست ~۱۷۵KB؛ انتشار خودکار با GitHub Actions و بررسی checksum.
 - **قابلیت نگهداری:** کد TypeScript با تست؛ مستندات معماری/پروتکل.
 
 ---
@@ -338,7 +338,7 @@
 | وابستگی به Termux | بالا | آنبوردینگ شفاف + راه‌اندازی خودکار یک‌ضربه‌ای؛ V2 هاست داخلی |
 | رد شدن راه‌اندازی خودکار به‌دلیل مجوز/تنظیم Termux | متوسط | درخواست مجوز RUN_COMMAND در اپ، تشخیص `allow-external-apps` و نمایش دستور رفع، مسیر دستی جایگزین |
 | دستکاری بسته هاست در دانلود | متوسط | HTTPS + بررسی SHA-256 نصب‌کننده و `host.js`؛ امضای دیجیتال بسته در آینده |
-| حجم/مجوزهای زیاد APK | متوسط | فقط arm64، R8/minify، حذف وابستگی‌های بلااستفاده، مسدودسازی مجوزهای حساس |
+| حجم/مجوزهای زیاد APK | متوسط | ABI splits (چهار معماری + universal)، R8/minify، حذف وابستگی‌های بلااستفاده، مسدودسازی مجوزهای حساس |
 | کشته‌شدن پروسه در پس‌زمینه | بالا | wake-lock، اعلان دائمی، battery optimization، reconnect |
 | محدودیت ACP | متوسط | اسپایک فاز ۰؛ fallback به API سرور OpenCode |
 | امنیت localhost | متوسط | توکن، تأییدیه، sandbox مسیر، redact |
@@ -367,7 +367,7 @@
 - **اعلان‌ها:** اعلان محلی سمت اپ با `expo-notifications`؛ یکپارچه‌سازی `termux-notification` سمت هاست در MVP پیاده نشد (گزینه آینده).
 
 ### وضعیت پیاده‌سازی 0.2
-- اپ: راه‌اندازی خودکار هاست (`AutoHostSetup` + `hostSetup.ts` + ماژول `termux-runner`)، حذف اسکنر QR/دوربین و وابستگی‌های بلااستفاده، بخش «امنیت و داده‌ها»، پنهان‌سازی عیب‌یابی و حذف `console.*`/`debugger` در build غیر `dev`، `FLAG_SECURE`، سخت‌سازی manifest/شبکه/بکاپ، APK ~۲۳MB فقط arm64.
+- اپ: راه‌اندازی خودکار هاست (`AutoHostSetup` + `hostSetup.ts` + ماژول `termux-runner`)، حذف اسکنر QR/دوربین و وابستگی‌های بلااستفاده، بخش «امنیت و داده‌ها»، پنهان‌سازی عیب‌یابی و حذف `console.*`/`debugger` در build غیر `dev`، `FLAG_SECURE`، سخت‌سازی manifest/شبکه/بکاپ، پنج APK با ABI splits (`arm64-v8a` ~۲۳MB + `armeabi-v7a`/`x86`/`x86_64` + `universal`).
 - هاست: نسخه 0.2.0 (`HOST_VERSION`)، نصب‌کننده مستقل `install-host-remote.sh` با بررسی SHA-256.
 - انتشار: workflow `android-release.yml` (GitHub Actions) با امضای release هم‌کلید vc9؛ نسخه `0.2.0-rc.1` (vc10) منتشر و روی دستگاه تست شد (نصب ارتقایی، راه‌اندازی خودکار، اتصال، چت، FLAG_SECURE، پنهان‌بودن عیب‌یابی، اتصال/چت با VPN روشن).
 - موارد باز: تست‌های خودکار UI، انتشار Play Store، امضای دیجیتال بسته‌های انتشار (خارج از محدوده 0.2).

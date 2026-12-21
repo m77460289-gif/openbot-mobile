@@ -24,9 +24,9 @@
 - **آفلاین:** کش عامل‌ها/پیام‌ها/تأییدیه‌ها در SQLite اپ؛ Outbox با `clientMessageId` و ارسال دقیقاً یک‌بار؛ اتصال مجدد خودکار WebSocket با Backoff؛ همگام‌سازی رویدادها با `seq`
 - **اعلان‌ها:** اعلان محلی برای پایان پاسخ/خطا/درخواست تأیید وقتی اپ در پس‌زمینه است؛ لمس اعلان چت را باز می‌کند
 - **فارسی/RTL:** رابط کامل دوزبانه فارسی/انگلیسی (پیش‌فرض فارسی)، وزیرمتن/Inter، تم روشن/تیره/سیستم
-- **امنیت و داده‌ها:** بخش «امنیت و داده‌ها» در تنظیمات (چرخش توکن، پاک‌کردن کش، قطع اتصال)؛ `FLAG_SECURE` روی صفحات حساس؛ `allowBackup=false`؛ cleartext فقط برای loopback؛ مجوزهای حساس مسدود؛ APK فقط `arm64-v8a` با R8/minify
+- **امنیت و داده‌ها:** بخش «امنیت و داده‌ها» در تنظیمات (چرخش توکن، پاک‌کردن کش، قطع اتصال)؛ `FLAG_SECURE` روی صفحات حساس؛ `allowBackup=false`؛ cleartext فقط برای loopback؛ مجوزهای حساس مسدود؛ APKهای تفکیک‌شده بر اساس معماری (`arm64-v8a`، `armeabi-v7a`، `x86`، `x86_64`) + `universal` با R8/minify
 - **بدون بخش‌های دیباگ در انتشار:** صفحه «عیب‌یابی»/`/logs` و `console.*`/`debugger` فقط در buildهای داخلی (`dev`) هستند و در buildهای `preview`/`release` حذف/پنهان می‌شوند
-- **APK کوچک‌تر:** حذف `expo-camera`، `expo-haptics`، `expo-intent-launcher`، `expo-localization`، حذف صفحه اسکن، فقط ABI `arm64-v8a`، R8 + shrinkResources + legacy packaging
+- **APK کوچک‌تر:** حذف `expo-camera`، `expo-haptics`، `expo-intent-launcher`، `expo-localization`، حذف صفحه اسکن، R8 + shrinkResources + legacy packaging؛ هر APK معماری فقط کتابخانه‌های همان ABI را دارد (arm64 حدود ۲۳MB) و APK `universal` هر چهار ABI را یک‌جا دارد
 
 جزئیات کامل در `docs/PRD.md`.
 
@@ -36,7 +36,17 @@
 
 ### ۱) نصب اپ
 
-APK آخرین نسخه را از [GitHub Releases](https://github.com/m77460289-gif/openbot-mobile/releases/latest) دانلود و نصب کن (`openbot-mobile-<version>-vc<code>.apk`). نسخه ۰.۲ فقط `arm64-v8a` است.
+APK آخرین نسخه را از [GitHub Releases](https://github.com/m77460289-gif/openbot-mobile/releases/latest) دانلود و نصب کن. هر انتشار پنج APK هم‌نسخه و هم‌امضا دارد:
+
+| فایل | مناسب برای |
+|---|---|
+| `openbot-mobile-<version>-vc<code>-arm64-v8a.apk` | گوشی‌های اندروید مدرن ۶۴بیتی (پیشنهادی برای اکثر گوشی‌ها؛ کم‌حجم‌ترین) |
+| `openbot-mobile-<version>-vc<code>-armeabi-v7a.apk` | گوشی‌های قدیمی‌تر ۳۲بیتی ARM |
+| `openbot-mobile-<version>-vc<code>-x86.apk` | شبیه‌ساز/دستگاه‌های x86 |
+| `openbot-mobile-<version>-vc<code>-x86_64.apk` | شبیه‌ساز/دستگاه‌های x86_64 |
+| `openbot-mobile-<version>-vc<code>-universal.apk` | هر چهار معماری در یک فایل (بزرگ‌تر؛ اگر مطمئن نیستی کدام را می‌خواهی) |
+
+همه APKها حداقل Android 7.0 (minSdk 24) می‌خواهند و روی Android 12 تست شده‌اند؛ checksum همه فایل‌ها در `SHA256SUMS.txt` است.
 
 ### ۲) راه‌اندازی خودکار هاست (پیشنهادی)
 
@@ -103,7 +113,7 @@ Openbot_mobile/
   apps/
     mobile/                 اپ Expo / React Native (app/ routes، src/lib، src/store، src/components)
       modules/termux-runner ماژول بومی محلی برای اجرای دستور در Termux (RUN_COMMAND)
-      plugins/              config pluginها: local-proxy-bypass، security-hardening، release-signing
+      plugins/              config pluginها: local-proxy-bypass، security-hardening، release-signing، abi-splits
     host/                   هاست Bun (server، runtime، store، acp، files، cli)
   packages/
     contracts/              تایپ‌ها، ثابت‌ها و پارس payload اتصال (مشترک اپ و هاست)
@@ -154,7 +164,7 @@ bun run export:android        # خروجی در dist/ (با --no-bytecode)
 
 ## انتشار خودکار (GitHub Actions)
 
-workflow `.github/workflows/android-release.yml` روی push تگ‌های `v*` یا `workflow_dispatch` (با ورودی‌های `version`، `version_code`، `tag`، `prerelease`، `publish`، `release_base`) اجرا می‌شود: typecheck + تست هاست + build هاست، prebuild اندروید، `assembleRelease` با امضای release، بررسی گواهی با `apksigner`، ساخت `SHA256SUMS.txt` و انتشار GitHub Release با فایل‌های `openbot-mobile-<version>-vc<code>.apk`، `host.js`، `install-host.sh` و `SHA256SUMS.txt`. نسخه‌های حاوی `-` (مثل `0.2.0-rc.1`) به‌صورت Pre-release منتشر می‌شوند. جزئیات و Secrets در `docs/RELEASE.md`.
+workflow `.github/workflows/android-release.yml` روی push تگ‌های `v*` یا `workflow_dispatch` (با ورودی‌های `version`، `version_code`، `tag`، `prerelease`، `publish`، `release_base`) اجرا می‌شود: typecheck + تست هاست + build هاست، prebuild اندروید، `assembleRelease` با امضای release و ABI splits (پنج APK: `arm64-v8a`، `armeabi-v7a`، `x86`، `x86_64`، `universal`)، بررسی گواهی و ABIهای هر APK با `apksigner`/`unzip`، ساخت `SHA256SUMS.txt` و انتشار GitHub Release با فایل‌های `openbot-mobile-<version>-vc<code>-<abi>.apk`، `host.js`، `install-host.sh` و `SHA256SUMS.txt`. نسخه‌های حاوی `-` (مثل `0.2.0-rc.1`) به‌صورت Pre-release منتشر می‌شوند. جزئیات و Secrets در `docs/RELEASE.md`.
 
 ---
 

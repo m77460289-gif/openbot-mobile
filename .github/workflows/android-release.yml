@@ -195,21 +195,52 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          APK="apps/mobile/android/app/build/outputs/apk/release/app-release.apk"
-          test -f "$APK"
-          APK_NAME="openbot-mobile-${BUILD_VERSION}-vc${BUILD_VERSION_CODE}.apk"
-          cp "$APK" "dist/${APK_NAME}"
+          OUT_DIR="apps/mobile/android/app/build/outputs/apk/release"
+          ABIS=(arm64-v8a armeabi-v7a x86 x86_64)
+          APK_NAMES=()
+          for abi in "${ABIS[@]}" universal; do
+            src="${OUT_DIR}/app-${abi}-release.apk"
+            if [ ! -f "$src" ]; then
+              echo "::error::Missing expected APK: $src"
+              ls -la "$OUT_DIR" || true
+              exit 1
+            fi
+            name="openbot-mobile-${BUILD_VERSION}-vc${BUILD_VERSION_CODE}-${abi}.apk"
+            cp "$src" "dist/${name}"
+            APK_NAMES+=("${name}")
+          done
           cp apps/host/dist/host.js dist/host.js
           cp scripts/install-host-remote.sh dist/install-host.sh
           chmod +x dist/install-host.sh
           (
             cd dist
-            sha256sum "${APK_NAME}" host.js install-host.sh > SHA256SUMS.txt
+            sha256sum "${APK_NAMES[@]}" host.js install-host.sh > SHA256SUMS.txt
           )
           APKSIGNER="$(find "${ANDROID_HOME}/build-tools" -name apksigner -type f | sort -V | tail -n1)"
-          if [ -n "${APKSIGNER}" ]; then
-            "${APKSIGNER}" verify --print-certs "dist/${APK_NAME}" | head -n 5
-          fi
+          test -n "${APKSIGNER}"
+          EXPECTED_CERT_SHA256="86214ba845c21d69299bddb0ca2238c5fc25641d138a5777cc0e6c227c9bf73f"
+          for name in "${APK_NAMES[@]}"; do
+            apk="dist/${name}"
+            cert="$("${APKSIGNER}" verify --print-certs "$apk" | sed -n 's/^V2 Signer: certificate SHA-256 digest: //p' | head -n1)"
+            if [ "$cert" != "$EXPECTED_CERT_SHA256" ]; then
+              echo "::error::${name} has unexpected signing certificate: ${cert:-none}"
+              exit 1
+            fi
+            actual_abis="$(unzip -Z1 "$apk" | sed -n 's#^lib/\([^/]*\)/.*#\1#p' | LC_ALL=C sort -u | tr '\n' ' ' | sed 's/ $//')"
+            case "$name" in
+              *-universal.apk) expected_abis="arm64-v8a armeabi-v7a x86 x86_64" ;;
+              *-arm64-v8a.apk) expected_abis="arm64-v8a" ;;
+              *-armeabi-v7a.apk) expected_abis="armeabi-v7a" ;;
+              *-x86.apk) expected_abis="x86" ;;
+              *-x86_64.apk) expected_abis="x86_64" ;;
+              *) echo "::error::Unexpected APK name: $name"; exit 1 ;;
+            esac
+            if [ "$actual_abis" != "$expected_abis" ]; then
+              echo "::error::${name} contains ABIs '${actual_abis}', expected '${expected_abis}'"
+              exit 1
+            fi
+            echo "${name}: cert=${cert} abis=${actual_abis}"
+          done
           ls -la dist
           cat dist/SHA256SUMS.txt
 
@@ -227,7 +258,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          APK_NAME="openbot-mobile-${BUILD_VERSION}-vc${BUILD_VERSION_CODE}.apk"
           cat > release-notes.md <<EOF
           ## Openbot Mobile ${BUILD_VERSION}
 
@@ -236,13 +266,19 @@ jobs:
           ### Highlights
           - Automatic host setup: the app downloads the host bundle from this release on GitHub, verifies its SHA-256 checksum, installs and starts it inside Termux and connects automatically.
           - Release builds hide diagnostics/logs and strip debug logging; debug builds remain internal.
-          - Smaller, hardened arm64 APK: single ABI, R8 minification + resource shrinking, blocked sensitive permissions, restricted cleartext traffic (loopback only), backups disabled, FLAG_SECURE on sensitive screens.
+          - Hardened APKs for four CPU architectures plus a universal build: R8 minification + resource shrinking, blocked sensitive permissions, restricted cleartext traffic (loopback only), backups disabled, FLAG_SECURE on sensitive screens.
 
           ### Assets
-          - \`${APK_NAME}\` — signed release APK (arm64-v8a, Android 8+)
+          - \`openbot-mobile-${BUILD_VERSION}-vc${BUILD_VERSION_CODE}-arm64-v8a.apk\` — signed release APK for modern 64-bit ARM phones (recommended for most devices)
+          - \`openbot-mobile-${BUILD_VERSION}-vc${BUILD_VERSION_CODE}-armeabi-v7a.apk\` — signed release APK for older 32-bit ARM devices
+          - \`openbot-mobile-${BUILD_VERSION}-vc${BUILD_VERSION_CODE}-x86.apk\` — signed release APK for x86 emulators/devices
+          - \`openbot-mobile-${BUILD_VERSION}-vc${BUILD_VERSION_CODE}-x86_64.apk\` — signed release APK for x86_64 emulators/devices
+          - \`openbot-mobile-${BUILD_VERSION}-vc${BUILD_VERSION_CODE}-universal.apk\` — signed release APK containing all four ABIs (larger; use if unsure which variant you need)
           - \`host.js\` — Openbot host bundle
           - \`install-host.sh\` — standalone host installer (downloads \`host.js\` + verifies SHA-256)
-          - \`SHA256SUMS.txt\` — checksums for the APK, host bundle and installer
+          - \`SHA256SUMS.txt\` — checksums for all APKs, host bundle and installer
+
+          All APKs require Android 7.0+ (minSdk 24; tested on Android 12), share the same versionCode and are signed with the same release certificate (SHA-256 \`86214ba845c21d69299bddb0ca2238c5fc25641d138a5777cc0e6c227c9bf73f\`).
 
           ### Manual host installation (Termux)
           \`\`\`bash
@@ -253,6 +289,12 @@ jobs:
           EOF
           if gh release view "${RELEASE_TAG}" >/dev/null 2>&1; then
             gh release upload "${RELEASE_TAG}" dist/* --clobber
+            for existing in $(gh release view "${RELEASE_TAG}" --json assets --jq '.assets[].name'); do
+              if [ ! -f "dist/${existing}" ]; then
+                echo "Removing stale release asset: ${existing}"
+                gh release delete-asset "${RELEASE_TAG}" "${existing}" --yes
+              fi
+            done
             if [ "${IS_PRERELEASE}" = "true" ]; then
               gh release edit "${RELEASE_TAG}" --title "Openbot Mobile ${BUILD_VERSION}" --notes-file release-notes.md --prerelease
             else

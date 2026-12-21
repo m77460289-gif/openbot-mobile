@@ -33,7 +33,7 @@
 - **همگام‌سازی نسخه:** `version` اپ در `apps/mobile/app.json`، `version` ریشه و `HOST_VERSION` در `packages/contracts/src/index.ts` را هم‌راستا نگه دار.
 - **قراردادها:** تغییرات تایپ/ثابت مشترک را در `packages/contracts` انجام بده تا اپ و هاست هم‌زمان به‌روز شوند.
 - **اعتبارسنجی:** پس از تغییرات، حداقل `bun run typecheck` و `bun run host:test` را اجرا کن؛ برای تغییرات اپ، `cd apps/mobile && bun run export:android` را هم بررسی کن.
-- **انتشار:** انتشار رسمی فقط از طریق GitHub Actions (`.github/workflows/android-release.yml`) با کلید امضای EAS (vc9) انجام می‌شود؛ نسخه‌های تست با پسوند `-rc.N` به‌صورت Pre-release و با همان کانال `release` (بدون بخش‌های دیباگ) ساخته می‌شوند. `versionCode` هر انتشار باید از نسخه قبلی بزرگ‌تر باشد.
+- **انتشار:** انتشار رسمی فقط از طریق GitHub Actions (`.github/workflows/android-release.yml`) با کلید امضای EAS (vc9) انجام می‌شود؛ هر انتشار پنج APK دارد (چهار ABI با ABI splits + `universal`) و همه باید هم‌versionCode و هم‌امضا باشند؛ `android.buildArchs` در `app.json` و `SPLIT_ABIS` در `plugins/with-abi-splits.js` را هم‌گام نگه دار. نسخه‌های تست با پسوند `-rc.N` به‌صورت Pre-release و با همان کانال `release` (بدون بخش‌های دیباگ) ساخته می‌شوند. `versionCode` هر انتشار باید از نسخه قبلی بزرگ‌تر باشد.
 - **کانال build:** `EXPO_PUBLIC_BUILD_CHANNEL` را در buildهای انتشار روی `release` نگه دار؛ بخش‌های عیب‌یابی/لاگ فقط در کانال `dev` مجاز هستند.
 - **امنیت:** توکن، رمز، فایل امضا، APK/AAB و فایل‌های `.env` را هرگز commit نکن.
 - **خروجی‌های تولیدی:** `graphify-out/`، `node_modules/`، `dist/`، `coverage/` و خروجی‌های build در `.gitignore` هستند و نباید وارد git شوند.
