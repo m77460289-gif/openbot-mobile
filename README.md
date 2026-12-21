@@ -36,7 +36,7 @@ Everything stays on your phone: agents, chat history, approvals, files, and the 
 
 ## Requirements
 
-- Android 7.0 (API 24) or newer; tested on Android 12–16.
+- Android 7.0 (API 24) or newer; tested on Android 12–16, built against Android 17 (`compileSdk 37`) and 16 KB page-size ready.
 - [Termux](https://f-droid.org/packages/com.termux/) from F-Droid (not the outdated Play Store build) opened at least once.
 - Internet access for package installation and model requests.
 - OpenCode — installed for you by the app or the host installer, or manually with `pkg install -y opencode`.
@@ -54,6 +54,20 @@ Get the latest APK from [GitHub Releases](https://github.com/m77460289-gif/openb
 | `openbot-mobile-<version>-vc<code>-universal.apk` | All four ABIs in one file (larger) |
 
 Each release also ships `host.js`, `install-host.sh`, and `SHA256SUMS.txt`. Verify downloads with `sha256sum -c SHA256SUMS.txt`.
+
+### Installing on Android 16/17
+
+Openbot Mobile is distributed directly, outside Google Play. On Android 16/17 you may see a Play Protect warning or Android's new developer-verification prompt. **Do not disable the Play Store or Play Protect** — that does not fix developer verification and removes malware protection from your phone.
+
+- Verify the APK first with `sha256sum -c SHA256SUMS.txt` (every release is signed with certificate SHA-256 `86214ba8…bf73f`).
+- At the Play Protect prompt choose **More details → Install anyway**.
+- If Android developer verification blocks the install (enforced for participating stores in Brazil, Indonesia, Singapore and Thailand since September 30, 2026; global in 2027), install over ADB — this is available for unregistered apps — or use Android's advanced flow (Developer options → confirm → reboot → 24-hour wait → install anyway):
+
+  ```bash
+  adb install -r openbot-mobile-<version>-vc<code>-arm64-v8a.apk
+  ```
+
+- Full walkthrough, APK checks and steps if the app installs but won't open: [`docs/ANDROID-17.md`](docs/ANDROID-17.md).
 
 ## Quick start
 
@@ -120,6 +134,8 @@ Files such as `opencode-pty-*` or a leftover Linux binary in `~/.opencode/bin` a
 | `openbot-host doctor` says OpenCode is missing | Install it with `pkg update && pkg install -y opencode`, then run `openbot-host restart --no-qr`. |
 | “Connection lost” banner keeps showing with a VPN | Recent APKs bypass local proxy settings for loopback traffic. In Expo Go or older builds, turn the VPN off or exclude localhost. |
 | `adb install` fails on MIUI | Enable **Install via USB** and **USB debugging (Security settings)** in Developer options, or install the APK manually from a file manager. |
+| Play Protect / developer verification blocks installing on Android 16/17 | Do **not** disable the Play Store or Play Protect. Verify the APK checksum, choose **More details → Install anyway**, or install with `adb install -r <apk>` (or Android's advanced flow). See [`docs/ANDROID-17.md`](docs/ANDROID-17.md). |
+| App installs on Android 17 but won't open | Use the `arm64-v8a` APK (or `universal`), check Android **Advanced Protection**, run `adb shell pm clear app.openbotmobile.mobile`, reinstall, and capture `adb logcat -b crash -d`. |
 | Host stops while the app is in the background | Disable battery optimization for Termux; `openbot-host start` enables `termux-wake-lock` when available. |
 
 Useful host diagnostics in Termux: `openbot-host status`, `openbot-host doctor`, `openbot-host logs -n 50`, `openbot-host restart --no-qr`.
@@ -135,6 +151,7 @@ Useful host diagnostics in Termux: `openbot-host status`, `openbot-host doctor`,
 | [`docs/SECURITY.md`](docs/SECURITY.md) | Threat model, token handling, file sandbox, installer hardening |
 | [`docs/TEST-PLAN.md`](docs/TEST-PLAN.md) | Test strategy, automated coverage, device checklist |
 | [`docs/RELEASE.md`](docs/RELEASE.md) | Release workflow, signing, Play Store notes |
+| [`docs/ANDROID-17.md`](docs/ANDROID-17.md) | Installing on Android 16/17, Play Protect / developer verification, APK verification, troubleshooting |
 
 ## License
 

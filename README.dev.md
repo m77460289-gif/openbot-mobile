@@ -156,6 +156,10 @@ Releases are produced exclusively by GitHub Actions (`.github/workflows/android-
 - five APKs (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`, `universal`) with the same `versionCode` (`android.versionCode` in `apps/mobile/app.json`) and `versionName`;
 - `host.js`, `install-host.sh`, and `SHA256SUMS.txt`.
 
+Every APK is validated in CI with `apksigner` and `scripts/check-apk-compat.py` (package/version, minSdk 24, targetSdk ≥ 35, compileSdk ≥ 37, hardened manifest attributes, ELF class + 16 KB alignment for 64-bit ABIs and 4 KB for 32-bit ABIs, v2 signature and pinned certificate `86214ba8…bf73f`). Local check: `python3 scripts/check-apk-compat.py --version 0.2.2 --version-code 14 <APKs...>`.
+
+Direct installs on Android 16/17 and Android developer-verification rules are covered in [`docs/ANDROID-17.md`](docs/ANDROID-17.md).
+
 Versions are bumped together in `apps/mobile/app.json` (`version`, `android.versionCode`), root and workspace `package.json` files, and `HOST_VERSION` in `packages/contracts/src/index.ts`. Versions containing `-` (e.g. `0.2.0-rc.1`) are published as pre-releases and built on the `release` channel.
 
 Test build without publishing:
@@ -193,6 +197,7 @@ Read [`AGENTS.md`](AGENTS.md) before opening a PR. In short:
 - **MIUI `adb install` fails with `INSTALL_FAILED_USER_RESTRICTED`:** enable "Install via USB" and "USB debugging (Security settings)", or install manually from a file manager.
 - **`~/.opencode/bin/opencode` is a broken Linux binary:** leave it alone — the app, installers, host provider, and `openbot-host doctor` reject it and keep `$PREFIX/bin` earlier in `PATH`. Reinstall the official package with `pkg install -y opencode`.
 - **VPN blocks WebSocket in Expo Go:** the release APK installs a `ProxySelector` via `with-local-proxy-bypass` to bypass proxies for loopback/LAN; Expo Go does not, so turn the VPN off while testing there.
+- **Android 16/17 blocks or warns on direct APK installs:** do not disable the Play Store or Play Protect. Verify checksums/signature, use ADB (`adb install -r`) or Android's advanced flow, and see [`docs/ANDROID-17.md`](docs/ANDROID-17.md) for the crash-on-launch checklist.
 
 ## Documentation index
 
@@ -206,6 +211,7 @@ Read [`AGENTS.md`](AGENTS.md) before opening a PR. In short:
 | [`docs/DESIGN.md`](docs/DESIGN.md) | Design system, RTL/Persian rules, components, screens |
 | [`docs/TEST-PLAN.md`](docs/TEST-PLAN.md) | Automated tests, manual device checklist, release criteria |
 | [`docs/RELEASE.md`](docs/RELEASE.md) | GitHub Actions, signing, EAS, Play Store, checklists |
+| [`docs/ANDROID-17.md`](docs/ANDROID-17.md) | Android 16/17 sideloading, Play Protect / developer verification, APK verification, crash checklist |
 | [`docs/LICENSE-NOTES.md`](docs/LICENSE-NOTES.md) | MIT license, OpenBot differences, trademark note |
 | [`AGENTS.md`](AGENTS.md) | Documentation-update rules for contributors and AI agents |
 

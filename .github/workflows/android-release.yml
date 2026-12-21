@@ -217,6 +217,10 @@ jobs:
             cd dist
             sha256sum "${APK_NAMES[@]}" host.js install-host.sh > SHA256SUMS.txt
           )
+          python3 scripts/check-apk-compat.py \
+            --version "${BUILD_VERSION}" \
+            --version-code "${BUILD_VERSION_CODE}" \
+            dist/*.apk
           APKSIGNER="$(find "${ANDROID_HOME}/build-tools" -name apksigner -type f | sort -V | tail -n1)"
           test -n "${APKSIGNER}"
           EXPECTED_CERT_SHA256="86214ba845c21d69299bddb0ca2238c5fc25641d138a5777cc0e6c227c9bf73f"
@@ -269,6 +273,12 @@ jobs:
           - Mixed Persian/English text is isolated correctly across the app (chat, Markdown, tool/approval cards, OpenCode setup and settings) for readable RTL/LTR rendering.
           - Release builds hide diagnostics/logs and strip debug logging; debug builds remain internal.
           - Hardened APKs for four CPU architectures plus a universal build: R8 minification + resource shrinking, blocked sensitive permissions, restricted cleartext traffic (loopback only), backups disabled, FLAG_SECURE on sensitive screens.
+          - Verified for modern Android: compileSdk 37 (Android 17), targetSdk 36, 16 KB page-size alignment for all 64-bit native libraries, and an APK Signing Block v2 signature checked against the pinned release certificate on every build.
+
+          ### Installing on Android 16/17 and sideloading warnings
+          - **Do not disable the Play Store or Play Protect.** They are not the cause of Android developer-verification blocks, and disabling them lowers your device security without fixing the install.
+          - Play Protect warnings for apps installed outside Google Play are expected. Verify the APK checksum against \`SHA256SUMS.txt\`, then choose **More details → Install anyway** (or **Install anyway**).
+          - Android developer verification is enforced for participating stores in Brazil, Indonesia, Singapore and Thailand since September 30, 2026, and expands globally in 2027. Unregistered apps can still be sideloaded with **ADB** (\`adb install -r openbot-mobile-${BUILD_VERSION}-vc${BUILD_VERSION_CODE}-arm64-v8a.apk\`) or Android's **advanced flow** (Developer options → confirm → reboot → 24-hour wait → install anyway). See \`docs/ANDROID-17.md\` for the full walkthrough, APK verification steps and what to check if the app does not open.
 
           ### Assets
           - \`openbot-mobile-${BUILD_VERSION}-vc${BUILD_VERSION_CODE}-arm64-v8a.apk\` — signed release APK for modern 64-bit ARM phones (recommended for most devices)

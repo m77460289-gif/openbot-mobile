@@ -96,6 +96,7 @@
 
 ### نسخه 0.2.2
 - **خوانایی متن ترکیبی فارسی/انگلیسی (bidi):** ایزوله‌سازی یونیکد پارامترها و توکن‌های لاتین در `translate()`، جهت خودکار برای بلوک‌های پویا/پیام‌ها/Markdown/هدر/کارت‌ها/Toast/Alert، LTR اجباری برای کد/مسیر/دستور/URL/خروجی ابزار، جداسازی ردیف‌های ردشدهٔ OpenCode (مسیر LTR + دلیل RTL)، و اصلاح پیام‌های خطای ترکیبی؛ تست‌های خودکار `apps/mobile/test/bidi.test.ts` در CI و workflow انتشار.
+- **سازگاری نصب روی اندروید ۱۵–۱۷:** گیت `scripts/check-apk-compat.py` در CI (بسته/نسخه/`minSdk 24`/`targetSdk 36`/`compileSdk 37`، سخت‌سازی manifest، همراستایی ۱۶KB برای ELF64 و ۴KB برای ELF32 در هر پنج APK، امضای V2 با گواهی ثابت `86214ba8…bf73f`)؛ راهنمای نصب مستقیم و عیب‌یابی «نصب شد ولی باز نمی‌شود» در `docs/ANDROID-17.md` و READMEها (عدم غیرفعال‌سازی Play Store/Play Protect؛ نصب با ADB یا advanced flow؛ ثبت اختیاری بسته در Android Developer Console با حساب Limited distribution).
 - **نسخه‌ها:** اپ و هاست `0.2.2`، `versionCode` 14؛ سازگاری داده‌ای و API بدون تغییر.
 
 ### V1 (بعد از MVP)
@@ -389,10 +390,11 @@
 - **ارائه‌دهنده:** فقط OpenCode در MVP؛ تلاش برای ارائه‌دهنده دیگر با `unsupported_provider` رد می‌شود.
 - **اعلان‌ها:** اعلان محلی سمت اپ با `expo-notifications`؛ یکپارچه‌سازی `termux-notification` سمت هاست در MVP پیاده نشد (گزینه آینده).
 
-### وضعیت پیاده‌سازی 0.2.1
+### وضعیت پیاده‌سازی 0.2.1–0.2.2
 - اپ: کارت «بررسی و نصب OpenCode» در تنظیمات و خوش‌آمد (`OpenCodeSetup` + `opencodeScripts.ts` + `opencodeSetup.ts`) با اسکن کامل PATH/dpkg/فایل‌سیستم، تأیید هویت `--version`/`--help`، گزارش موارد ردشده و نصب خودکار بسته رسمی Termux؛ سه روش آزمایش‌شده نصب با کپی؛ ماژول `termux-runner` با برچسب/توضیح اعلان و timeoutهای ۳۰ دقیقه‌ای.
 - متن ترکیبی فارسی/انگلیسی (پس از انتشار `v0.2.1`، روی `main`): ماژول `apps/mobile/src/lib/bidi.ts` (ایزوله‌های `LRI`/`RLI`/`FSI…PDI`، `detectDirection`/`autoTextStyle`) و کدگذاری کامل در `i18n.ts`، `Markdown`، `MessageBubble`، `OpenCodeSetup`، `AgentForm`، `ApprovalCard`، `Composer`، `Header`، `ui.tsx`، `Toasts` و صفحات؛ تست‌های `apps/mobile/test/bidi.test.ts` (۱۰ تست) و اجرای آن‌ها در CI (`mobile:test`). APK منتشرشدهٔ `0.2.1` این تغییرات را ندارد.
-- هاست: نسخه 0.2.1 (`HOST_VERSION`)؛ `OpencodeProvider.detect`/`resolveOpenCodeCli` و `openbot-host doctor` همه ورودی‌های `PATH` را می‌گردند و فقط باینری تأییدشده OpenCode را می‌پذیرند؛ نصب‌کننده‌های `install-host-remote.sh`/`install-host.sh` هویت OpenCode را بررسی می‌کنند، `$PREFIX/bin` را جلوتر از `~/.opencode/bin` می‌گذارند و روی Termux در صورت نبود OpenCode بسته رسمی را با `pkg` نصب می‌کنند.
+- هاست: نسخه 0.2.2 (`HOST_VERSION`)؛ `OpencodeProvider.detect`/`resolveOpenCodeCli` و `openbot-host doctor` همه ورودی‌های `PATH` را می‌گردند و فقط باینری تأییدشده OpenCode را می‌پذیرند؛ نصب‌کننده‌های `install-host-remote.sh`/`install-host.sh` هویت OpenCode را بررسی می‌کنند، `$PREFIX/bin` را جلوتر از `~/.opencode/bin` می‌گذارند و روی Termux در صورت نبود OpenCode بسته رسمی را با `pkg` نصب می‌کنند.
+- اپ `0.2.2` (vc14، commit `6c44c83`) با تغییرات bidi و سخت‌سازی نصب اندروید ۱۵–۱۷ در build تستی `50882562160` ساخته و روی دستگاه تست شد (نصب ارتقایی روی v0.2.1، اجرا، اتصال، چت ترکیبی/کارت ابزار، ردیف‌های ردشدهٔ OpenCode، `FLAG_SECURE`، «درباره» با نسخه 0.2.2؛ `check-apk-compat.py` روی هر پنج APK سبز)؛ انتشار نهایی در بخش بعد ثبت می‌شود.
 - انتشار: workflow `android-release.yml` (GitHub Actions) با امضای release هم‌کلید vc9؛ نسخه‌های `0.2.0` (vc10/vc11/vc12) و `0.2.1` (vc13، workflowهای تست `50848251491` و انتشار `50860326207`) منتشر و روی دستگاه تست شدند: Release `v0.2.1` (Latest) با ۸ asset و checksum/امضای تأییدشده، نصب ارتقایی APK منتشرشده با حفظ داده، راه‌اندازی خودکار هاست با ارتقای `0.2.0→0.2.1`، بررسی/نصب OpenCode در Termux، اتصال، چت، FLAG_SECURE، پنهان‌بودن عیب‌یابی، و اتصال/چت با VPN روشن (جزئیات و هش‌ها در `docs/TEST-PLAN.md`).
 - موارد باز: تست‌های خودکار UI، انتشار Play Store، امضای دیجیتال بسته‌های انتشار (خارج از محدوده 0.2).
 

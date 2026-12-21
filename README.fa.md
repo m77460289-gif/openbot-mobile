@@ -32,7 +32,7 @@ Openbot Mobile یک اپ مستقل اندرویدی است که گوشی را �
 
 ## پیش‌نیازها
 
-- اندروید ۷.۰ (API 24) یا بالاتر؛ تست‌شده روی اندروید ۱۲ تا ۱۶.
+- اندروید ۷.۰ (API 24) یا بالاتر؛ تست‌شده روی اندروید ۱۲ تا ۱۶، ساخته‌شده با `compileSdk 37` (اندروید ۱۷) و آمادهٔ دستگاه‌های ۱۶KB-page.
 - [Termux](https://f-droid.org/packages/com.termux/) از F-Droid (نه نسخه قدیمی Play Store) که حداقل یک‌بار باز شده باشد.
 - اینترنت برای نصب بسته‌ها و درخواست‌های مدل.
 - OpenCode — اپ یا نصب‌کننده هاست آن را نصب می‌کند، یا خودت با `pkg install -y opencode`.
@@ -50,6 +50,20 @@ Openbot Mobile یک اپ مستقل اندرویدی است که گوشی را �
 | `openbot-mobile-<version>-vc<code>-universal.apk` | هر چهار معماری در یک فایل (بزرگ‌تر) |
 
 در هر انتشار `host.js`، `install-host.sh` و `SHA256SUMS.txt` هم هست. دانلودها را با `sha256sum -c SHA256SUMS.txt` بررسی کن.
+
+### نصب روی اندروید ۱۶/۱۷
+
+Openbot Mobile مستقیم و خارج از Google Play توزیع می‌شود. روی اندروید ۱۶/۱۷ ممکن است هشدار Play Protect یا پیام تأییدیهٔ توسعه‌دهندهٔ اندروید ببینی. **Play Store یا Play Protect را غیرفعال یا حذف نکن** — این کار تأییدیهٔ توسعه‌دهنده را حل نمی‌کند و فقط حفاظت بدافزار را از گوشی برمی‌دارد.
+
+- اول APK را با `sha256sum -c SHA256SUMS.txt` بررسی کن (همهٔ نسخه‌ها با گواهی SHA-256 برابر `86214ba8…bf73f` امضا می‌شوند).
+- در پیام Play Protect گزینهٔ **More details → Install anyway** را بزن.
+- اگر تأییدیهٔ توسعه‌دهندهٔ اندروید جلوی نصب را گرفت (از ۳۰ سپتامبر ۲۰۲۶ برای استورهای همکار در برزیل، اندونزی، سنگاپور و تایلند؛ جهانی از ۲۰۲۷)، اپ را با ADB نصب کن — برای اپ‌های ثبت‌نشده در دسترس است — یا از advanced flow اندروید استفاده کن (Developer options → تأیید → ری‌استارت → انتظار ۲۴ ساعت → نصب):
+
+  ```bash
+  adb install -r openbot-mobile-<version>-vc<code>-arm64-v8a.apk
+  ```
+
+- راهنمای کامل، بررسی سلامت APK و کارهایی که وقتی اپ نصب می‌شود ولی باز نمی‌شود باید انجام دهی: [`docs/ANDROID-17.md`](docs/ANDROID-17.md).
 
 ## شروع سریع
 
@@ -116,6 +130,8 @@ pkg update && apt-get download opencode && pkg install -y ./opencode_*.deb
 | `openbot-host doctor` می‌گوید OpenCode نیست | با `pkg update && pkg install -y opencode` نصب کن و بعد `openbot-host restart --no-qr` را بزن. |
 | با VPN روشن بنر قطع اتصال می‌ماند | APKهای جدید ترافیک loopback را از پروکسی محلی مستثنی می‌کنند. در Expo Go یا buildهای قدیمی VPN را خاموش کن یا localhost را مستثنی کن. |
 | `adb install` در MIUI خطای `INSTALL_FAILED_USER_RESTRICTED` می‌دهد | در Developer options گزینه‌های **Install via USB** و **USB debugging (Security settings)** را روشن کن یا APK را دستی از فایل‌منیجر نصب کن. |
+| Play Protect یا تأییدیهٔ توسعه‌دهنده جلوی نصب در اندروید ۱۶/۱۷ را می‌گیرد | **Play Store/Play Protect را غیرفعال نکن.** سلامت APK را با `SHA256SUMS.txt` بررسی کن، در پیام Play Protect گزینهٔ **More details → Install anyway** را بزن یا با `adb install -r <apk>` (یا advanced flow) نصب کن. راهنما: [`docs/ANDROID-17.md`](docs/ANDROID-17.md). |
+| اپ روی اندروید ۱۷ نصب می‌شود ولی باز نمی‌شود | APK `arm64-v8a` (یا `universal`) را نصب کن، **Advanced Protection** را بررسی کن، `adb shell pm clear app.openbotmobile.mobile` و نصب دوباره، و `adb logcat -b crash -d` را بگیر. |
 | هاست وقتی اپ در پس‌زمینه است متوقف می‌شود | بهینه‌سازی باتری Termux را غیرفعال کن؛ `openbot-host start` در صورت وجود `termux-wake-lock` را فعال می‌کند. |
 
 دستورهای مفید تشخیصی در Termux: `openbot-host status`، `openbot-host doctor`، `openbot-host logs -n 50`، `openbot-host restart --no-qr`.
@@ -131,6 +147,7 @@ pkg update && apt-get download opencode && pkg install -y ./opencode_*.deb
 | [`docs/SECURITY.md`](docs/SECURITY.md) | مدل تهدید، مدیریت توکن، sandbox فایل و سخت‌سازی نصب‌کننده‌ها |
 | [`docs/TEST-PLAN.md`](docs/TEST-PLAN.md) | استراتژی تست، پوشش خودکار و چک‌لیست دستگاه |
 | [`docs/RELEASE.md`](docs/RELEASE.md) | workflow انتشار، امضا و نکات Play Store |
+| [`docs/ANDROID-17.md`](docs/ANDROID-17.md) | نصب روی اندروید ۱۶/۱۷، Play Protect / تأییدیهٔ توسعه‌دهنده، بررسی APK و عیب‌یابی |
 
 ## مجوز
 

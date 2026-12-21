@@ -27,13 +27,14 @@
 | راه‌اندازی خودکار هاست در Termux (ماژول `termux-runner`، اسکریپت نصب، `install-host-remote.sh`) | `docs/ARCHITECTURE.md`، `docs/SECURITY.md`، `docs/RELEASE.md` و `README.md` / `README.fa.md` |
 | مجوز، تفاوت با OpenBot و علامت تجاری | `docs/LICENSE-NOTES.md` |
 | دستورهای نصب/اجرا، متغیرهای محیطی یا ساختار مخزن | `README.md` / `README.fa.md` (کاربر) و `README.dev.md` (توسعه‌دهنده) |
+| سازگاری نصب اندروید ۱۵–۱۷ (`targetSdk`/`compileSdk`، همراستایی ۱۶KB، Play Protect/تأییدیهٔ توسعه‌دهنده، اسکریپت بررسی APK) | `docs/ANDROID-17.md`، `docs/RELEASE.md`، `docs/TEST-PLAN.md` و `README.md` / `README.fa.md` |
 
 ## قواعد تکمیلی
 
 - **همگام‌سازی نسخه:** `version` اپ در `apps/mobile/app.json`، `version` ریشه و `HOST_VERSION` در `packages/contracts/src/index.ts` را هم‌راستا نگه دار.
 - **قراردادها:** تغییرات تایپ/ثابت مشترک را در `packages/contracts` انجام بده تا اپ و هاست هم‌زمان به‌روز شوند.
 - **اعتبارسنجی:** پس از تغییرات، حداقل `bun run typecheck` و `bun run test` (تست‌های هاست + موبایل) را اجرا کن؛ برای تغییرات اپ، `cd apps/mobile && bun run export:android` را هم بررسی کن.
-- **انتشار:** انتشار رسمی فقط از طریق GitHub Actions (`.github/workflows/android-release.yml`) با کلید امضای EAS (vc9) انجام می‌شود؛ هر انتشار پنج APK دارد (چهار ABI با ABI splits + `universal`) و همه باید هم‌versionCode و هم‌امضا باشند؛ `android.buildArchs` در `app.json` و `SPLIT_ABIS` در `plugins/with-abi-splits.js` را هم‌گام نگه دار. نسخه‌های تست با پسوند `-rc.N` به‌صورت Pre-release و با همان کانال `release` (بدون بخش‌های دیباگ) ساخته می‌شوند. `versionCode` هر انتشار باید از نسخه قبلی بزرگ‌تر باشد.
+- **انتشار:** انتشار رسمی فقط از طریق GitHub Actions (`.github/workflows/android-release.yml`) با کلید امضای EAS (vc9) انجام می‌شود؛ هر انتشار پنج APK دارد (چهار ABI با ABI splits + `universal`) و همه باید هم‌versionCode و هم‌امضا باشند؛ `android.buildArchs` در `app.json` و `SPLIT_ABIS` در `plugins/with-abi-splits.js` را هم‌گام نگه دار. نسخه‌های تست با پسوند `-rc.N` به‌صورت Pre-release و با همان کانال `release` (بدون بخش‌های دیباگ) ساخته می‌شوند. `versionCode` هر انتشار باید از نسخه قبلی بزرگ‌تر باشد. هر پنج APK در CI با `scripts/check-apk-compat.py` (گواهی V2، همراستایی ۱۶KB/۴KB، `compileSdk ≥ 37`، manifest سخت‌شده) و `apksigner` بررسی می‌شوند.
 - **کانال build:** `EXPO_PUBLIC_BUILD_CHANNEL` را در buildهای انتشار روی `release` نگه دار؛ بخش‌های عیب‌یابی/لاگ فقط در کانال `dev` مجاز هستند.
 - **امنیت:** توکن، رمز، فایل امضا، APK/AAB و فایل‌های `.env` را هرگز commit نکن.
 - **خروجی‌های تولیدی:** `graphify-out/`، `node_modules/`، `dist/`، `coverage/` و خروجی‌های build در `.gitignore` هستند و نباید وارد git شوند.

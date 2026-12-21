@@ -66,7 +66,7 @@ gh workflow run android-release.yml --ref main \
 | `publish` | `true` | اگر `false` باشد فقط artifact آپلود می‌شود و Release منتشر نمی‌شود |
 | `release_base` | `https://github.com/<repo>/releases/latest/download` (یا URL همین تگ وقتی publish=true) | مقدار `EXPO_PUBLIC_HOST_RELEASE_BASE` تزریق‌شده به build |
 
-مراحل workflow: checkout → Node 22، Bun 1.4.5، JDK 17، Android SDK (platform 37، build-tools 37.0.0، NDK 27.1.12297006، CMake 3.30.5) → `bun install --frozen-lockfile` → `bun run typecheck` + `bun run host:test` + `bun run mobile:test` + `bun run host:build` → decode keystore → نوشتن version/versionCode در `app.json` → `expo prebuild --clean --platform android --no-install` → `./gradlew assembleRelease` با `EXPO_PUBLIC_BUILD_CHANNEL=release` و متغیرهای `ANDROID_KEYSTORE_*` (با ABI splits پنج APK می‌سازد) → کپی پنج APK با نام‌گذاری variantها و بررسی گواهی با `apksigner verify --print-certs` و بررسی ABIهای داخل هر APK با `unzip` → ساخت `SHA256SUMS.txt` و artifact → انتشار GitHub Release با `gh` (برای تگ موجود: آپلود `--clobber`، حذف assetهای قدیمی خارج از `dist/` و ویرایش Release؛ برای تگ جدید: ساخت Release با `--target $GITHUB_SHA` تا workflow دوباره با push تگ اجرا نشود).
+مراحل workflow: checkout → Node 22، Bun 1.4.5، JDK 17، Android SDK (platform 37، build-tools 37.0.0، NDK 27.1.12297006، CMake 3.30.5) → `bun install --frozen-lockfile` → `bun run typecheck` + `bun run host:test` + `bun run mobile:test` + `bun run host:build` → decode keystore → نوشتن version/versionCode در `app.json` → `expo prebuild --clean --platform android --no-install` → `./gradlew assembleRelease` با `EXPO_PUBLIC_BUILD_CHANNEL=release` و متغیرهای `ANDROID_KEYSTORE_*` (با ABI splits پنج APK می‌سازد) → کپی پنج APK با نام‌گذاری variantها → `python3 scripts/check-apk-compat.py --version "$BUILD_VERSION" --version-code "$BUILD_VERSION_CODE" dist/*.apk` (بسته/نسخه/SDK/سخت‌سازی/هم‌راستایی ۱۶KB کتابخانه‌های ۶۴بیتی/گواهی V2) و بررسی گواهی با `apksigner verify --print-certs` و بررسی ABIهای داخل هر APK با `unzip` → ساخت `SHA256SUMS.txt` و artifact → انتشار GitHub Release با `gh` (برای تگ موجود: آپلود `--clobber`، حذف assetهای قدیمی خارج از `dist/` و ویرایش Release؛ برای تگ جدید: ساخت Release با `--target $GITHUB_SHA` تا workflow دوباره با push تگ اجرا نشود).
 
 > نکته: `with-release-signing.js` فقط زمانی `signingConfigs.release` را تزریق می‌کند که `ANDROID_KEYSTORE_PATH` در محیط ست باشد؛ در نتیجه buildهای EAS یا محلی بدون این متغیر تغییر نمی‌کنند.
 
@@ -75,6 +75,8 @@ gh workflow run android-release.yml --ref main \
 - Release نباید draft باشد؛ نسخه‌های `-rc.N` باید prerelease و نسخه پایدار `latest` باشند.
 - assetها: پنج APK (چهار ABI + `universal`) + `host.js` + `install-host.sh` + `SHA256SUMS.txt`؛ `sha256sum -c SHA256SUMS.txt` روی فایل‌های دانلودشده سبز باشد.
 - هر APK با `apksigner verify --print-certs` همان گواهی vc9 را نشان دهد و `versionCode`/`versionName` درست باشد؛ ABIهای داخل هر APK با نام variant مطابق باشند (`arm64-v8a`، `armeabi-v7a`، `x86`، `x86_64` و `universal` شامل هر چهار ABI).
+- `python3 scripts/check-apk-compat.py --version <version> --version-code <code> <همه پنج APK>` سبز باشد (گواهی V2، همراستایی ۱۶KB/۴KB، manifest سخت‌شده، `compileSdk ≥ 37`).
+- یادداشت انتشار شامل راهنمای کوتاه نصب روی اندروید ۱۶/۱۷ باشد (عدم غیرفعال‌سازی Play Store/Play Protect، نصب با ADB یا advanced flow، لینک `docs/ANDROID-17.md`).
 - روی دستگاه: نصب روی نسخه قبلی (`adb install -r`) بدون حذف داده، راه‌اندازی خودکار هاست، اتصال، چت، اعلان و بررسی پنهان‌بودن بخش عیب‌یابی (چک‌لیست `docs/TEST-PLAN.md`).
 
 ## ۳. EAS Build (مسیر جایگزین/داخلی)
@@ -135,6 +137,7 @@ cd android && ./gradlew assembleRelease       # نیازمند Android SDK 37، 
 - **آیکون/اسپلش:** از `assets/` خوانده می‌شوند؛ برای تغییر، `bun run scripts/generate-assets.ts` را اجرا و دوباره build کنید.
 - **فونت‌ها و آیکون‌ها:** Vazirmatn/Inter و Ionicons در باندل هستند؛ اپ در زمان اجرا به CDN فونت وابسته نیست.
 - **نصب روی MIUI:** اگر `adb install` با `INSTALL_FAILED_USER_RESTRICTED` رد شد، در Developer options گزینه‌های «Install via USB» و «USB debugging (Security settings)» را روشن کنید؛ در صورت ادامه، APK را از فایل‌منیجر گوشی باز و دستی نصب کنید.
+- **سازگاری با اندروید ۱۵–۱۷ و دستگاه‌های ۱۶KB-page:** build با `compileSdk 37` (Android 17) و `targetSdk 36` انجام می‌شود؛ کتابخانه‌های ۶۴بیتی (`arm64-v8a`، `x86_64`) باید ELF64 با `PT_LOAD ≥ 0x4000` و کتابخانه‌های ۳۲بیتی ELF32 با `PT_LOAD ≥ 0x1000` باشند (`scripts/check-apk-compat.py` این را برای هر پنج APK بررسی می‌کند؛ در v0.2.2 هر ۲۸ کتابخانهٔ arm64/x86_64 و ۱۱۲ کتابخانهٔ universal سبز بودند). برای نصب مستقیم در مناطقی که تأییدیهٔ توسعه‌دهندهٔ اندروید اجرا شده (از ۳۰ سپتامبر ۲۰۲۶: برزیل، اندونزی، سنگاپور، تایلند؛ ۲۰۲۷: جهانی)، کاربر می‌تواند از ADB یا advanced flow استفاده کند و نگه‌دارنده می‌تواند بسته را در Android Developer Console ثبت کند (حساب Limited distribution رایگان تا ۲۰ دستگاه). راهنمای کاربر و چک‌لیست «نصب شد ولی باز نمی‌شود»: `docs/ANDROID-17.md`.
 
 ## ۵. بسته هاست (سمت Termux)
 
@@ -154,6 +157,7 @@ cd android && ./gradlew assembleRelease       # نیازمند Android SDK 37، 
 - [ ] `bun run mobile:test` همه سبز (۱۰ تست bidi/i18n)
 - [ ] `OPENBOT_REAL_TEST=1 bun test apps/host/test/real-opencode.test.ts` سبز
 - [ ] `cd apps/mobile && bun run export:android` موفق
+- [ ] پس از build: `python3 scripts/check-apk-compat.py --version <version> --version-code <code> <APKها>` سبز (گواهی V2، همراستایی ۱۶KB/۴KB، manifest سخت‌شده)
 - [ ] چک‌لیست میدانی `docs/TEST-PLAN.md` بخش ۴ روی دستگاه(ها) تأیید شده (شامل تست ارتقا از نسخه قبلی و راه‌اندازی خودکار)
 - [ ] به‌روزرسانی `version`/`versionCode` در `apps/mobile/app.json`، `HOST_VERSION` در `packages/contracts/src/index.ts` و `version` در `package.json`ها
 - [ ] بازبینی متن‌های فارسی/انگلیسی
@@ -169,6 +173,10 @@ cd android && ./gradlew assembleRelease       # نیازمند Android SDK 37، 
 - [ ] توضیح دسترسی‌ها: اعلان‌ها برای پایان پاسخ/تأییدیه؛ اجرای فرمان Termux برای راه‌اندازی خودکار هاست؛ انتخاب فایل از طریق Picker سیستمی (بدون مجوز دوربین/میکروفون/حافظه)
 - [ ] محتوای Listing: عنوان، توضیح کوتاه/بلند، آیکون ۵۱۲px، گرافیک feature، حداقل ۲ اسکرین‌شات (فارسی و انگلیسی)
 - [ ] Target API level مطابق الزام فعلی Play (Expo SDK 58 به‌روز است؛ پیش از ارسال بررسی کنید)
+
+### Android Developer Console (نصب مستقیم روی اندروید ۱۶/۱۷)
+
+- [ ] ثبت بسته `app.openbotmobile.mobile` با گواهی امضای `86214ba845c21d69299bddb0ca2238c5fc25641d138a5777cc0e6c227c9bf73f` در Android Developer Console (حساب Limited distribution رایگان تا ۲۰ دستگاه برای توزیع مستقیم کافی است؛ از آگوست ۲۰۲۶ جهانی) — لازم برای نصب مستقیم بدون ADB/advanced flow در مناطق اجراشده (برزیل، اندونزی، سنگاپور، تایلند از ۳۰ سپتامبر ۲۰۲۶؛ ۲۰۲۷: جهانی). جزئیات: `docs/ANDROID-17.md`. این کار حساب شخصی نگه‌دارنده را می‌خواهد و هنوز انجام نشده است.
 
 ### GitHub Release (APK مستقیم)
 
