@@ -61,11 +61,13 @@ Openbot Mobile is distributed directly, outside Google Play. On Android 16/17 yo
 
 - Verify the APK first with `sha256sum -c SHA256SUMS.txt` (every release is signed with certificate SHA-256 `86214ba8…bf73f`).
 - At the Play Protect prompt choose **More details → Install anyway**.
-- If Android developer verification blocks the install (enforced for participating stores in Brazil, Indonesia, Singapore and Thailand since September 30, 2026; global in 2027), install over ADB — this is available for unregistered apps — or use Android's advanced flow (Developer options → confirm → reboot → 24-hour wait → install anyway):
+- If Android developer verification blocks the install (in 2026 this applies only to installs **from participating stores** — Google Play, Galaxy Store, GetApps, etc. — in Brazil, Indonesia, Singapore and Thailand; direct APK sideloads and other stores are not yet subject; global in 2027), install over ADB or use Android's advanced flow (one-time per device: Developer options → confirm → reboot → 24-hour wait → biometric/PIN; enable for 7 days or indefinitely). Devices physically located in comprehensively sanctioned countries (Iran included) are not subject to the check.
 
   ```bash
   adb install -r openbot-mobile-<version>-vc<code>-arm64-v8a.apk
   ```
+
+- To make normal installation work for everyone: register `app.openbotmobile.mobile` with certificate `86214ba8…bf73f` in Android Developer Console with a **full distribution account** ($25 + government-ID verification; unlimited installs) or a verified **Play Console** account, or publish it on Google Play / a participating store. A free **limited-distribution account** (no government ID; up to 50 devices with QR/link invitations accepted on each device) is meant for friends, family and students, not public distribution. Registering needs the maintainer's Google account and identity verification; until then ADB or the advanced flow is the per-user path in enforcement regions.
 
 - Full walkthrough, APK checks and steps if the app installs but won't open: [`docs/ANDROID-17.md`](docs/ANDROID-17.md).
 

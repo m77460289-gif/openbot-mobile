@@ -76,7 +76,7 @@ gh workflow run android-release.yml --ref main \
 - assetها: پنج APK (چهار ABI + `universal`) + `host.js` + `install-host.sh` + `SHA256SUMS.txt`؛ `sha256sum -c SHA256SUMS.txt` روی فایل‌های دانلودشده سبز باشد.
 - هر APK با `apksigner verify --print-certs` همان گواهی vc9 را نشان دهد و `versionCode`/`versionName` درست باشد؛ ABIهای داخل هر APK با نام variant مطابق باشند (`arm64-v8a`، `armeabi-v7a`، `x86`، `x86_64` و `universal` شامل هر چهار ABI).
 - `python3 scripts/check-apk-compat.py --version <version> --version-code <code> <همه پنج APK>` سبز باشد (گواهی V2، همراستایی ۱۶KB/۴KB، manifest سخت‌شده، `compileSdk ≥ 37`).
-- یادداشت انتشار شامل راهنمای کوتاه نصب روی اندروید ۱۶/۱۷ باشد (عدم غیرفعال‌سازی Play Store/Play Protect، نصب با ADB یا advanced flow، لینک `docs/ANDROID-17.md`).
+- یادداشت انتشار شامل راهنمای کوتاه نصب روی اندروید ۱۶/۱۷ باشد (عدم غیرفعال‌سازی Play Store/Play Protect، دامنهٔ ۲۰۲۶: فقط استورهای همکار در ۴ کشور، عدم اجرا در کشورهای تحریم جامع، حساب‌های ADC/Play و حساب رایگان Limited distribution تا ۵۰ دستگاه، نصب با ADB یا advanced flow، لینک `docs/ANDROID-17.md`).
 - روی دستگاه: نصب روی نسخه قبلی (`adb install -r`) بدون حذف داده، راه‌اندازی خودکار هاست، اتصال، چت، اعلان و بررسی پنهان‌بودن بخش عیب‌یابی (چک‌لیست `docs/TEST-PLAN.md`).
 
 ## ۳. EAS Build (مسیر جایگزین/داخلی)
@@ -137,7 +137,7 @@ cd android && ./gradlew assembleRelease       # نیازمند Android SDK 37، 
 - **آیکون/اسپلش:** از `assets/` خوانده می‌شوند؛ برای تغییر، `bun run scripts/generate-assets.ts` را اجرا و دوباره build کنید.
 - **فونت‌ها و آیکون‌ها:** Vazirmatn/Inter و Ionicons در باندل هستند؛ اپ در زمان اجرا به CDN فونت وابسته نیست.
 - **نصب روی MIUI:** اگر `adb install` با `INSTALL_FAILED_USER_RESTRICTED` رد شد، در Developer options گزینه‌های «Install via USB» و «USB debugging (Security settings)» را روشن کنید؛ در صورت ادامه، APK را از فایل‌منیجر گوشی باز و دستی نصب کنید.
-- **سازگاری با اندروید ۱۵–۱۷ و دستگاه‌های ۱۶KB-page:** build با `compileSdk 37` (Android 17) و `targetSdk 36` انجام می‌شود؛ کتابخانه‌های ۶۴بیتی (`arm64-v8a`، `x86_64`) باید ELF64 با `PT_LOAD ≥ 0x4000` و کتابخانه‌های ۳۲بیتی ELF32 با `PT_LOAD ≥ 0x1000` باشند (`scripts/check-apk-compat.py` این را برای هر پنج APK بررسی می‌کند؛ در v0.2.2 هر ۲۸ کتابخانهٔ arm64/x86_64 و ۱۱۲ کتابخانهٔ universal سبز بودند). برای نصب مستقیم در مناطقی که تأییدیهٔ توسعه‌دهندهٔ اندروید اجرا شده (از ۳۰ سپتامبر ۲۰۲۶: برزیل، اندونزی، سنگاپور، تایلند؛ ۲۰۲۷: جهانی)، کاربر می‌تواند از ADB یا advanced flow استفاده کند و نگه‌دارنده می‌تواند بسته را در Android Developer Console ثبت کند (حساب Limited distribution رایگان تا ۲۰ دستگاه). راهنمای کاربر و چک‌لیست «نصب شد ولی باز نمی‌شود»: `docs/ANDROID-17.md`.
+- **سازگاری با اندروید ۱۵–۱۷ و دستگاه‌های ۱۶KB-page:** build با `compileSdk 37` (Android 17) و `targetSdk 36` انجام می‌شود؛ کتابخانه‌های ۶۴بیتی (`arm64-v8a`، `x86_64`) باید ELF64 با `PT_LOAD ≥ 0x4000` و کتابخانه‌های ۳۲بیتی ELF32 با `PT_LOAD ≥ 0x1000` باشند (`scripts/check-apk-compat.py` این را برای هر پنج APK بررسی می‌کند؛ در v0.2.2 هر ۲۸ کتابخانهٔ arm64/x86_64 و ۱۱۲ کتابخانهٔ universal سبز بودند). تأییدیهٔ توسعه‌دهندهٔ اندروید از ۳۰ سپتامبر ۲۰۲۶ فقط برای نصب از ۷ استور همکار (Google Play، HONOR، OPPO، Galaxy Store، Transsion Palm، vivo، Xiaomi GetApps) در برزیل/اندونزی/سنگاپور/تایلند اجرا می‌شود؛ نصب مستقیم APK و استورهای غیرهمکار در ۲۰۲۶ مشمول نیستند و روی دستگاه‌های کشورهای تحت تحریم جامع (از جمله ایران) بررسی اجرا نمی‌شود. در ۲۰۲۷ بررسی روی همهٔ اپ‌ها/دستگاه‌های certified جهانی می‌شود: کاربر می‌تواند از ADB یا advanced flow استفاده کند؛ برای نصب عادی «همه» حساب **Full distribution** در Android Developer Console (۲۵ دلار + احراز هویت با مدرک دولتی) یا حساب تأییدشدهٔ Play Console/انتشار در Play یا استور همکار لازم است؛ حساب رایگان **Limited distribution** (بدون مدرک دولتی، حداکثر ۵۰ دستگاه با دعوت QR/لینک و تأیید کاربر) برای دوستان/خانواده/آزمایش است. راهنمای کاربر و چک‌لیست «نصب شد ولی باز نمی‌شود»: `docs/ANDROID-17.md`.
 
 ## ۵. بسته هاست (سمت Termux)
 
@@ -176,7 +176,7 @@ cd android && ./gradlew assembleRelease       # نیازمند Android SDK 37، 
 
 ### Android Developer Console (نصب مستقیم روی اندروید ۱۶/۱۷)
 
-- [ ] ثبت بسته `app.openbotmobile.mobile` با گواهی امضای `86214ba845c21d69299bddb0ca2238c5fc25641d138a5777cc0e6c227c9bf73f` در Android Developer Console (حساب Limited distribution رایگان تا ۲۰ دستگاه برای توزیع مستقیم کافی است؛ از آگوست ۲۰۲۶ جهانی) — لازم برای نصب مستقیم بدون ADB/advanced flow در مناطق اجراشده (برزیل، اندونزی، سنگاپور، تایلند از ۳۰ سپتامبر ۲۰۲۶؛ ۲۰۲۷: جهانی). جزئیات: `docs/ANDROID-17.md`. این کار حساب شخصی نگه‌دارنده را می‌خواهد و هنوز انجام نشده است.
+- [ ] ثبت بسته `app.openbotmobile.mobile` با گواهی امضای `86214ba845c21d69299bddb0ca2238c5fc25641d138a5777cc0e6c227c9bf73f` در Android Developer Console برای نصب عادی «همه» در ۲۰۲۷ (و نصب از استورهای همکار در ۴ کشور از ۳۰ سپتامبر ۲۰۲۶): حساب **Full distribution** (۲۵ دلار + احراز هویت با مدرک دولتی) یا حساب تأییدشدهٔ Play Console/انتشار در Play یا استور همکار. حساب رایگان **Limited distribution** (بدون مدرک دولتی، حداکثر ۵۰ دستگاه با دعوت QR/لینک و تأیید کاربر) فقط برای دوستان/خانواده/آزمایش است و توزیع عمومی نیست. نصب مستقیم APK در ۲۰۲۶ مشمول بررسی نیست و روی دستگاه‌های کشورهای تحت تحریم جامع (از جمله ایران) بررسی اجرا نمی‌شود (FAQ گوگل، ۲۰۲۶-۰۹-۳۰). جزئیات: `docs/ANDROID-17.md`. این کار حساب شخصی نگه‌دارنده را می‌خواهد و هنوز انجام نشده است.
 
 ### GitHub Release (APK مستقیم)
 
