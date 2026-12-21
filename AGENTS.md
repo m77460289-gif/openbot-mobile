@@ -15,18 +15,18 @@
 
 | نوع تغییر | مستنداتی که باید به‌روز شود |
 |---|---|
-| قابلیت جدید، تغییر جریان کاربر یا معیار پذیرش | `docs/PRD.md` و در صورت نیاز `README.md` |
+| قابلیت جدید، تغییر جریان کاربر یا معیار پذیرش | `docs/PRD.md` و در صورت نیاز `README.md` / `README.fa.md` |
 | معماری، ماژول‌ها، جریان داده، آداپتور ACP | `docs/ARCHITECTURE.md` |
 | اندپوینت‌ها/رویدادها/کدهای خطا/WebSocket/REST | `docs/PROTOCOL.md` و در صورت تغییر تایپ‌ها، `packages/contracts` |
 | جداول SQLite، مهاجرت‌ها، کلیدهای کش/Outbox | `docs/DATA-MODEL.md` |
 | توکن، sandbox فایل، مجوزها، لاگ‌ها و مدل تهدید | `docs/SECURITY.md` |
 | دیزاین سیستم، تم، RTL/فارسی، کامپوننت‌ها و صفحات | `docs/DESIGN.md` |
-| تست‌ها، تعداد pass/skip، چک‌لیست دستگاه و معیار خروج | `docs/TEST-PLAN.md` و در صورت تغییر تعداد تست‌ها، `README.md` |
+| تست‌ها، تعداد pass/skip، چک‌لیست دستگاه و معیار خروج | `docs/TEST-PLAN.md` و در صورت تغییر تعداد تست‌ها، `README.dev.md` |
 | EAS Build، پروفایل‌ها، Play Store، GitHub Release، GitHub Actions و نسخه‌گذاری | `docs/RELEASE.md` |
 | کانال‌های build، پنهان‌سازی عیب‌یابی در انتشار، سخت‌سازی امنیتی و مجوزها | `docs/SECURITY.md` و در صورت تغییر جریان کاربر `docs/PRD.md` |
-| راه‌اندازی خودکار هاست در Termux (ماژول `termux-runner`، اسکریپت نصب، `install-host-remote.sh`) | `docs/ARCHITECTURE.md`، `docs/SECURITY.md`، `docs/RELEASE.md` و `README.md` |
+| راه‌اندازی خودکار هاست در Termux (ماژول `termux-runner`، اسکریپت نصب، `install-host-remote.sh`) | `docs/ARCHITECTURE.md`، `docs/SECURITY.md`، `docs/RELEASE.md` و `README.md` / `README.fa.md` |
 | مجوز، تفاوت با OpenBot و علامت تجاری | `docs/LICENSE-NOTES.md` |
-| دستورهای نصب/اجرا، متغیرهای محیطی یا ساختار مخزن | `README.md` |
+| دستورهای نصب/اجرا، متغیرهای محیطی یا ساختار مخزن | `README.md` / `README.fa.md` (کاربر) و `README.dev.md` (توسعه‌دهنده) |
 
 ## قواعد تکمیلی
 

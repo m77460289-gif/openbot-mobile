@@ -1,222 +1,143 @@
+<div align="center">
+
 # Openbot Mobile
 
-اپ اندرویدی مستقل برای کار با عامل‌های هوش مصنوعی **کاملاً روی گوشی خودت** — بدون کامپیوتر، بدون VPS و بدون حساب ابری واسط.
+**Run AI coding agents entirely on your Android phone — no PC, no VPS, no cloud account.**
 
-- **اپ موبایل:** Expo SDK 58 / React Native 0.88 / TypeScript (پوشه `apps/mobile`)
-- **هاست محلی:** Bun + TypeScript روی Termux (پوشه `apps/host`) — HTTP + WebSocket روی `127.0.0.1:4780` با SQLite و توکن Bearer
-- **عامل:** OpenCode از طریق ACP (`opencode acp`) در MVP؛ معماری آداپتور برای Codex/Claude در V1 آماده است
-- **نصب:** APK از GitHub Releases؛ راه‌اندازی هاست با یک ضربه از داخل اپ (بدون کلون‌کردن مخزن و بدون اسکن QR)
-- **انتشار:** build و انتشار خودکار APK + بسته هاست با GitHub Actions (`.github/workflows/android-release.yml`)
+[![Latest release](https://img.shields.io/github/v/release/m77460289-gif/openbot-mobile?label=release)](https://github.com/m77460289-gif/openbot-mobile/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Platform](https://img.shields.io/badge/Android-7.0%2B-3ddc84?logo=android&logoColor=white)](#requirements)
+[![CI](https://github.com/m77460289-gif/openbot-mobile/actions/workflows/ci.yml/badge.svg)](https://github.com/m77460289-gif/openbot-mobile/actions/workflows/ci.yml)
 
-> کد این پروژه کاملاً اصلی و با مجوز MIT است. هیچ کد یا دارایی‌ای از مخزن OpenBot (با مجوز PolyForm Noncommercial) کپی نشده است. پیش از انتشار عمومی در استور، وضعیت علامت تجاری نام «OpenBot» باید بررسی شود (به `docs/LICENSE-NOTES.md` نگاه کن).
+**English** · [فارسی](README.fa.md) · [Developer guide](README.dev.md)
 
----
+</div>
 
-## قابلیت‌های MVP (0.2.1)
+## What is Openbot Mobile?
 
-- **راه‌اندازی خودکار هاست:** در صفحه خوش‌آمد دکمه «راه‌اندازی و اتصال خودکار» → اپ از طریق `RUN_COMMAND` در Termux نصب‌کننده رسمی را از آخرین GitHub Release دانلود می‌کند، SHA-256 را بررسی می‌کند، Bun و OpenCode را در صورت نبود نصب می‌کند (OpenCode روی Termux فقط از مخزن رسمی با `pkg install -y opencode`؛ روی لینوکس با نصب‌کننده رسمی)، هاست را اجرا/ری‌استارت می‌کند، URI جفت‌شدن را می‌خواند و خودکار وصل می‌شود. بدون کلون مخزن و بدون اسکن QR.
-- **بررسی و نصب OpenCode در Termux:** کارت «بررسی و نصب OpenCode» در تنظیمات و صفحه خوش‌آمد → اسکن کامل `PATH`، متادیتای بسته‌های Termux (`dpkg-query`) و فایل‌سیستم `$HOME`/`$PREFIX`؛ فقط فایلی پذیرفته می‌شود که `--version` نشانه OpenCode + نسخه و `--help` عنوان OpenCode CLI و نشانه ACP بدهد. باینری‌های هم‌نام یا خراب (مثل `opencode-pty` یا باینری glibc/musl در `~/.opencode/bin`) با دلیل رد می‌شوند. نصب خودکار بسته رسمی `opencode` را با `pkg` نصب و دوباره بررسی می‌کند و اگر OpenCode واقعی از قبل نصب باشد دوباره نصب نمی‌کند.
-- **اتصال:** ورود دستی آدرس + توکن یا چسباندن کد اتصال؛ لینک عمیق `openbotmobile://pair?...`؛ ذخیره توکن در SecureStore؛ بررسی اتصال و نمایش نسخه هاست و OpenCode (اسکنر QR/دوربین در ۰.۲ حذف شد)
-- **عامل‌ها:** ساخت/ویرایش/حذف (با حفظ یا حذف فایل‌ها)/سنجاق/آرشیو؛ ایموجی و رنگ؛ دستورالعمل؛ پوشه کاری اختصاصی در `~/Openbot_mobile/agents/`؛ انتخاب مدل/Effort/حالت (build/plan)؛ سیاست تأیید `ask`/`auto`
-- **چت:** استریم زنده متن و thinking؛ Markdown با بلوک کد و کپی؛ کارت tool call؛ پیام خطا و Retry؛ توقف turn؛ صف پیام‌ها و لغو تک‌تک؛ صفحه‌بندی تاریخچه
-- **تأییدیه‌ها:** کارت تأیید با «یک‌بار / همیشه / رد»؛ صفحه مستقل تأییدیه‌های در انتظار؛ بنر در لیست عامل‌ها
-- **پیوست‌ها:** عکس از گالری (Photo Picker سیستمی) و فایل از گوشی → آپلود به فضای کاری عامل و ارجاع در پیام
-- **فایل‌ها:** مرور پوشه‌ها؛ مشاهده/ویرایش/ذخیره فایل متنی؛ پیش‌نمایش تصویر؛ ساخت فایل جدید؛ آپلود؛ حذف؛ اشتراک‌گذاری فایل
-- **آفلاین:** کش عامل‌ها/پیام‌ها/تأییدیه‌ها در SQLite اپ؛ Outbox با `clientMessageId` و ارسال دقیقاً یک‌بار؛ اتصال مجدد خودکار WebSocket با Backoff؛ همگام‌سازی رویدادها با `seq`
-- **اعلان‌ها:** اعلان محلی برای پایان پاسخ/خطا/درخواست تأیید وقتی اپ در پس‌زمینه است؛ لمس اعلان چت را باز می‌کند
-- **فارسی/RTL:** رابط کامل دوزبانه فارسی/انگلیسی (پیش‌فرض فارسی)، وزیرمتن/Inter، تم روشن/تیره/سیستم
-- **امنیت و داده‌ها:** بخش «امنیت و داده‌ها» در تنظیمات (چرخش توکن، پاک‌کردن کش، قطع اتصال)؛ `FLAG_SECURE` روی صفحات حساس؛ `allowBackup=false`؛ cleartext فقط برای loopback؛ مجوزهای حساس مسدود؛ APKهای تفکیک‌شده بر اساس معماری (`arm64-v8a`، `armeabi-v7a`، `x86`، `x86_64`) + `universal` با R8/minify
-- **بدون بخش‌های دیباگ در انتشار:** صفحه «عیب‌یابی»/`/logs` و `console.*`/`debugger` فقط در buildهای داخلی (`dev`) هستند و در buildهای `preview`/`release` حذف/پنهان می‌شوند
-- **APK کوچک‌تر:** حذف `expo-camera`، `expo-haptics`، `expo-intent-launcher`، `expo-localization`، حذف صفحه اسکن، R8 + shrinkResources + legacy packaging؛ هر APK معماری فقط کتابخانه‌های همان ABI را دارد (arm64 حدود ۲۳MB) و APK `universal` هر چهار ABI را یک‌جا دارد
+Openbot Mobile is a standalone Android app that turns your phone into a local AI-agent workstation. It connects to a lightweight **openbot host** running inside [Termux](https://f-droid.org/packages/com.termux/) on the same device, and talks to [OpenCode](https://opencode.ai) through the Agent Client Protocol (ACP).
 
-جزئیات کامل در `docs/PRD.md`.
+Everything stays on your phone: agents, chat history, approvals, files, and the host's SQLite database. There is no relay server, no analytics, and no cloud account — only the model requests you trigger through your own OpenCode setup.
 
----
+## Highlights
 
-## شروع سریع (روی گوشی)
-
-### ۱) نصب اپ
-
-APK آخرین نسخه را از [GitHub Releases](https://github.com/m77460289-gif/openbot-mobile/releases/latest) دانلود و نصب کن. هر انتشار پنج APK هم‌نسخه و هم‌امضا دارد:
-
-| فایل | مناسب برای |
+| Area | What you get |
 |---|---|
-| `openbot-mobile-<version>-vc<code>-arm64-v8a.apk` | گوشی‌های اندروید مدرن ۶۴بیتی (پیشنهادی برای اکثر گوشی‌ها؛ کم‌حجم‌ترین) |
-| `openbot-mobile-<version>-vc<code>-armeabi-v7a.apk` | گوشی‌های قدیمی‌تر ۳۲بیتی ARM |
-| `openbot-mobile-<version>-vc<code>-x86.apk` | شبیه‌ساز/دستگاه‌های x86 |
-| `openbot-mobile-<version>-vc<code>-x86_64.apk` | شبیه‌ساز/دستگاه‌های x86_64 |
-| `openbot-mobile-<version>-vc<code>-universal.apk` | هر چهار معماری در یک فایل (بزرگ‌تر؛ اگر مطمئن نیستی کدام را می‌خواهی) |
+| **One-tap host setup** | Install and start the host in Termux from inside the app. Downloads `install-host.sh` and `host.js` from GitHub Releases, verifies SHA-256, starts the host, and pairs automatically. No repo clone, no QR scanning. |
+| **OpenCode check & auto-install** | A thorough in-app check scans `PATH`, Termux package metadata, `$HOME`, and `$PREFIX`. Only a binary that passes real identity checks (`--version` + `--help`) is accepted; lookalikes and broken Linux binaries are listed with a reason. Auto-install uses the official Termux `opencode` package and does nothing if real OpenCode is already present. |
+| **Agents** | Create, edit, pin, archive, and delete agents with their own emoji, color, instructions, model, reasoning effort, mode (`build`/`plan`), approval policy (`ask`/`auto`), and workspace under `~/Openbot_mobile/agents/`. |
+| **Chat** | Live streaming text and thinking, Markdown with copyable code blocks, tool-call cards, stop/cancel, message queue, history pagination, and retry for failed messages. |
+| **Approvals** | Tool approval cards with **Allow once / Always / Deny**, a dedicated pending-approvals view, and a badge on the agents list. |
+| **Files & attachments** | Attach photos and files from the system picker; browse workspace folders; view, edit, create, upload, delete, and share files. |
+| **Offline-first** | SQLite cache, exactly-once outbox (`clientMessageId`), automatic WebSocket reconnect with backoff, and `seq`-based event replay. |
+| **Notifications** | Local notifications when a reply finishes, fails, or needs approval while the app is in the background; tapping one opens that chat. |
+| **Bilingual & themed** | Full Persian (RTL) and English UI, Vazirmatn/Inter fonts, and light / dark / system themes. |
+| **Hardened by default** | Token in SecureStore, host bound to `127.0.0.1`, `FLAG_SECURE` on sensitive screens, `allowBackup=false`, cleartext limited to loopback, sensitive permissions blocked, and debug tooling removed from release builds. |
 
-همه APKها حداقل Android 7.0 (minSdk 24) می‌خواهند و روی Android 12 تست شده‌اند؛ checksum همه فایل‌ها در `SHA256SUMS.txt` است.
+## Requirements
 
-### ۲) راه‌اندازی خودکار هاست (پیشنهادی)
+- Android 7.0 (API 24) or newer; tested on Android 12–16.
+- [Termux](https://f-droid.org/packages/com.termux/) from F-Droid (not the outdated Play Store build) opened at least once.
+- Internet access for package installation and model requests.
+- OpenCode — installed for you by the app or the host installer, or manually with `pkg install -y opencode`.
 
-1. Termux را از F-Droid نصب و یک بار باز کن (برای نصب خودکار Bun/OpenCode به اینترنت نیاز دارد).
-2. اپ را باز کن و در صفحه خوش‌آمد «راه‌اندازی و اتصال خودکار» را بزن؛ درخواست مجوز `com.termux.permission.RUN_COMMAND` را تأیید کن.
-3. اپ بقیه کارها را انجام می‌دهد: فعال‌کردن `allow-external-apps` در Termux (اگر فعال نباشد راهنمای دو دستور را نشان می‌دهد)، نصب `curl`/`unzip`/Bun در صورت نیاز، دانلود `SHA256SUMS.txt` و `install-host.sh` از GitHub Release، بررسی SHA-256، اجرای نصب‌کننده (نصب `host.js` و در صورت نبود OpenCode نصب آن با `pkg install -y opencode` روی Termux)، ری‌استارت هاست و اتصال خودکار.
+## Download & install
 
-اگر می‌خواهی دستی انجام دهی:
+Get the latest APK from [GitHub Releases](https://github.com/m77460289-gif/openbot-mobile/releases/latest). Every release is signed with the same key, so newer versions install as upgrades and keep your data.
+
+| APK | Best for |
+|---|---|
+| `openbot-mobile-<version>-vc<code>-arm64-v8a.apk` | Modern 64-bit phones — recommended for almost everyone, smallest download (~23 MB) |
+| `openbot-mobile-<version>-vc<code>-armeabi-v7a.apk` | Older 32-bit ARM devices |
+| `openbot-mobile-<version>-vc<code>-x86.apk` | x86 emulators/devices |
+| `openbot-mobile-<version>-vc<code>-x86_64.apk` | x86_64 emulators/devices |
+| `openbot-mobile-<version>-vc<code>-universal.apk` | All four ABIs in one file (larger) |
+
+Each release also ships `host.js`, `install-host.sh`, and `SHA256SUMS.txt`. Verify downloads with `sha256sum -c SHA256SUMS.txt`.
+
+## Quick start
+
+1. **Install Termux** from F-Droid and open it once.
+2. **Open Openbot Mobile** and tap **Set up & connect automatically** on the welcome screen. Grant the Termux `RUN_COMMAND` permission when asked.
+3. **Done.** The app enables `allow-external-apps` in Termux (or shows the two commands if it is off), installs `curl`/`unzip`/Bun and OpenCode if needed, starts the host, pairs, and opens your agents list.
+
+If OpenCode is already installed but you are not sure it is genuine, open **Settings → OpenCode in Termux** and tap **Check OpenCode in Termux** or **Install OpenCode automatically**.
+
+<details>
+<summary>Manual host installation (fallback)</summary>
 
 ```bash
-# در Termux
+# In Termux
 echo 'allow-external-apps=true' >> ~/.termux/termux.properties
 termux-reload-settings
-curl -fsSL https://github.com/m77460289-gif/openbot-mobile/releases/latest/download/install-host.sh | OPENBOT_RELEASE_BASE=https://github.com/m77460289-gif/openbot-mobile/releases/latest/download bash -s -- --start
+curl -fsSL https://github.com/m77460289-gif/openbot-mobile/releases/latest/download/install-host.sh \
+  | OPENBOT_RELEASE_BASE=https://github.com/m77460289-gif/openbot-mobile/releases/latest/download bash -s -- --start
 ```
 
-برای نصب از مخزن (برای توسعه‌دهنده‌ها):
+On Termux the installer validates OpenCode's identity. If it is missing, it installs the official Termux package with `pkg` and puts `$PREFIX/bin` ahead of `~/.opencode/bin` in `PATH`.
+
+</details>
+
+## OpenCode in Termux
+
+OpenCode is **not** installed from its Linux installer on Android — those binaries need glibc/musl and fail on Termux, and the npm package rejects Android. The official Termux package `opencode` is the supported source (v2.6.6 verified).
+
+Three tested installation methods:
 
 ```bash
-cd ~/Openbot_mobile
-./scripts/install-host.sh      # ساخت bundle با bun build + نصب wrapper در $PREFIX/bin/openbot-host
-openbot-host start             # اجرای هاست در پس‌زمینه + چاپ URI اتصال
-```
-
-> نصب‌کننده مخزن (`scripts/install-host.sh`) محلی می‌سازد؛ نصب‌کننده انتشار (`scripts/install-host-remote.sh` که در Release با نام `install-host.sh` منتشر می‌شود) `host.js` را از Release دانلود و SHA-256 آن را بررسی می‌کند. هر دو نصب‌کننده OpenCode را با بررسی هویت (`--version` + `--help`) تأیید می‌کنند و `$PREFIX/bin` را در `PATH` جلوتر از `~/.opencode/bin` قرار می‌دهند.
-
-### ۳) بررسی و نصب OpenCode در Termux
-
-اگر OpenCode نصب نیست یا مطمئن نیستی نسخه واقعی است، در تنظیمات اپ بخش «OpenCode در Termux» → «بررسی OpenCode در Termux» یا «نصب خودکار OpenCode». نصب خودکار در صورت نبود OpenCode واقعی همین دستور را در Termux اجرا می‌کند:
-
-```bash
+# 1. Official Termux repository (recommended — same as the app's auto-install)
 pkg update && pkg install -y opencode
+
+# 2. Direct APT install (same package, bypasses pkg)
+apt update && apt install -y opencode
+
+# 3. Download and install a local .deb
+pkg update && apt-get download opencode && pkg install -y ./opencode_*.deb
 ```
 
-سه روش آزمایش‌شده روی Termux/Android:
+The in-app check accepts a binary only when:
 
-```bash
-pkg update && pkg install -y opencode                                  # مخزن رسمی Termux (پیشنهادی؛ همان روش نصب خودکار)
-apt update && apt install -y opencode                                  # همان بسته با APT
-pkg update && apt-get download opencode && pkg install -y ./opencode_*.deb   # دانلود و نصب محلی .deb
-```
+- `opencode --version` exits 0 and prints an OpenCode version marker (e.g. `opencode v2.6.6`), and
+- `opencode --help` exits 0 and contains the OpenCode CLI title and ACP markers.
 
-> نصب‌کننده‌های رسمی OpenCode (`curl -fsSL https://opencode.ai/install | bash`، npm و bun) روی Termux کار نمی‌کنند: باینری‌های glibc/musl مخصوص لینوکس‌اند (روی اندروید با خطای `No such file or directory` مواجه می‌شوند) و npm پلتفرم android را رد می‌کند. بسته رسمی Termux `opencode` (نسخه ۲.۶.۶ تأیید شد) وابستگی‌های `bun`، `libc++` و `ripgrep` را خودکار نصب می‌کند.
+Files such as `opencode-pty-*` or a leftover Linux binary in `~/.opencode/bin` are rejected and shown with a reason, so they cannot shadow the real CLI.
 
-دستورهای هاست:
+## Privacy & security
 
-```text
-openbot-host start [--no-qr]  اجرای هاست در پس‌زمینه و چاپ QR/URI
-openbot-host stop             توقف هاست
-openbot-host restart [--no-qr] راه‌اندازی مجدد
-openbot-host status           وضعیت، آدرس، وضعیت OpenCode و تعداد عامل‌ها
-openbot-host logs [-n N] [-f] لاگ‌های هاست
-openbot-host pair [--no-qr]   نمایش دوباره URI و QR اتصال
-openbot-host token [rotate]   نمایش توکن یا چرخش آن (هنگام توقف هاست)
-openbot-host doctor           عیب‌یابی محیط، دیتابیس، پورت و OpenCode
-openbot-host uninstall [--purge] [--purge-workspaces]
-```
+- All app data, host data, and workspaces stay on the device. No analytics, ads, telemetry, or relay server.
+- The host listens only on `127.0.0.1:4780` and requires a bearer token stored in Android SecureStore.
+- Only necessary permissions are requested; camera, microphone, contacts, location, SMS, and external storage permissions are blocked in the manifest.
+- Android backup and cleartext traffic are disabled; screens with tokens or settings use `FLAG_SECURE`.
+- Full threat model and MASVS mapping: [`docs/SECURITY.md`](docs/SECURITY.md).
 
-متغیرهای محیطی: `OPENBOT_MOBILE_DATA` (پیش‌فرض `~/.local/share/openbot-mobile`)، `OPENBOT_MOBILE_WORKSPACES` (پیش‌فرض `~/Openbot_mobile/agents`)، `OPENBOT_MOBILE_PORT` (پیش‌فرض `4780`)، `OPENBOT_OPENCODE_CMD` (پیش‌فرض `opencode`)، `OPENBOT_LOG_LEVEL`، `OPENBOT_MAX_CONCURRENT_TURNS` (پیش‌فرض `2`)، `OPENBOT_IDLE_TIMEOUT_MS` (پیش‌فرض ۱۵ دقیقه).
+## Troubleshooting
 
-> نکته: `openbot-host start` در Termux در صورت وجود `termux-wake-lock` آن را فعال می‌کند. برای جلوگیری از خواب‌رفتن CPU، بهینه‌سازی باتری Termux را غیرفعال کن.
-
-### ۴) ساخت و توسعه اپ
-
-```bash
-cd apps/mobile
-bun run start                  # Metro / Expo dev server (build داخلی با عیب‌یابی فعال)
-```
-
-در حالت توسعه می‌توانی با Expo Go یا development build وصل شوی (راه‌اندازی خودکار هاست و بررسی/نصب OpenCode فقط در buildهای بومی که ماژول `termux-runner` را دارند فعال است؛ در Expo Go کد اتصال/دستور دستی را استفاده کن و این دکمه‌ها فقط پیام «فقط در نسخه نصب‌شده اندروید» را نشان می‌دهند).
-
-ساخت APK/AAB: انتشار رسمی با GitHub Actions انجام می‌شود (به `docs/RELEASE.md` نگاه کن)؛ EAS Build هم پشتیبانی می‌شود.
-
----
-
-## ساختار مخزن
-
-```text
-Openbot_mobile/
-  .github/workflows/
-    android-release.yml     build + تست + انتشار خودکار APK/host.js/install-host.sh با GitHub Actions
-  apps/
-    mobile/                 اپ Expo / React Native (app/ routes، src/lib، src/store، src/components)
-      modules/termux-runner ماژول بومی محلی برای اجرای دستور در Termux (RUN_COMMAND)
-      plugins/              config pluginها: local-proxy-bypass، security-hardening، release-signing، abi-splits
-    host/                   هاست Bun (server، runtime، store، acp، files، cli)
-  packages/
-    contracts/              تایپ‌ها، ثابت‌ها و پارس payload اتصال (مشترک اپ و هاست)
-  docs/                     PRD، معماری، پروتکل، مدل داده، امنیت، طراحی، تست، انتشار، مجوز
-  scripts/
-    install-host.sh         نصب هاست از مخزن (ساخت محلی bundle) + wrapper `openbot-host`
-    install-host-remote.sh  نصب‌کننده مستقل انتشار (دانلود host.js + بررسی SHA-256) — در Release با نام install-host.sh
-    dev.sh                  کمک‌کننده توسعه (host/mobile/all/test/typecheck)
-    generate-assets.ts      تولید آیکون/اسپلش اپ
-  spike/                    اسکریپت‌های اسپایک ACP (فاز ۰)
-  LICENSE                   MIT
-```
-
----
-
-## توسعه و تست
-
-```bash
-bun install
-bun run host:test             # 53 pass + 3 skip (تست‌های واقعی OpenCode به‌صورت پیش‌فرض skip؛ شامل تست پارسر/اسکریپت/تشخیص هویت OpenCode)
-bun run typecheck             # typecheck هاست + اپ موبایل
-bun run host:build            # ساخت apps/host/dist/host.js
-./scripts/dev.sh host         # اجرای هاست در foreground
-./scripts/dev.sh mobile       # اجرای Expo dev server
-./scripts/dev.sh all          # هاست پس‌زمینه + Expo در foreground
-```
-
-تست واقعی ACP با OpenCode نصب‌شده روی گوشی:
-
-```bash
-OPENBOT_REAL_TEST=1 bun test apps/host/test/real-opencode.test.ts
-```
-
-تست باندل اپ (بدون نیاز به Hermes compiler؛ روی خود گوشی):
-
-```bash
-cd apps/mobile
-bun run export:android        # خروجی در dist/ (با --no-bytecode)
-```
-
-### کانال‌های build
-
-`EXPO_PUBLIC_BUILD_CHANNEL` مقدار `dev` | `preview` | `release` (پیش‌فرض: `__DEV__ ? 'dev' : 'release'`). فقط کانال `dev` بخش‌های عیب‌یابی/لاگ را نشان می‌دهد؛ در `preview`/`release` بخش «عیب‌یابی» پنهان است، مسیر `/logs` به تنظیمات هدایت می‌شود و پلاگین Babel در `apps/mobile/babel.config.js` تمام `console.*` و `debugger` سورس اپ را در باندل غیرتوسعه حذف می‌کند. buildهای تست/انتشار (از جمله `0.2.0-rc.1`) با کانال `release` ساخته می‌شوند تا دقیقاً رفتار نسخه نهایی تست شود.
-
-> در Termux معمولاً `node` نصب نیست و shimهای `node_modules/.bin` با `#!/usr/bin/env node` اجرا نمی‌شوند؛ به همین دلیل اسکریپت‌های `package.json` مستقیماً `bun node_modules/...` را صدا می‌زنند.
-
----
-
-## انتشار خودکار (GitHub Actions)
-
-workflow `.github/workflows/android-release.yml` روی push تگ‌های `v*` یا `workflow_dispatch` (با ورودی‌های `version`، `version_code`، `tag`، `prerelease`، `publish`، `release_base`) اجرا می‌شود: typecheck + تست هاست + build هاست، prebuild اندروید، `assembleRelease` با امضای release و ABI splits (پنج APK: `arm64-v8a`، `armeabi-v7a`، `x86`، `x86_64`، `universal`)، بررسی گواهی و ABIهای هر APK با `apksigner`/`unzip`، ساخت `SHA256SUMS.txt` و انتشار GitHub Release با فایل‌های `openbot-mobile-<version>-vc<code>-<abi>.apk`، `host.js`، `install-host.sh` و `SHA256SUMS.txt`. نسخه‌های حاوی `-` (مثل `0.2.0-rc.1`) به‌صورت Pre-release منتشر می‌شوند. جزئیات و Secrets در `docs/RELEASE.md`.
-
----
-
-## عیب‌یابی سریع
-
-- **راه‌اندازی خودکار خطای `allow-external-apps` می‌دهد:** در Termux این دو دستور را اجرا کن و دوباره تلاش کن: `echo 'allow-external-apps=true' >> ~/.termux/termux.properties` و `termux-reload-settings`.
-- **راه‌اندازی خودکار خطای مجوز Termux می‌دهد:** در تنظیمات اپ → Openbot Mobile → مجوزها، «اجرای فرمان» (Termux RUN_COMMAND) را فعال کن؛ یا در Termux دستور دستی بخش شروع سریع را اجرا کن.
-- **OpenCode پیدا نشد یا فایل هم‌نام پیدا شده:** در تنظیمات → «OpenCode در Termux» → «بررسی OpenCode در Termux» (فهرست موارد ردشده و دلیل هرکدام را نشان می‌دهد) یا «نصب خودکار OpenCode». برای نصب دستی: `pkg update && pkg install -y opencode`. اگر `~/.opencode/bin/opencode` از نصب‌کننده لینوکسی باقی مانده باشد (باینری glibc/musl که روی اندروید اجرا نمی‌شود)، اسکنر اپ، اسکریپت راه‌اندازی، نصب‌کننده‌ها و `openbot-host doctor` آن را رد می‌کنند و `$PREFIX/bin` را جلوتر از آن در `PATH` قرار می‌دهند.
-- **`openbot-host doctor` می‌گوید OpenCode نیست:** `pkg update && pkg install -y opencode` را در Termux اجرا کن و هاست را ری‌استارت کن؛ برای دیدن جزئیات `openbot-host doctor` را بزن (نسخه ۲.۶.۶ و مسیر باینری را نشان می‌دهد). نصب‌کننده‌های `curl`/npm/bun روی Termux کار نمی‌کنند.
-- **اپ به هاست وصل می‌شود ولی بنر «اتصال به هاست قطع شد» می‌ماند:** برخی VPNها (مثل pattng/v2rayNG) روی شبکه VPN یک HTTP proxy محلی (`127.0.0.1:10808`) اعلام می‌کنند؛ OkHttp اندروید ترافیک loopback را هم از آن عبور می‌دهد، پروکسی هدرهای `Upgrade`/`Connection` وب‌سوکت را حذف می‌کند و WebSocket برقرار نمی‌شود. اپ با پلاگین `apps/mobile/plugins/with-local-proxy-bypass.js` در `MainApplication.onCreate` یک `ProxySelector` سراسری نصب می‌کند که loopback/شبکه محلی را مستقیم و بدون پروکسی می‌فرستد؛ بنابراین در APKهای جدید VPN روشن مشکلی ایجاد نمی‌کند. در Expo Go (بدون پلاگین) یا بیلدهای قدیمی، VPN را خاموش کنید یا localhost را مستثنی کنید. (مشاهده‌شده با pattng روی Android 12)
-- **`adb install` روی MIUI خطای `INSTALL_FAILED_USER_RESTRICTED` می‌دهد:** در Developer options گزینه‌های «Install via USB» و «USB debugging (Security settings)» را روشن کنید؛ اگر باز هم رد شد، APK را از فایل‌منیجر گوشی دستی نصب کنید.
-- **EAS روی fingerprint گیر می‌کند:** با `EAS_SKIP_AUTO_FINGERPRINT=1 eas build ...` اجرا کنید.
-- **EAS هنگام upload خطای `403 AccessDenied ... not available in your location` می‌دهد:** VPN روشن کنید و دوباره build بزنید.
-- **دانلود APK از EAS یا Release قطع می‌شود:** با `curl -C - -o app.apk "<artifact-url>"` ادامه دهید.
-
----
-
-## مستندات
-
-| سند | محتوا |
+| Problem | Fix |
 |---|---|
-| `docs/PRD.md` | نیازمندی‌های محصول، جریان‌ها، معیارهای پذیرش |
-| `docs/ARCHITECTURE.md` | معماری اپ، هاست، آداپتور ACP و جریان داده |
-| `docs/PROTOCOL.md` | REST API، WebSocket، رویدادها، کدهای خطا |
-| `docs/DATA-MODEL.md` | جداول SQLite هاست و اپ، مهاجرت‌ها، کلیدها |
-| `docs/SECURITY.md` | مدل تهدید، توکن، sandbox فایل، لاگ‌ها، نگاشت MASVS |
-| `docs/DESIGN.md` | دیزاین سیستم، RTL، کامپوننت‌ها و صفحات |
-| `docs/TEST-PLAN.md` | استراتژی تست، موارد دستی و معیار خروج |
-| `docs/RELEASE.md` | GitHub Actions، EAS Build، Play Store، چک‌لیست انتشار |
-| `docs/LICENSE-NOTES.md` | مجوز MIT، تفاوت با OpenBot، علامت تجاری |
+| Auto setup mentions `allow-external-apps` | Run `echo 'allow-external-apps=true' >> ~/.termux/termux.properties` and `termux-reload-settings` in Termux, then retry. |
+| Auto setup asks for Termux permission | Enable **Run command** (Termux `RUN_COMMAND`) for Openbot Mobile in Android app settings, or use the manual command above. |
+| OpenCode not found, or a lookalike is rejected | Open **Settings → OpenCode in Termux** and use **Check** to see rejected paths/reasons or **Install automatically**. Manual: `pkg update && pkg install -y opencode`. |
+| `openbot-host doctor` says OpenCode is missing | Install it with `pkg update && pkg install -y opencode`, then run `openbot-host restart --no-qr`. |
+| “Connection lost” banner keeps showing with a VPN | Recent APKs bypass local proxy settings for loopback traffic. In Expo Go or older builds, turn the VPN off or exclude localhost. |
+| `adb install` fails on MIUI | Enable **Install via USB** and **USB debugging (Security settings)** in Developer options, or install the APK manually from a file manager. |
+| Host stops while the app is in the background | Disable battery optimization for Termux; `openbot-host start` enables `termux-wake-lock` when available. |
 
----
+Useful host diagnostics in Termux: `openbot-host status`, `openbot-host doctor`, `openbot-host logs -n 50`, `openbot-host restart --no-qr`.
 
-## مجوز
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [`README.dev.md`](README.dev.md) | Developer guide: architecture, repository layout, build, tests, host CLI/env vars, release process |
+| [`docs/PRD.md`](docs/PRD.md) | Product requirements, user flows, acceptance criteria |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Mobile app, host, ACP adapter, Termux bridge, OpenCode setup |
+| [`docs/PROTOCOL.md`](docs/PROTOCOL.md) | REST API, WebSocket events, error codes |
+| [`docs/SECURITY.md`](docs/SECURITY.md) | Threat model, token handling, file sandbox, installer hardening |
+| [`docs/TEST-PLAN.md`](docs/TEST-PLAN.md) | Test strategy, automated coverage, device checklist |
+| [`docs/RELEASE.md`](docs/RELEASE.md) | Release workflow, signing, Play Store notes |
+
+## License
 
 [MIT](LICENSE) © 2026 Openbot_mobile contributors
+
+This project is an independent codebase. It does not copy code or assets from the OpenBot project; see [`docs/LICENSE-NOTES.md`](docs/LICENSE-NOTES.md), which also notes the trademark check required before any app-store publication.
