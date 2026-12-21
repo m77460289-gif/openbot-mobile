@@ -162,15 +162,14 @@ Test build without publishing:
 
 ```bash
 gh workflow run android-release.yml --ref main \
-  -f version=0.2.1 -f version_code=13 -f tag=v0.2.1 -f publish=false \
-  -f release_base=https://github.com/m77460289-gif/openbot-mobile/releases/download/v0.2.1
+  -f version=0.2.2 -f version_code=14 -f tag=v0.2.2 -f publish=false
 ```
 
-Final release (or push tag `v0.2.1` after committing the version bump):
+Final release (or push tag `v0.2.2` after committing the version bump):
 
 ```bash
 gh workflow run android-release.yml --ref main \
-  -f version=0.2.1 -f version_code=13 -f tag=v0.2.1 \
+  -f version=0.2.2 -f version_code=14 -f tag=v0.2.2 \
   -f prerelease=false -f publish=true
 ```
 

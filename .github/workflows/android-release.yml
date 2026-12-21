@@ -266,6 +266,7 @@ jobs:
 
           ### Highlights
           - Automatic host setup: the app downloads the host bundle from this release on GitHub, verifies its SHA-256 checksum, installs and starts it inside Termux and connects automatically.
+          - Mixed Persian/English text is isolated correctly across the app (chat, Markdown, tool/approval cards, OpenCode setup and settings) for readable RTL/LTR rendering.
           - Release builds hide diagnostics/logs and strip debug logging; debug builds remain internal.
           - Hardened APKs for four CPU architectures plus a universal build: R8 minification + resource shrinking, blocked sensitive permissions, restricted cleartext traffic (loopback only), backups disabled, FLAG_SECURE on sensitive screens.
 

@@ -60,13 +60,13 @@ gh workflow run android-release.yml --ref main \
 | ورودی | پیش‌فرض | توضیح |
 |---|---|---|
 | `version` | `version` در `app.json` | نسخه اپ؛ اگر `-` داشته باشد Pre-release است |
-| `version_code` | `android.versionCode` در `app.json` | باید از انتشار قبلی بزرگ‌تر باشد (vc10 برای rc، vc11 برای اولین 0.2.0 تک‌معماری، vc12 برای 0.2.0 چندمعماری، vc13 برای 0.2.1) |
+| `version_code` | `android.versionCode` در `app.json` | باید از انتشار قبلی بزرگ‌تر باشد (vc10 برای rc، vc11 برای اولین 0.2.0 تک‌معماری، vc12 برای 0.2.0 چندمعماری، vc13 برای 0.2.1، vc14 برای 0.2.2) |
 | `tag` | `v<version>` | تگ انتشار |
 | `prerelease` | خودکار از روی `-` در version | علامت Pre-release |
 | `publish` | `true` | اگر `false` باشد فقط artifact آپلود می‌شود و Release منتشر نمی‌شود |
 | `release_base` | `https://github.com/<repo>/releases/latest/download` (یا URL همین تگ وقتی publish=true) | مقدار `EXPO_PUBLIC_HOST_RELEASE_BASE` تزریق‌شده به build |
 
-مراحل workflow: checkout → Node 22، Bun 1.4.5، JDK 17، Android SDK (platform 37، build-tools 37.0.0، NDK 27.1.12297006، CMake 3.30.5) → `bun install --frozen-lockfile` → `bun run typecheck` + `bun run host:test` + `bun run host:build` → decode keystore → نوشتن version/versionCode در `app.json` → `expo prebuild --clean --platform android --no-install` → `./gradlew assembleRelease` با `EXPO_PUBLIC_BUILD_CHANNEL=release` و متغیرهای `ANDROID_KEYSTORE_*` (با ABI splits پنج APK می‌سازد) → کپی پنج APK با نام‌گذاری variantها و بررسی گواهی با `apksigner verify --print-certs` و بررسی ABIهای داخل هر APK با `unzip` → ساخت `SHA256SUMS.txt` و artifact → انتشار GitHub Release با `gh` (برای تگ موجود: آپلود `--clobber`، حذف assetهای قدیمی خارج از `dist/` و ویرایش Release؛ برای تگ جدید: ساخت Release با `--target $GITHUB_SHA` تا workflow دوباره با push تگ اجرا نشود).
+مراحل workflow: checkout → Node 22، Bun 1.4.5، JDK 17، Android SDK (platform 37، build-tools 37.0.0، NDK 27.1.12297006، CMake 3.30.5) → `bun install --frozen-lockfile` → `bun run typecheck` + `bun run host:test` + `bun run mobile:test` + `bun run host:build` → decode keystore → نوشتن version/versionCode در `app.json` → `expo prebuild --clean --platform android --no-install` → `./gradlew assembleRelease` با `EXPO_PUBLIC_BUILD_CHANNEL=release` و متغیرهای `ANDROID_KEYSTORE_*` (با ABI splits پنج APK می‌سازد) → کپی پنج APK با نام‌گذاری variantها و بررسی گواهی با `apksigner verify --print-certs` و بررسی ABIهای داخل هر APK با `unzip` → ساخت `SHA256SUMS.txt` و artifact → انتشار GitHub Release با `gh` (برای تگ موجود: آپلود `--clobber`، حذف assetهای قدیمی خارج از `dist/` و ویرایش Release؛ برای تگ جدید: ساخت Release با `--target $GITHUB_SHA` تا workflow دوباره با push تگ اجرا نشود).
 
 > نکته: `with-release-signing.js` فقط زمانی `signingConfigs.release` را تزریق می‌کند که `ANDROID_KEYSTORE_PATH` در محیط ست باشد؛ در نتیجه buildهای EAS یا محلی بدون این متغیر تغییر نمی‌کنند.
 
@@ -151,6 +151,7 @@ cd android && ./gradlew assembleRelease       # نیازمند Android SDK 37، 
 
 - [ ] `bun run typecheck` بدون خطا
 - [ ] `bun run host:test` همه سبز (۵۳ pass، ۳ skip)
+- [ ] `bun run mobile:test` همه سبز (۱۰ تست bidi/i18n)
 - [ ] `OPENBOT_REAL_TEST=1 bun test apps/host/test/real-opencode.test.ts` سبز
 - [ ] `cd apps/mobile && bun run export:android` موفق
 - [ ] چک‌لیست میدانی `docs/TEST-PLAN.md` بخش ۴ روی دستگاه(ها) تأیید شده (شامل تست ارتقا از نسخه قبلی و راه‌اندازی خودکار)
@@ -179,7 +180,7 @@ cd android && ./gradlew assembleRelease       # نیازمند Android SDK 37، 
 ## ۷. نسخه‌گذاری و سازگاری
 
 - نسخه‌گذاری معنایی: MAJOR.MINOR.PATCH برای اپ و هاست؛ `apiVersion` در `packages/contracts` فقط با تغییرات ناسازگار در REST/WS افزایش می‌یابد.
-- نسخه‌های پیش‌انتشار با `-rc.N` (مثل `0.2.0-rc.1`) و به‌صورت GitHub Pre-release منتشر می‌شوند؛ `versionCode` آن‌ها باید کمتر از نسخه نهایی بعدی باشد (rc: 10، اولین 0.2.0 تک‌معماری: 11، 0.2.0 چندمعماری: 12، 0.2.1: 13).
+- نسخه‌های پیش‌انتشار با `-rc.N` (مثل `0.2.0-rc.1`) و به‌صورت GitHub Pre-release منتشر می‌شوند؛ `versionCode` آن‌ها باید کمتر از نسخه نهایی بعدی باشد (rc: 10، اولین 0.2.0 تک‌معماری: 11، 0.2.0 چندمعماری: 12، 0.2.1: 13، 0.2.2: 14).
 - اپ در `/v1/info` مقدار `apiVersion` را می‌خواند؛ در صورت ناسازگاری، پیام به‌روزرسانی هاست نمایش داده می‌شود.
 - مهاجرت‌های دیتابیس هاست فقط افزایشی باشند؛ مهاجرت جدید در انتهای `MIGRATIONS` در `db.ts` اضافه شود (نسخه فعلی v1).
 - کش اپ با کلیدهای نسخه‌دار (`settings.v1`, `events.lastSeq.v1`) مدیریت می‌شود؛ تغییر ساختار کش نیازمند کلید جدید یا پاک‌سازی باشد.
