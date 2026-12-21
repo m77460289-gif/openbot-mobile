@@ -387,7 +387,7 @@
 ### وضعیت پیاده‌سازی 0.2.1
 - اپ: کارت «بررسی و نصب OpenCode» در تنظیمات و خوش‌آمد (`OpenCodeSetup` + `opencodeScripts.ts` + `opencodeSetup.ts`) با اسکن کامل PATH/dpkg/فایل‌سیستم، تأیید هویت `--version`/`--help`، گزارش موارد ردشده و نصب خودکار بسته رسمی Termux؛ سه روش آزمایش‌شده نصب با کپی؛ ماژول `termux-runner` با برچسب/توضیح اعلان و timeoutهای ۳۰ دقیقه‌ای.
 - هاست: نسخه 0.2.1 (`HOST_VERSION`)؛ `OpencodeProvider.detect`/`resolveOpenCodeCli` و `openbot-host doctor` همه ورودی‌های `PATH` را می‌گردند و فقط باینری تأییدشده OpenCode را می‌پذیرند؛ نصب‌کننده‌های `install-host-remote.sh`/`install-host.sh` هویت OpenCode را بررسی می‌کنند، `$PREFIX/bin` را جلوتر از `~/.opencode/bin` می‌گذارند و روی Termux در صورت نبود OpenCode بسته رسمی را با `pkg` نصب می‌کنند.
-- انتشار: workflow `android-release.yml` (GitHub Actions) با امضای release هم‌کلید vc9؛ نسخه‌های `0.2.0` (vc10/vc11/vc12) و `0.2.1` (vc13) منتشر و روی دستگاه تست شدند (نصب ارتقایی، راه‌اندازی خودکار، بررسی/نصب OpenCode، اتصال، چت، FLAG_SECURE، پنهان‌بودن عیب‌یابی، اتصال/چت با VPN روشن).
+- انتشار: workflow `android-release.yml` (GitHub Actions) با امضای release هم‌کلید vc9؛ نسخه‌های `0.2.0` (vc10/vc11/vc12) و `0.2.1` (vc13، workflowهای تست `50848251491` و انتشار `50860326207`) منتشر و روی دستگاه تست شدند: Release `v0.2.1` (Latest) با ۸ asset و checksum/امضای تأییدشده، نصب ارتقایی APK منتشرشده با حفظ داده، راه‌اندازی خودکار هاست با ارتقای `0.2.0→0.2.1`، بررسی/نصب OpenCode در Termux، اتصال، چت، FLAG_SECURE، پنهان‌بودن عیب‌یابی، و اتصال/چت با VPN روشن (جزئیات و هش‌ها در `docs/TEST-PLAN.md`).
 - موارد باز: تست‌های خودکار UI، انتشار Play Store، امضای دیجیتال بسته‌های انتشار (خارج از محدوده 0.2).
 
 ### وضعیت پیاده‌سازی MVP (0.1) — تاریخی
