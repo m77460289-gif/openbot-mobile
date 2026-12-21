@@ -9,9 +9,9 @@
 | Typecheck | TypeScript 6 (`tsc --noEmit`) برای هاست و اپ | `bun run typecheck` | ✅ |
 | باندل اپ | `expo export --platform android --no-bytecode` | `apps/mobile` | ✅ (کانال `release`، ~۲.۵MB، بدون `console.*`/`debugger`) |
 | تست نصب‌کننده‌ها و CLI | اسکریپت دستی با `PREFIX`/`OPENBOT_MOBILE_*` موقت | `scripts/install-host.sh` و `scripts/install-host-remote.sh` | ✅ |
-| تست نصب‌کننده از Release | راه‌اندازی خودکار در اپ (`AutoHostSetup`) | GitHub Release `v0.2.0-rc.1` | ✅ روی دستگاه (دانلود، SHA-256، نصب، restart، pair، اتصال) |
-| workflow انتشار | GitHub Actions `android-release.yml` | `.github/workflows/` | ✅ run `50690542345` سبز؛ Release `v0.2.0-rc.1` |
-| تست دستی دستگاه | buildهای انتشار روی Android 12–16 | چک‌لیست بخش ۴ | ✅ vc10 (`0.2.0-rc.1`) روی Android 12 تست شد؛ vc9 با VPN روشن تأیید شد |
+| تست نصب‌کننده از Release | راه‌اندازی خودکار در اپ (`AutoHostSetup`) | GitHub Release `v0.2.0-rc.1` و `v0.2.0` | ✅ روی دستگاه (دانلود، SHA-256، نصب، restart، pair، اتصال) در vc10 و vc11 |
+| workflow انتشار | GitHub Actions `android-release.yml` | `.github/workflows/` | ✅ run `50690542345` (rc.1) و `50752941022` (`v0.2.0`) سبز؛ Release نهایی `v0.2.0` (Latest) |
+| تست دستی دستگاه | buildهای انتشار روی Android 12–16 | چک‌لیست بخش ۴ | ✅ vc10 (`0.2.0-rc.1`) و vc11 (`0.2.0` نهایی) روی Android 12 تست شدند؛ vc9 با VPN روشن تأیید شد |
 | تست‌های خودکار UI | (پیشنهاد V1: Jest + React Native Testing Library / Maestro) | — | ⏳ خارج از MVP |
 
 ### اجرای تست‌ها
@@ -158,8 +158,8 @@ export OPENBOT_MOBILE_DATA="$T/data" OPENBOT_MOBILE_WORKSPACES="$T/ws" OPENBOT_M
 - [x] **چت روی نسخه جدید:** ارسال `rc10-test` → «rc10-test دریافت شد.» (۱۲٬۳۵۹ توکن) و `vpn-rc10-test` با VPN روشن → پاسخ درست.
 - [x] **VPN روشن:** بخش ۴.۸.
 - [x] **workflow و Release:** اجرای `50690542345` همه ۱۶ مرحله موفق؛ Release `v0.2.0-rc.1` غیر-draft و prerelease با ۴ asset؛ `sha256sum -c SHA256SUMS.txt` سبز؛ `apksigner` گواهی vc9 را تأیید کرد؛ `versionCode=10`، `versionName=0.2.0-rc.1`.
-- [ ] **نسخه نهایی `v0.2.0`:** تگ `v0.2.0` → workflow با `versionCode=11` → Release نهایی (latest، غیر-prerelease) با ۴ asset → نصب ارتقایی روی vc10 و تست دود (اجرا/اتصال/راه‌اندازی خودکار/چت).
-- [ ] تست اعلان در vc10+ (کانال `openbot` و لمس اعلان) — در vc9 تأیید شده بود؛ تغییرات 0.2 در مسیر اعلان نیست ولی در نسخه نهایی دوباره بررسی شود.
+- [x] **نسخه نهایی `v0.2.0`:** تگ `v0.2.0` روی commit `dfb95c8` → workflow `50752941022` سبز → Release «Openbot Mobile 0.2.0» (Latest، غیر-prerelease) با ۴ asset: `openbot-mobile-0.2.0-vc11.apk` (22,931,546 بایت، SHA-256: `6c0043484e4969eff04036455b3b564e616e9324a0d876bb74098f79b48404c1`)، `host.js` (175,215)، `install-host.sh` (6,222)، `SHA256SUMS.txt`؛ `sha256sum -c` سبز؛ `apksigner` گواهی vc9 (`86214ba8…bf73f`) را تأیید کرد؛ `versionCode=11`، `versionName=0.2.0`؛ فقط `arm64-v8a`؛ مجوزها/`manifest` مثل vc10. نصب ارتقایی روی vc10 (`adb install -r`) موفق، `firstInstallTime` حفظ شد و اپ با توکن ذخیره‌شده خودکار متصل شد؛ چت `final-vc11-test` → «final-vc11-test دریافت شد.»؛ «بررسی اتصال» → «اتصال برقرار است (0.2.0)»؛ تنظیمات: «امنیت و داده‌ها» + «درباره» با «نسخه 0.2.0» و بدون «عیب‌یابی»؛ `FLAG_SECURE` فعال (`screencap` صفر بایت)؛ deep link `openbotmobile://logs` روی تنظیمات ماند؛ راه‌اندازی خودکار هاست با مجوز RUN_COMMAND لغوشده کامل اجرا شد (Alert توضیح → دیالوگ سیستمی ALLOW → Alert تأیید → پیشرفت → اتصال به لیست عامل‌ها در ~۳۰ ثانیه، دانلود از Release `v0.2.0`).
+- [x] **اعلان در نسخه نهایی:** با اپ در پس‌زمینه، پایان پاسخ `notif-vc11-test` اعلان کانال `openbot` با عنوان «دستیار تست» و متن «notif-vc11-test دریافت شد.» تولید کرد؛ لمس اعلان چت همان عامل را باز کرد.
 
 ### وضعیت اجرای فعلی (۲۰۲۶-۱۲-۲۱)
 
@@ -198,7 +198,8 @@ export OPENBOT_MOBILE_DATA="$T/data" OPENBOT_MOBILE_WORKSPACES="$T/ws" OPENBOT_M
 - محدودیت‌های Expo Go (نیازمند تأیید در APK نهایی): اعلان‌ها روی کانال `expo_notifications_fallback_notification_channel` می‌روند چون `host.exp.exponent` کانال `openbot` ندارد؛ لمس اعلان در Expo Go اپ را به foreground نمی‌آورد؛ پلاگین بومی `with-local-proxy-bypass` در Expo Go اجرا نمی‌شود و برای تست Expo Go باید VPN خاموش باشد.
 - **تأیید VPN روشن (۲۰۲۶-۱۲-۲۱، پس از ساعت ۲:۲۰ به وقت ایران):** با APK vc10 و VPN pattng متصل (`HttpProxy 127.0.0.1:10808`، `tun0`): شروع سرد اپ → «Openbot Mobile Host · متصل»؛ HOME/بازگشت → متصل؛ ارسال `vpn-rc10-test` در چت → پاسخ «vpn-rc10-test دریافت شد.» (۱۲٬۳۷۹ توکن)؛ «بررسی اتصال» → «اتصال برقرار است (0.2.0)». VPN بلافاصله خاموش شد. یعنی `LocalProxyBypass` در APK امضاشده با build جدید (R8/minify) هم loopback را از پروکسی VPN مستثنی می‌کند.
 - **APK `0.2.0-rc.1` (vc10، GitHub Actions run `50690542345`، SHA-256: `095e26d1703ac5becb54c05b3c2c0846e1f5c03fd7cc7be1718f7de47f57bd61`، 22,931,542 بایت):** روی vc9 نصب ارتقایی شد و موارد بخش ۴.۹ تأیید شدند: حفظ داده/اتصال، راه‌اندازی خودکار هاست از GitHub Release (vc10 با `EXPO_PUBLIC_HOST_RELEASE_BASE` روی URL تگ `v0.2.0-rc.1` ساخته شد)، اتصال و چت، پنهان‌بودن عیب‌یابی، `FLAG_SECURE`، مجوزها/اندازه/امضا، VPN روشن. هاست هم به `0.2.0` ارتقا یافت (`host.js` SHA-256: `9e2b17dfa4df67336de1b1056e5b42d5658e21eee0da3c0e167d27ed9c58ee57`؛ `install-host.sh` SHA-256: `e54310641b0fba42633fb7071d561e1cfa784c5269a17f5a0f4a563fb43e9017`).
-- مراحل بعدی: به‌روزرسانی مستندات/گراف، انتشار نهایی `v0.2.0` (vc11) با push تگ و تست دود نسخه نهایی.
+- **APK `0.2.0` نهایی (vc11، GitHub Actions run `50752941022`، commit `dfb95c8`، SHA-256: `6c0043484e4969eff04036455b3b564e616e9324a0d876bb74098f79b48404c1`، 22,931,546 بایت):** روی vc10 نصب ارتقایی شد؛ همه موارد بخش ۴.۹ از جمله اتصال خودکار، چت، اعلان/لمس اعلان، تنظیمات/`FLAG_SECURE`/deep link و راه‌اندازی خودکار هاست از Release `v0.2.0` تأیید شدند. Release نهایی اکنون Latest است و `HOST_RELEASE_BASE` پیش‌فرض (`releases/latest/download`) و URL تگ `v0.2.0` هر دو به همین assetها می‌رسند.
+- **وضعیت پایانی 0.2.0:** مستندات (`README`، `PRD`، `ARCHITECTURE`، `DESIGN`، `PROTOCOL`، `SECURITY`، `RELEASE`، `TEST-PLAN`، `AGENTS`) و گراف Graphify (۹۵ community با برچسب دستی) به‌روز شدند؛ CI `main` (run `50752802797`) سبز است؛ انتشار `v0.2.0` نهایی و تست‌شده است.
 
 ## ۵. تست‌های عملکردی (اهداف PRD)
 
