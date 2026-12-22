@@ -12,8 +12,10 @@ import {
   type Message,
   type MessagesResponse,
   type ModelsResponse,
+  type PinnedMessagesResponse,
   type QueueItem,
   type SendMessageInput,
+  type SetMessagePinnedInput,
   type SendMessageResponse,
   type UpdateAgentInput,
 } from '@openbot-mobile/contracts';
@@ -150,6 +152,14 @@ export class ApiClient {
 
   retryMessage(agentId: string, messageId: string): Promise<SendMessageResponse> {
     return this.request('POST', `/v1/agents/${encodeURIComponent(agentId)}/messages/${encodeURIComponent(messageId)}/retry`);
+  }
+
+  listPins(agentId: string): Promise<PinnedMessagesResponse> {
+    return this.request('GET', `/v1/agents/${encodeURIComponent(agentId)}/pins`);
+  }
+
+  setMessagePinned(agentId: string, input: SetMessagePinnedInput): Promise<PinnedMessagesResponse> {
+    return this.request('POST', `/v1/agents/${encodeURIComponent(agentId)}/pins`, { body: input });
   }
 
   stopAgent(agentId: string, clearQueue = false): Promise<{ ok: true; stopping: boolean; cleared: number }> {

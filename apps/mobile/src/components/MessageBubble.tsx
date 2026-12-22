@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { Message, ToolCallPart } from '@openbot-mobile/contracts';
-import * as Clipboard from 'expo-clipboard';
 import { Text } from './Text';
 import { Markdown } from './Markdown';
 import { useData } from '../store/data';
@@ -226,9 +225,10 @@ interface MessageBubbleProps {
   agentName?: string;
   onRetry: (message: Message) => void;
   onRetryLocal: (message: Message) => void;
+  onLongPress: (message: Message) => void;
 }
 
-export function MessageBubble({ message, onRetry, onRetryLocal }: MessageBubbleProps) {
+export function MessageBubble({ message, onRetry, onRetryLocal, onLongPress }: MessageBubbleProps) {
   const palette = usePalette();
   const lang = useSettings((s) => s.language);
   const fallbackDir = lang === 'fa' ? 'rtl' : 'ltr';
@@ -238,21 +238,13 @@ export function MessageBubble({ message, onRetry, onRetryLocal }: MessageBubbleP
 
   if (message.role === 'system') {
     return (
-      <Text size={12} color={palette.textFaint} align="center" style={{ marginVertical: spacing.sm }}>
-        {message.parts.map((p) => (p.type === 'text' ? p.text : '')).join('')}
-      </Text>
+      <Pressable onLongPress={() => onLongPress(message)} delayLongPress={350}>
+        <Text size={12} color={palette.textFaint} align="center" style={{ marginVertical: spacing.sm }}>
+          {message.parts.map((p) => (p.type === 'text' ? p.text : '')).join('')}
+        </Text>
+      </Pressable>
     );
   }
-
-  const copyText = () => {
-    const text = message.parts
-      .filter((p) => p.type === 'text')
-      .map((p) => (p.type === 'text' ? p.text : ''))
-      .join('\n');
-    if (!text) return;
-    void Clipboard.setStringAsync(text);
-    useData.getState().toast(translate(lang, 'chatMessageCopied'), 'success');
-  };
 
   if (message.role === 'user') {
     const failed = message.status === 'failed' || message.status === 'cancelled';
@@ -260,7 +252,7 @@ export function MessageBubble({ message, onRetry, onRetryLocal }: MessageBubbleP
     return (
       <View style={styles.userRow}>
         <Pressable
-          onLongPress={copyText}
+          onLongPress={() => onLongPress(message)}
           delayLongPress={350}
           style={[
             styles.userBubble,
@@ -291,6 +283,18 @@ export function MessageBubble({ message, onRetry, onRetryLocal }: MessageBubbleP
             return null;
           })}
           <View style={styles.userMeta}>
+            {message.pinned ? (
+              <View style={styles.pinMeta}>
+                <Ionicons
+                  name="pin"
+                  size={10}
+                  color={failed ? palette.danger : 'rgba(255,255,255,0.82)'}
+                />
+                <Text size={10.5} color={failed ? palette.danger : 'rgba(255,255,255,0.82)'}>
+                  {translate(lang, 'chatPinnedShort')}
+                </Text>
+              </View>
+            ) : null}
             {message.status === 'queued' && !failed ? (
               <>
                 <Ionicons
@@ -349,7 +353,7 @@ export function MessageBubble({ message, onRetry, onRetryLocal }: MessageBubbleP
   const cost = usage?.cost && usage.cost.amount > 0 ? `${usage.cost.amount.toFixed(4)} ${usage.cost.currency}` : null;
 
   return (
-    <Pressable onLongPress={copyText} delayLongPress={400} style={styles.assistantWrap}>
+    <Pressable onLongPress={() => onLongPress(message)} delayLongPress={400} style={styles.assistantWrap}>
       {message.parts.map((part) => {
         if (part.type === 'text') {
           if (!part.text.trim()) return null;
@@ -408,6 +412,14 @@ export function MessageBubble({ message, onRetry, onRetryLocal }: MessageBubbleP
 
       {message.status === 'completed' || message.status === 'failed' || message.status === 'cancelled' ? (
         <View style={styles.assistantMeta}>
+          {message.pinned ? (
+            <View style={styles.pinMeta}>
+              <Ionicons name="pin" size={10.5} color={palette.accent} />
+              <Text size={10.5} color={palette.accent}>
+                {translate(lang, 'chatPinnedShort')}
+              </Text>
+            </View>
+          ) : null}
           <Text size={10.5} color={palette.textFaint}>
             {formatTime(message.completedAt ?? message.createdAt, lang)}
           </Text>
@@ -438,6 +450,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   userMeta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4, marginTop: 1 },
+  pinMeta: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   failedRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
   retryButton: {
     flexDirection: 'row',

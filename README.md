@@ -26,7 +26,7 @@ Everything stays on your phone: agents, chat history, approvals, files, and the 
 | **One-tap host setup** | Install and start the host in Termux from inside the app. Downloads `install-host.sh` and `host.js` from GitHub Releases, verifies SHA-256, starts the host, and pairs automatically. No repo clone, no QR scanning. |
 | **OpenCode check & auto-install** | A thorough in-app check scans `PATH`, Termux package metadata, `$HOME`, and `$PREFIX`. Only a binary that passes real identity checks (`--version` + `--help`) is accepted; lookalikes and broken Linux binaries are listed with a reason. Auto-install uses the official Termux `opencode` package and does nothing if real OpenCode is already present. |
 | **Agents** | Create, edit, pin, archive, and delete agents with their own emoji, color, instructions, model, reasoning effort, mode (`build`/`plan`), approval policy (`ask`/`auto`), and workspace under `~/Openbot_mobile/agents/`. |
-| **Chat** | Live streaming text and thinking, Markdown with copyable code blocks, tool-call cards, stop/cancel, message queue, history pagination, and retry for failed messages. |
+| **Chat** | Live streaming text and thinking, Markdown with copyable code blocks, tool-call cards, stop/cancel, message queue, history pagination, retry for failed messages, and pinned messages with a jump-to-message list. |
 | **Approvals** | Tool approval cards with **Allow once / Always / Deny**, a dedicated pending-approvals view, and a badge on the agents list. |
 | **Files & attachments** | Attach photos and files from the system picker; browse workspace folders; view, edit, create, upload, delete, and share files. |
 | **Offline-first** | SQLite cache, exactly-once outbox (`clientMessageId`), automatic WebSocket reconnect with backoff, and `seq`-based event replay. |
@@ -148,6 +148,7 @@ Useful host diagnostics in Termux: `openbot-host status`, `openbot-host doctor`,
 |---|---|
 | [`README.dev.md`](README.dev.md) | Developer guide: architecture, repository layout, build, tests, host CLI/env vars, release process |
 | [`docs/PRD.md`](docs/PRD.md) | Product requirements, user flows, acceptance criteria |
+| [`docs/FEATURE-ROADMAP.md`](docs/FEATURE-ROADMAP.md) | Incremental feature roadmap (Persian), status, deferred cloud/account features |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Mobile app, host, ACP adapter, Termux bridge, OpenCode setup |
 | [`docs/PROTOCOL.md`](docs/PROTOCOL.md) | REST API, WebSocket events, error codes |
 | [`docs/SECURITY.md`](docs/SECURITY.md) | Threat model, token handling, file sandbox, installer hardening |

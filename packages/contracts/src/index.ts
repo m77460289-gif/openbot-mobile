@@ -52,6 +52,10 @@ export type ApprovalMode = (typeof APPROVAL_MODES)[number];
 export const EFFORT_VALUES = ['default', 'low', 'high', 'max'] as const;
 export const MODE_VALUES = ['build', 'plan'] as const;
 
+export const MESSAGE_PINS_LIMIT = 50;
+export const MESSAGE_PINS_LIST_LIMIT = 200;
+export const MESSAGE_PIN_TEXT_LIMIT = 1000;
+
 /* -------------------------------------------------------------------------- */
 /*  Pairing                                                                    */
 /* -------------------------------------------------------------------------- */
@@ -275,6 +279,8 @@ export interface Message {
   usage: MessageUsage | null;
   createdAt: string;
   completedAt: string | null;
+  pinned: boolean;
+  pinnedAt: string | null;
   parts: MessagePart[];
 }
 
@@ -282,6 +288,36 @@ export interface MessagesResponse {
   messages: Message[];
   hasMore: boolean;
   nextCursor: string | null;
+}
+
+export type PinnedMessageAuthor = 'user' | 'assistant';
+
+export interface PinnedMessage {
+  messageId: string;
+  author: PinnedMessageAuthor;
+  text: string;
+  createdAt: string;
+  pinnedAt: string;
+}
+
+export interface PinnedMessagesResponse {
+  agentId: string;
+  pins: PinnedMessage[];
+}
+
+export interface SetMessagePinnedInput {
+  messageId: string;
+  pinned: boolean;
+}
+
+/** Only terminal user/assistant messages can be pinned. */
+export function isMessagePinnable(message: Pick<Message, 'role' | 'status'>): boolean {
+  return (
+    message.role !== 'system' &&
+    message.status !== 'queued' &&
+    message.status !== 'sent' &&
+    message.status !== 'streaming'
+  );
 }
 
 export interface SendMessageInput {
@@ -449,6 +485,7 @@ export type HostEventType =
   | 'part.created'
   | 'part.updated'
   | 'message.completed'
+  | 'message-pins-changed'
   | 'approval.requested'
   | 'approval.resolved'
   | 'queue.updated'
@@ -493,6 +530,7 @@ export interface AgentStatusEventData {
   status: AgentStatus;
   activeMessageId?: string | null;
 }
+export type MessagePinsEventData = PinnedMessagesResponse;
 
 export interface ApiErrorBody {
   error: {

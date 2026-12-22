@@ -99,6 +99,9 @@
 - **سازگاری نصب روی اندروید ۱۵–۱۷:** گیت `scripts/check-apk-compat.py` در CI (بسته/نسخه/`minSdk 24`/`targetSdk 36`/`compileSdk 37`، سخت‌سازی manifest، هم‌راستایی ۱۶KB برای ELF64 و ۴KB برای ELF32 در هر پنج APK، امضای V2 با گواهی ثابت `86214ba8…bf73f`)؛ راهنمای نصب مستقیم و عیب‌یابی «نصب شد ولی باز نمی‌شود» در `docs/ANDROID-17.md` و READMEها: عدم غیرفعال‌سازی Play Store/Play Protect؛ دامنهٔ واقعی تأییدیهٔ توسعه‌دهنده (در ۲۰۲۶ فقط نصب از ۷ استور همکار در برزیل/اندونزی/سنگاپور/تایلند، عدم اجرا روی دستگاه‌های کشورهای تحت تحریم جامع از جمله ایران، جهانی از ۲۰۲۷)؛ نصب با ADB یا advanced flow؛ حساب‌های Full distribution (۲۵ دلار + احراز هویت)، Play Console/انتشار در استور، Limited distribution رایگان تا ۵۰ دستگاه با دعوت QR/لینک، و مسیر open-source registry.
 - **نسخه‌ها:** اپ و هاست `0.2.2`، `versionCode` 14؛ سازگاری داده‌ای و API بدون تغییر.
 
+### نسخه بعدی (در حال توسعه)
+- **پیام‌های سنجاق‌شده:** سنجاق/برداشتن سنجاق پیام‌های کاربر و دستیار با وضعیت نهایی (`completed`/`failed`/`cancelled`) از منوی نگه‌داشتن پیام؛ حداکثر ۵۰ سنجاق برای هر عامل؛ فهرست سنجاق‌ها در هدر چت با شمارنده، پرش به پیام (با بارگذاری تاریخچهٔ قدیمی‌تر در صورت نیاز) و برداشتن سنجاق؛ نشان «سنجاق‌شده» در حباب پیام؛ همگام‌سازی زنده با رویداد `message-pins-changed` و کش آفلاین در `cached_pins`. سنجاق پیام در حال ارسال/استریم، پیام سیستمی و پیام محلی مجاز نیست و Retry پیام سنجاق‌شده سنجاق را پاک می‌کند.
+
 ### V1 (بعد از MVP)
 - کانال‌های چندعاملی: چت مشترک، مالکیت وظیفه، ارجاع کار، حافظه مشترک.
 - آداپتور Codex (`codex app-server`) و Claude (`claude` stream-json/SDK) و CLIهای سازگار با ACP.
@@ -156,7 +159,8 @@
 ### FR-03 — چت
 - ارسال متن، دریافت استریم، نمایش Markdown، بلوک کد با زبان و دکمه کپی، بخش thinking، کارت tool call و نتیجه آن.
 - توقف turn، صف پیام‌ها، ارسال مجدد پیام ناموفق، صفحه‌بندی تاریخچه.
-- **پذیرش:** متن به‌صورت تدریجی نمایش داده شود؛ توقف < ۲ ثانیه؛ پیام ناموفق دکمه Retry داشته باشد.
+- سنجاق/برداشتن سنجاق پیام‌های نهایی (حداکثر ۵۰ در هر عامل)، فهرست سنجاق‌ها با پرش به پیام و نشان سنجاق در حباب؛ منوی نگه‌داشتن پیام شامل کپی و سنجاق.
+- **پذیرش:** متن به‌صورت تدریجی نمایش داده شود؛ توقف < ۲ ثانیه؛ پیام ناموفق دکمه Retry داشته باشد؛ سنجاق پس از اتصال مجدد/ری‌استارت هاست باقی بماند و روی دستگاه دیگر با همان هاست دیده شود.
 
 ### FR-04 — تأییدیه ابزار
 - درخواست مجوز عامل به‌صورت کارت با نام ابزار، دستور/مسیر و گزینه‌های «یک‌بار / همیشه / رد» نمایش داده شود.
@@ -237,7 +241,7 @@
 
 - **اصول:** سادگی، سرعت، خوانایی در موبایل، شفافیت وضعیت عامل، کنترل کاربر روی ابزارها.
 - **صفحات MVP:** خوش‌آمد/اتصال، لیست عامل‌ها، چت، فرم عامل، فایل‌ها، تنظیمات، جزئیات اتصال، لاگ.
-- **کامپوننت‌های کلیدی:** کارت عامل با وضعیت، حباب پیام با Markdown/کد، کارت tool call، کارت تأییدیه، composer شناور با پیوست، بنر آفلاین/اتصال مجدد.
+- **کامپوننت‌های کلیدی:** کارت عامل با وضعیت، حباب پیام با Markdown/کد و نشان سنجاق، کارت tool call، کارت تأییدیه، composer شناور با پیوست، بنر آفلاین/اتصال مجدد، شیت اقدامات پیام (کپی/سنجاق) و شیت فهرست پیام‌های سنجاق‌شده.
 - **تم:** روشن/تیره/سیستم؛ رنگ تأکیدی بنفش-آبی ملایم؛ کنتراست AA.
 - **تایپوگرافی:** وزیرمتن برای فارسی، Inter برای انگلیسی.
 - **حرکت:** انیمیشن‌های کوتاه ۱۵۰–۲۵۰ms؛ احترام به Reduced Motion.
@@ -269,7 +273,7 @@
 |---|---|
 | `agents` | id, name, emoji, color, description, instructions, provider, model, effort, mode, approval_mode, workspace, pinned, archived, created_at, updated_at |
 | `sessions` | id, agent_id (unique), provider, provider_session_id, cwd, created_at, last_used_at |
-| `messages` | id, agent_id, session_id, role, status, client_message_id, error, usage_json, created_at, completed_at |
+| `messages` | id, agent_id, session_id, role, status, client_message_id, error, usage_json, created_at, completed_at, pinned_at |
 | `parts` | id, message_id, idx, type (text/thinking/tool_call/file/error), payload_json, created_at, updated_at |
 | `approvals` | id, agent_id, message_id, tool_call_id, title, detail_json, status, decision, created_at, resolved_at |
 | `queue` | id, agent_id, message_id, text, attachments_json, state, created_at, started_at, finished_at, error |
@@ -281,7 +285,7 @@
 
 \* جداول کانال‌ها در V1 فعال می‌شوند.
 
-**اپ (SQLite `openbot-mobile.db`):** `kv` (تنظیمات `settings.v1`، `events.lastSeq.v1` و ...)، `cached_agents`، `cached_messages` (۵۰–۶۰ پیام آخر هر عامل)، `cached_approvals`، `outbox`. اتصال (آدرس/توکن) در SecureStore با کلید `openbot.connection.v1`.
+**اپ (SQLite `openbot-mobile.db`):** `kv` (تنظیمات `settings.v1`، `events.lastSeq.v1` و ...)، `cached_agents`، `cached_messages` (۵۰–۶۰ پیام آخر هر عامل)، `cached_approvals`، `cached_pins` (آخرین snapshot سنجاق‌های هر عامل)، `outbox`. اتصال (آدرس/توکن) در SecureStore با کلید `openbot.connection.v1`.
 
 ---
 
@@ -293,12 +297,13 @@
 - `GET /v1/info` → نسخه هاست و OpenCode، وضعیت ارائه‌دهنده، محدودیت‌ها.
 - `GET /v1/agents`، `POST /v1/agents`، `GET/PATCH/DELETE /v1/agents/:id` (حذف با `?deleteFiles=1`).
 - `GET /v1/agents/:id/messages?limit=&before=`، `POST /v1/agents/:id/messages`، `POST /v1/agents/:id/messages/:mid/retry`، `POST /v1/agents/:id/stop` (`{clearQueue}`).
+- `GET /v1/agents/:id/pins`، `POST /v1/agents/:id/pins` (`{messageId, pinned}`) با snapshot `{agentId, pins}`.
 - `GET /v1/agents/:id/queue`، `DELETE /v1/queue/:id`.
 - `GET /v1/approvals?status=&agentId=`، `POST /v1/approvals/:id` (`allow_once` | `allow_always` | `deny`).
 - `GET /v1/providers/opencode/models?refresh=1`.
 - `GET /v1/agents/:id/files?path=`، `DELETE /v1/agents/:id/files?path=`، `GET/PUT /v1/agents/:id/files/content`، `POST /v1/agents/:id/files/upload`.
 - `GET /v1/events?since=&limit=` برای catch-up رویدادها.
-- `WS /v1/ws` (توکن در هدر Authorization یا `?token=`) با رویدادهای `hello`, `agent.created`, `agent.updated`, `agent.deleted`, `agent.status`, `message.created`, `message.updated`, `message.completed`, `message.delta`, `part.created`, `part.updated`, `approval.requested`, `approval.resolved`, `queue.updated`.
+- `WS /v1/ws` (توکن در هدر Authorization یا `?token=`) با رویدادهای `hello`, `agent.created`, `agent.updated`, `agent.deleted`, `agent.status`, `message.created`, `message.updated`, `message.completed`, `message-pins-changed`, `message.delta`, `part.created`, `part.updated`, `approval.requested`, `approval.resolved`, `queue.updated`.
 - هر رویداد پایدار `seq` دارد؛ اتصال مجدد با `since` + همگام‌سازی تاریخچه/عامل‌ها.
 - خطاها با `{ error: { code, message } }`؛ `clientMessageId` برای idempotency.
 

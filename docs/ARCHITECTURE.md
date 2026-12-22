@@ -66,7 +66,7 @@ apps/mobile/
     (tabs)/agents.tsx      لیست/جستجو/فیلتر فعال-آرشیو، بنر تأییدیه/آفلاین، FAB، منوی عامل
     (tabs)/settings.tsx    اتصال، OpenCode در Termux، ظاهر/زبان/تم، پیش‌فرض‌ها، اعلان‌ها، امنیت و داده‌ها، (عیب‌یابی فقط dev)، درباره
     agent/new.tsx          فرم ساخت عامل
-    agent/[id]/index.tsx   چت (استریم، صف، تأییدیه، فایل‌ها، ویرایش)
+    agent/[id]/index.tsx   چت (استریم، صف، تأییدیه، سنجاق پیام، فایل‌ها، ویرایش)
     agent/[id]/edit.tsx    فرم ویرایش
     agent/[id]/files.tsx   مرورگر فایل‌های workspace
     agent/[id]/file.tsx    نمایش/ویرایش متن، پیش‌نمایش تصویر، اشتراک‌گذاری
@@ -93,18 +93,18 @@ apps/mobile/
 |---|---|
 | `settings` | زبان (`fa`/`en`، پیش‌فرض `fa`)، تم (`system`/`light`/`dark`)، اعلان‌ها، `defaultApprovalMode`؛ ذخیره در `kv` با کلید `settings.v1` |
 | `session` | `connection` (از SecureStore)، `status` (`idle/connecting/connected/reconnecting/offline`)، `statusDetail`، `info` (پاسخ `/v1/info`)، چرخه عمر `HostSocket`؛ `connect()`، `bootstrap()`، `disconnect()`، `reconnect()`، `refreshInfo()` |
-| `data` | `agents`، `statuses` (وضعیت زنده هر عامل)، `messages` به‌ازای عامل، `hasMore`، `messagesLoaded`، `queue`، `approvals`، `outbox`، `events`، `lastSeq`، `toasts`؛ reducer رویدادها، همگام‌سازی، ارسال خوش‌بینانه، flush outbox |
+| `data` | `agents`، `statuses` (وضعیت زنده هر عامل)، `messages` به‌ازای عامل، `hasMore`، `messagesLoaded`، `pins`/`pinsVersion` به‌ازای عامل، `queue`، `approvals`، `outbox`، `events`، `lastSeq`، `toasts`؛ reducer رویدادها، همگام‌سازی snapshot سنجاق‌ها، ارسال خوش‌بینانه، flush outbox |
 
 ### ۲.۳ جریان داده
 
 1. **اتصال:** `connect(input)` → `GET /v1/info` با توکن → ذخیره در SecureStore → ساخت `ApiClient` و `HostSocket` → وضعیت `connected`.
-2. **رویدادها:** `HostSocket` پیام‌های JSON را به `data.handleEvent` می‌دهد. رویداد `hello` گذرا است (بدون seq). سرور پس از `hello` برای همه عامل‌ها `agent.status` (snapshot با `seq`) منتشر می‌کند تا وضعیت کهنه پس از ری‌استارت هاست همگرا شود. رویدادهای پایدار `seq` دارند؛ اگر `seq > lastSeq + 1` باشد، `catchUp()` با `GET /v1/events?since=lastSeq` شکاف را پر می‌کند. رویدادهای با `seq <= lastSeq` نادیده گرفته می‌شوند (idempotent).
+2. **رویدادها:** `HostSocket` پیام‌های JSON را به `data.handleEvent` می‌دهد. رویداد `hello` گذرا است (بدون seq). سرور پس از `hello` برای همه عامل‌ها `agent.status` (snapshot با `seq`) منتشر می‌کند تا وضعیت کهنه پس از ری‌استارت هاست همگرا شود. رویدادهای پایدار `seq` دارند؛ اگر `seq > lastSeq + 1` باشد، `catchUp()` با `GET /v1/events?since=lastSeq` شکاف را پر می‌کند. رویدادهای با `seq <= lastSeq` نادیده گرفته می‌شوند (idempotent). رویداد `message-pins-changed` یک snapshot کامل `{agentId, pins}` دارد؛ reducer آن را روی پیام‌های همان عامل اعمال و در `cached_pins` ذخیره می‌کند. درخواست‌های REST سنجاق هر عامل در اپ سریال می‌شوند و یک شمارندهٔ نسخهٔ سنجاق برای هر عامل تضمین می‌کند پاسخ REST دیررس snapshot جدیدترِ WS را بازنویسی نکند؛ پس از حذف عامل هم snapshot دیررس نادیده گرفته می‌شود.
 3. **قطعی و اتصال مجدد:** `HostSocket` با backoff نمایی تا ۱۵ ثانیه دوباره وصل می‌شود؛ heartbeat با `ping`/`pong` هر ۲۰ ثانیه و تشخیص staleness پس از ۵۵ ثانیه. پس از `onOpen`، `session` دستور `catchUp()` → `flushOutbox()` → `refreshAgents()` → `refreshApprovals()` را اجرا می‌کند. `AppState` در بازگشت به foreground اتصال را تازه می‌کند.
 4. **ارسال پیام:** اپ ابتدا پیام کاربر را خوش‌بینانه با `id = local:<clientMessageId>` و وضعیت `pending` نمایش می‌دهد.
    - آنلاین: `POST /v1/agents/:id/messages` با `clientMessageId`. پاسخ سرور (یا رویداد `message.created`) پیام محلی را با پیام سرور (تطبیق `clientMessageId`) جایگزین می‌کند. وضعیت پیام کاربر آینه وضعیت turn است: هنگام اجرا `sent`، در پایان `completed`/`failed`/`cancelled`.
    - آفلاین (`ApiError.isNetworkError`): پیام در جدول `outbox` ذخیره می‌شود؛ در اولین اتصال به ترتیب `created_at` ارسال و پس از تأیید حذف می‌شود. `clientMessageId` تضمین تحویل دقیقاً یک‌بار را در سرور فراهم می‌کند (`duplicate: true`).
-   - Retry: فقط پیام‌های کاربر با وضعیت `failed`/`cancelled` (یا پیام‌های local در outbox) قابل ارسال مجدد هستند؛ سرور همان پیام کاربر را دوباره در صف می‌گذارد و پیام دستیار جدید می‌سازد.
-5. **کش:** عامل‌ها، تا ۶۰ پیام آخر هر عامل (نمایش ۵۰)، و تأییدیه‌ها در SQLite اپ کش می‌شوند. `loadMessages` ابتدا کش را نشان می‌دهد و در صورت آنلاین بودن از سرور تازه می‌کند؛ پیام‌های `local:` که هنوز echo نشده‌اند حفظ می‌شوند.
+   - Retry: فقط پیام‌های کاربر با وضعیت `failed`/`cancelled` (یا پیام‌های local در outbox) قابل ارسال مجدد هستند؛ سرور همان پیام کاربر را دوباره در صف می‌گذارد و پیام دستیار جدید می‌سازد. اگر پیام سنجاق‌شده باشد، سنجاقش پاک و snapshot جدید منتشر می‌شود.
+5. **کش:** عامل‌ها، تا ۶۰ پیام آخر هر عامل (نمایش ۵۰)، تأییدیه‌ها و snapshot سنجاق‌های هر عامل (`cached_pins`) در SQLite اپ کش می‌شوند. `loadMessages` ابتدا کش را نشان می‌دهد و در صورت آنلاین بودن از سرور تازه می‌کند؛ پیام‌های `local:` که هنوز echo نشده‌اند حفظ می‌شوند.
 6. **اعلان‌ها:** وقتی اپ فعال نیست (`appActive === false`) و تنظیم اعلان روشن است، برای پایان پاسخ دستیار، خطای آن، درخواست تأیید و شکست outbox اعلان محلی نمایش داده می‌شود؛ لمس اعلان به `/agent/[id]` می‌رود.
 
 ### ۲.۴ لایه شبکه
@@ -149,16 +149,16 @@ apps/mobile/
 |---|---|
 | `cli.ts` | CLI `openbot-host`: `start` (daemon + لاگ + pid + QR)، `serve`، `stop`، `restart`، `status`، `logs`، `pair`، `token [rotate]`، `doctor` (از جمله بررسی هویت OpenCode با `resolveOpenCodeCli` روی همه ورودی‌های `PATH`)، `uninstall` |
 | `config.ts` | مسیرهای داده/workspace/لاگ/pid، ساخت و اعتبارسنجی `host.json` (پورت، توکن ۲۵۶ بیتی base64url، نام، hostId)، نوشتن اتمیک با مجوز `0600` |
-| `db.ts` | `bun:sqlite`، PRAGMAها (`WAL`, `foreign_keys`, `busy_timeout`, `synchronous=NORMAL`) و مهاجرت‌های نسخه‌دار با `user_version` |
-| `store.ts` | CRUD عامل/نشست/پیام/part/تأییدیه/صف/رویداد/تنظیمات + بازیابی کارهای نیمه‌تمام (`recoverInterrupted`) |
+| `db.ts` | `bun:sqlite`، PRAGMAها (`WAL`, `foreign_keys`, `busy_timeout`, `synchronous=NORMAL`) و مهاجرت‌های نسخه‌دار با `user_version` (نسخه ۲: `messages.pinned_at` + ایندکس) |
+| `store.ts` | CRUD عامل/نشست/پیام/part/تأییدیه/صف/رویداد/تنظیمات، snapshot و تغییر idempotent سنجاق‌ها (`listPinnedMessages`/`setMessagePinned`) + بازیابی کارهای نیمه‌تمام (`recoverInterrupted`) |
 | `events.ts` | `EventBus`: نوشتن رویداد با `seq` افزایشی و انتشار به مشترک‌ها |
-| `runtime.ts` | `HostEngine`: صف FIFO هر عامل، سقف هم‌زمانی، turn، ترجمه رویدادهای ACP به part/رویداد، تأییدیه‌ها، توقف/لغو، retry، حذف عامل، بازیابی پس از crash |
+| `runtime.ts` | `HostEngine`: صف FIFO هر عامل، سقف هم‌زمانی، turn، ترجمه رویدادهای ACP به part/رویداد، تأییدیه‌ها، توقف/لغو، retry (شامل پاک‌کردن سنجاق و انتشار snapshot)، حذف عامل، بازیابی پس از crash |
 | `acp/client.ts` | `AcpClient`: JSON-RPC 2.0 روی stdio (newline-delimited)، درخواست/پاسخ با timeout، handler برای درخواست‌های ورودی (permission)، مدیریت خروج پروسه |
 | `acp/opencode.ts` | `OpencodeProvider`: اعتبارسنجی هویت OpenCode (`inspectOpenCodeCli`: `--version` با نشانه OpenCode+semver و `--help` با نشانه‌های CLI/ACP)، `resolveOpenCodeCli` برای پیمایش همه ورودی‌های `PATH` و رد کردن نامزدهای هم‌نام/خراب، `initialize`، `session/new`/`session/load`، `session/prompt`، `session/cancel`، اعمال مدل/Effort/حالت، نوشتن `opencode.json` مدیریت‌شده در workspace برای سیاست تأیید، کشف مدل‌ها، ترجمه `session/update` |
 | `files.ts` | resolve امن مسیر داخل workspace (رد `..`، مسیر مطلق، symlink خارج از ریشه)، لیست/خواندن/نوشتن متن/ذخیره آپلود/حذف |
 | `auth.ts` | مقایسه constant-time توکن، `AuthThrottle` برای تلاش‌های ناموفق (۳۰ خطا در ۶۰ ثانیه → بلاک ۳۰ ثانیه) |
 | `logger.ts` | لاگ ساخت‌یافته با redact توکن/secret/query params حساس |
-| `server.ts` | `Bun.serve`: مسیرهای REST، ارتقای WebSocket `/v1/ws`، CORS، مدیریت خطا، همگام‌سازی همگام‌نماهای recovery |
+| `server.ts` | `Bun.serve`: مسیرهای REST (شامل `GET/POST /v1/agents/:id/pins`)، ارتقای WebSocket `/v1/ws`، CORS، مدیریت خطا، همگام‌سازی همگام‌نماهای recovery |
 
 ### ۳.۲ چرخه عمر هاست
 
@@ -184,7 +184,7 @@ apps/mobile/
 
 - `POST /v1/agents/:id/stop` با `{clearQueue?: boolean}`: turn فعال لغو می‌شود (`session/cancel` + علامت `cancelled`؛ در صورت عدم پاسخ در مهلت، پروسه kill می‌شود)، تأییدیه‌های pending آن `cancelled` می‌شوند، پیام دستیار `cancelled` و پیام کاربر آینه آن می‌شود. با `clearQueue=true` همه آیتم‌های `queued` هم `cancelled` می‌شوند.
 - `DELETE /v1/queue/:id`: فقط آیتم `queued` را لغو می‌کند (پیام کاربر `cancelled`).
-- `POST /v1/agents/:id/messages/:mid/retry`: فقط پیام کاربر با وضعیت `failed`/`cancelled`. پیام دوباره `queued` و آیتم صف جدید ساخته می‌شود؛ turn بعدی پیام دستیار جدید می‌سازد.
+- `POST /v1/agents/:id/messages/:mid/retry`: فقط پیام کاربر با وضعیت `failed`/`cancelled`. پیام دوباره `queued` و آیتم صف جدید ساخته می‌شود؛ turn بعدی پیام دستیار جدید می‌سازد. اگر پیام سنجاق‌شده باشد، قبل از `queued` سنجاق پاک و `message-pins-changed` منتشر می‌شود تا پیام در حال جریان سنجاق‌شده نماند.
 - **بازیابی پس از crash:** در شروع هاست، `recoverInterrupted()` انجام می‌شود:
   - آیتم‌های `running` → `failed` با خطای `Host restarted while processing` و پیام کاربر متناظر → `failed` با همان خطا.
   - پیام‌های دستیار `streaming` → `failed` با خطای `Host restarted while generating` + یک part از نوع `error` (اگر نبود).

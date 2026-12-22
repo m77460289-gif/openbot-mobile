@@ -1,5 +1,5 @@
 import * as SQLite from 'expo-sqlite';
-import type { Agent, Approval, Message } from '@openbot-mobile/contracts';
+import type { Agent, Approval, Message, PinnedMessage } from '@openbot-mobile/contracts';
 import type { OutboxItem } from './types';
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
@@ -28,6 +28,10 @@ function getDb(): Promise<SQLite.SQLiteDatabase> {
         CREATE TABLE IF NOT EXISTS cached_approvals (
           id TEXT PRIMARY KEY NOT NULL,
           agent_id TEXT NOT NULL,
+          json TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS cached_pins (
+          agent_id TEXT PRIMARY KEY NOT NULL,
           json TEXT NOT NULL
         );
         CREATE TABLE IF NOT EXISTS outbox (
@@ -175,6 +179,43 @@ export async function loadCachedApprovals(): Promise<Approval[]> {
   }
 }
 
+/* --------------------------------- pins ---------------------------------- */
+
+export async function cachePins(agentId: string, pins: PinnedMessage[]): Promise<void> {
+  try {
+    const db = await getDb();
+    await db.runAsync(
+      'INSERT INTO cached_pins (agent_id, json) VALUES (?, ?) ON CONFLICT(agent_id) DO UPDATE SET json = excluded.json',
+      agentId,
+      JSON.stringify(pins),
+    );
+  } catch {
+    /* ignore */
+  }
+}
+
+export async function loadCachedPins(agentId: string): Promise<PinnedMessage[]> {
+  try {
+    const db = await getDb();
+    const row = await db.getFirstAsync<{ json: string }>(
+      'SELECT json FROM cached_pins WHERE agent_id = ?',
+      agentId,
+    );
+    return row ? (JSON.parse(row.json) as PinnedMessage[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function clearCachedPins(agentId: string): Promise<void> {
+  try {
+    const db = await getDb();
+    await db.runAsync('DELETE FROM cached_pins WHERE agent_id = ?', agentId);
+  } catch {
+    /* ignore */
+  }
+}
+
 /* --------------------------------- outbox -------------------------------- */
 
 export async function outboxLoad(): Promise<OutboxItem[]> {
@@ -216,7 +257,9 @@ export async function outboxDelete(clientMessageId: string): Promise<void> {
 export async function clearAllCache(): Promise<void> {
   try {
     const db = await getDb();
-    await db.execAsync('DELETE FROM cached_agents; DELETE FROM cached_messages; DELETE FROM cached_approvals;');
+    await db.execAsync(
+      'DELETE FROM cached_agents; DELETE FROM cached_messages; DELETE FROM cached_approvals; DELETE FROM cached_pins;',
+    );
   } catch {
     /* ignore */
   }
@@ -227,7 +270,7 @@ export async function clearHostData(): Promise<void> {
   try {
     const db = await getDb();
     await db.execAsync(
-      'DELETE FROM cached_agents; DELETE FROM cached_messages; DELETE FROM cached_approvals; DELETE FROM outbox;',
+      'DELETE FROM cached_agents; DELETE FROM cached_messages; DELETE FROM cached_approvals; DELETE FROM cached_pins; DELETE FROM outbox;',
     );
   } catch {
     /* ignore */

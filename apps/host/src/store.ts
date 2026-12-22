@@ -1,25 +1,30 @@
 import type { Database } from 'bun:sqlite';
-import type {
-  Agent,
-  AgentStatus,
-  Approval,
-  ApprovalDecision,
-  ApprovalDetail,
-  ApprovalMode,
-  ApprovalOption,
-  ApprovalStatus,
-  FilePart,
-  FileRef,
-  Message,
-  MessagePart,
-  MessageRole,
-  MessageStatus,
-  MessageUsage,
-  PartBase,
-  QueueItem,
-  QueueState,
-  ToolCallData,
-  ToolLocation,
+import {
+  MESSAGE_PIN_TEXT_LIMIT,
+  MESSAGE_PINS_LIMIT,
+  MESSAGE_PINS_LIST_LIMIT,
+  isMessagePinnable,
+  type Agent,
+  type AgentStatus,
+  type Approval,
+  type ApprovalDecision,
+  type ApprovalDetail,
+  type ApprovalMode,
+  type ApprovalOption,
+  type ApprovalStatus,
+  type FilePart,
+  type FileRef,
+  type Message,
+  type MessagePart,
+  type MessageRole,
+  type MessageStatus,
+  type MessageUsage,
+  type PartBase,
+  type PinnedMessage,
+  type QueueItem,
+  type QueueState,
+  type ToolCallData,
+  type ToolLocation,
 } from '@openbot-mobile/contracts';
 
 type Row = Record<string, any>;
@@ -79,6 +84,7 @@ interface MessageRow {
   usage_json: string | null;
   created_at: string;
   completed_at: string | null;
+  pinned_at: string | null;
 }
 
 interface PartRow {
@@ -380,6 +386,8 @@ export class Store {
       usage: parseJson<MessageUsage | null>(row.usage_json, null),
       createdAt: row.created_at,
       completedAt: row.completed_at,
+      pinned: row.pinned_at !== null && row.pinned_at !== undefined,
+      pinnedAt: row.pinned_at ?? null,
       parts,
     };
   }
@@ -436,6 +444,81 @@ export class Store {
     if (!row) return null;
     const parts = this.partsForMessages([row.id]).get(row.id) ?? [];
     return this.mapMessage(row, parts);
+  }
+
+  /* -------------------------------- pins --------------------------------- */
+
+  listPinnedMessages(agentId: string, limit = MESSAGE_PINS_LIST_LIMIT): PinnedMessage[] {
+    const capped = Math.min(Math.max(Math.floor(limit), 1), MESSAGE_PINS_LIST_LIMIT);
+    const rows = this.getAll<MessageRow>(
+      `SELECT * FROM messages
+       WHERE agent_id = ? AND pinned_at IS NOT NULL
+         AND role IN ('user', 'assistant')
+         AND status IN ('completed', 'failed', 'cancelled')
+       ORDER BY pinned_at DESC, rowid DESC LIMIT ?`,
+      agentId,
+      capped,
+    );
+    if (rows.length === 0) return [];
+    const partsMap = this.partsForMessages(rows.map((r) => r.id));
+    return rows.map((row) => {
+      const message = this.mapMessage(row, partsMap.get(row.id) ?? []);
+      const text = message.parts
+        .filter((p): p is Extract<MessagePart, { type: 'text' }> => p.type === 'text')
+        .map((p) => p.text)
+        .join('\n')
+        .trim();
+      const files = message.parts
+        .filter((p): p is Extract<MessagePart, { type: 'file' }> => p.type === 'file')
+        .map((p) => p.name)
+        .join(', ')
+        .trim();
+      return {
+        messageId: message.id,
+        author: message.role === 'user' ? 'user' : 'assistant',
+        text: (text || files).slice(0, MESSAGE_PIN_TEXT_LIMIT),
+        createdAt: message.createdAt,
+        pinnedAt: message.pinnedAt!,
+      };
+    });
+  }
+
+  /** Returns `changed` only when the pin state actually changed. */
+  setMessagePinned(
+    agentId: string,
+    messageId: string,
+    pinned: boolean,
+  ): 'changed' | 'unchanged' | 'not_found' | 'limit' {
+    if (!pinned) {
+      const res = this.run(
+        'UPDATE messages SET pinned_at = NULL WHERE id = ? AND agent_id = ? AND pinned_at IS NOT NULL',
+        messageId,
+        agentId,
+      );
+      return res.changes > 0 ? 'changed' : 'unchanged';
+    }
+    const row = this.getOne<
+      Pick<MessageRow, 'id' | 'agent_id' | 'role' | 'status' | 'pinned_at'>
+    >(
+      'SELECT id, agent_id, role, status, pinned_at FROM messages WHERE id = ? AND agent_id = ?',
+      messageId,
+      agentId,
+    );
+    if (!row) return 'not_found';
+    if (row.pinned_at !== null) return 'unchanged';
+    if (!isMessagePinnable({ role: row.role, status: row.status })) return 'not_found';
+    const count = this.getOne<{ c: number }>(
+      'SELECT COUNT(*) AS c FROM messages WHERE agent_id = ? AND pinned_at IS NOT NULL',
+      agentId,
+    );
+    if (Number(count?.c ?? 0) >= MESSAGE_PINS_LIMIT) return 'limit';
+    const res = this.run(
+      'UPDATE messages SET pinned_at = ? WHERE id = ? AND agent_id = ? AND pinned_at IS NULL',
+      nowIso(),
+      messageId,
+      agentId,
+    );
+    return res.changes > 0 ? 'changed' : 'unchanged';
   }
 
   findMessageByClientId(agentId: string, clientMessageId: string): Message | null {

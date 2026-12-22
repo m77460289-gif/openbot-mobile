@@ -2,10 +2,10 @@
 
 ## ۱. استراتژی
 
-| لایه | ابزار | محل | وضعیت 0.2.2 |
+| لایه | ابزار | محل | وضعیت فعلی (`main`) |
 |---|---|---|---|
-| تست‌های خودکار هاست (واحد + یکپارچه با fake ACP) | `bun test` | `apps/host/test` | ✅ ۵۳ تست pass، ۳ skip، ۰ fail |
-| تست‌های خودکار اپ (bidi و i18n) | `bun test` | `apps/mobile/test` | ✅ ۱۰ تست pass، ۰ fail (۳۱ expect) |
+| تست‌های خودکار هاست (واحد + یکپارچه با fake ACP) | `bun test` | `apps/host/test` | ✅ ۶۰ تست pass، ۳ skip، ۰ fail |
+| تست‌های خودکار اپ (bidi/i18n و منطق سنجاق) | `bun test` | `apps/mobile/test` | ✅ ۱۵ تست pass، ۰ fail (۵۰ expect) |
 | تست واقعی ACP با OpenCode نصب‌شده | `bun test` با `OPENBOT_REAL_TEST=1` | `apps/host/test/real-opencode.test.ts` | ✅ روی گوشی با OpenCode 2.6.6 pass |
 | Typecheck | TypeScript 6 (`tsc --noEmit`) برای هاست و اپ | `bun run typecheck` | ✅ |
 | باندل اپ | `expo export --platform android --no-bytecode` | `apps/mobile` | ✅ (کانال `release`، ~۲.۶MB، بدون `console.*`/`debugger`) |
@@ -19,8 +19,8 @@
 
 ```bash
 bun install
-bun run host:test                 # همه تست‌های هاست (سریع، بدون شبکه/مدل)
-bun run mobile:test               # تست‌های bidi/i18n اپ (۱۰ تست)
+bun run host:test                 # همه تست‌های هاست (سریع، بدون شبکه/مدل؛ ۶۰ pass + ۳ skip)
+bun run mobile:test               # تست‌های bidi/i18n و سنجاق اپ (۱۵ تست)
 bun run test                      # host:test + mobile:test
 bun run typecheck                 # typecheck هاست + اپ
 OPENBOT_REAL_TEST=1 bun test apps/host/test/real-opencode.test.ts   # ~۱۵ ثانیه، مصرف مدل رایگان
@@ -39,10 +39,12 @@ cd apps/mobile && bun run export:android   # تست باندل اندروید
 - **تست‌های جریان هاست (`host-flows.test.ts`)**: چرخه کامل عامل→پیام→استریم→پایان؛ لغو/توقف و پاک‌سازی صف؛ retry پیام ناموفق؛ تأییدیه allow/deny و تغییر حالت ask/auto؛ بازیابی پس از restart (از جمله انتشار مجدد `message.completed` برای پیام کاربرِ ناموفق) و retry؛ حذف عامل با/بدون فایل‌ها؛ آپلود multipart و خام؛ رویدادهای WS و catch-up با `seq`؛ snapshot `agent.status` برای همه عامل‌ها در هر اتصال WebSocket؛ خطاهای احراز هویت.
 - **تست واقعی (`real-opencode.test.ts`)**: با `OPENBOT_REAL_TEST=1` اجرا می‌شود: `PONG` و `SECOND` از مدل واقعی، استفاده مجدد از نشست، لیست مدل‌ها (`opencode/big-pickle`, `opencode/deepseek-v4.1-flash-free`, …)، effortها (`low,high,max,default`) و حالت‌ها (`build,plan`). بدون این متغیر skip می‌شود.
 - **تست‌های راه‌اندازی/تشخیص OpenCode (`opencode-setup.test.ts`)**: پارس خروجی تشخیص/نصب (شامل `REJECTED_ITEM`، `LOG` و redact)، اعتبارسنجی `bash -n` اسکریپت‌های تولیدشده بررسی/نصب و `install-host.sh`/`install-host-remote.sh`، نشانه‌های هویت در `inspectOpenCodeCli` (پذیرش نسخه/help معتبر OpenCode و رد `opencode-pty`/باینری glibc/musl)، و `resolveOpenCodeCli` برای رد کردن نامزد خراب اول `PATH` و یافتن نمونه معتبر بعدی (شامل `~/.opencode/bin/opencode` خراب قبل از `$PREFIX/bin/opencode`).
+- **تست‌های سنجاق پیام (`message-pins.test.ts`)**: سنجاق/برداشتن سنجاق idempotent، snapshot کامل `{agentId, pins}` و فیلدهای `pinned`/`pinnedAt` در پیام‌ها، ترتیب جدیدترین سنجاق، متن جایگزین پیوست و برش ۱۰۰۰ کاراکتر، رد پیام ناموجود/سیستمی/در حال جریان/عامل دیگر با `404`، موفقیت برداشتن سنجاق ناموجود، سقف ۵۰ با `409 limit` (و کارکرد idempotent در حالت پر)، خطاهای `400`، تاریخچه/WS/catch-up رویداد `message-pins-changed`، پاک‌شدن سنجاق در Retry، cascade حذف عامل و مهاجرت اسکیما به v2.
 
 فایل‌های `apps/mobile/test/` (با `bun test` اجرا می‌شوند و در `apps/mobile/tsconfig.json` از typecheck اپ مستثنا هستند چون `bun:test` تایپ‌های خود را دارد):
 
 - **`bidi.test.ts`**: ایزوله‌سازی `LRI`/`RLI`/`FSI…PDI` و حذف مقدار خالی، تشخیص جهت بلوک‌های فارسی/ترکیبی (حتی با شروع لاتین مثل `OpenCode CLI روی Termux` یا `vc13-smoke-test دریافت شد.`)، لاتین خالص (LTR)، متن خنثی/خالی با fallback، `autoTextStyle`، ایزوله‌شدن پارامترهای `translate()` در هر دو زبان (از جمله حذف پارامتر خالی)، ایزوله‌بودن توکن‌های ثابت لاتین در رشته‌های فارسی و دست‌نخورده‌بودن رشته‌های انگلیسی، و رفتار کلید ناموجود.
+- **`pins.test.ts`**: قواعد `canPinMessage` برای پیام‌های نهایی کاربر/دستیار، رد پیام سیستمی/`queued`/`sent`/`streaming`/`local:`، اعمال snapshot کامل روی پیام‌ها (سنجاق/برداشتن سنجاق)، عدم تغییر آرایه در حالت بدون تغییر، و سازگاری با پیام‌های کش‌شدهٔ قدیمی بدون فیلد `pinned`.
 
 در صورت افزودن قابلیت جدید به هاست، تست متناظر در همان فایل‌ها اضافه شود؛ هر باگ بازتولیدشده ابتدا به تست تبدیل شود.
 
@@ -250,6 +252,22 @@ export OPENBOT_MOBILE_DATA="$T/data" OPENBOT_MOBILE_WORKSPACES="$T/ws" OPENBOT_M
 - **APK `0.2.0-rc.1` (vc10، GitHub Actions run `50690542345`، SHA-256: `095e26d1703ac5becb54c05b3c2c0846e1f5c03fd7cc7be1718f7de47f57bd61`، 22,931,542 بایت):** روی vc9 نصب ارتقایی شد و موارد بخش ۴.۹ تأیید شدند: حفظ داده/اتصال، راه‌اندازی خودکار هاست از GitHub Release (vc10 با `EXPO_PUBLIC_HOST_RELEASE_BASE` روی URL تگ `v0.2.0-rc.1` ساخته شد)، اتصال و چت، پنهان‌بودن عیب‌یابی، `FLAG_SECURE`، مجوزها/اندازه/امضا، VPN روشن. هاست هم به `0.2.0` ارتقا یافت (`host.js` SHA-256: `9e2b17dfa4df67336de1b1056e5b42d5658e21eee0da3c0e167d27ed9c58ee57`؛ `install-host.sh` SHA-256: `e54310641b0fba42633fb7071d561e1cfa784c5269a17f5a0f4a563fb43e9017`).
 - **APK `0.2.0` نهایی (vc11، GitHub Actions run `50752941022`، commit `dfb95c8`، SHA-256: `6c0043484e4969eff04036455b3b564e616e9324a0d876bb74098f79b48404c1`، 22,931,546 بایت):** روی vc10 نصب ارتقایی شد؛ همه موارد بخش ۴.۹ از جمله اتصال خودکار، چت، اعلان/لمس اعلان، تنظیمات/`FLAG_SECURE`/deep link و راه‌اندازی خودکار هاست از Release `v0.2.0` تأیید شدند. Release نهایی اکنون Latest است و `HOST_RELEASE_BASE` پیش‌فرض (`releases/latest/download`) و URL تگ `v0.2.0` هر دو به همین assetها می‌رسند.
 - **وضعیت پایانی 0.2.0:** مستندات (`README`، `PRD`، `ARCHITECTURE`، `DESIGN`، `PROTOCOL`، `SECURITY`، `RELEASE`، `TEST-PLAN`، `AGENTS`) و گراف Graphify (۱۴۲۵ گره، ۳۶۸۴ یال، ۸۹ community که همه برچسب دستی دارند و فایل pending ندارد) به‌روز شدند؛ CI `main` (run `50760780962`) سبز است؛ انتشار `v0.2.0` چند-ABI نهایی و تست‌شده است.
+
+### ۴.۱۲ پیام‌های سنجاق‌شده (نسخه بعدی، در حال توسعه)
+
+تست خودکار: `bun run host:test` (۶۰ pass / ۳ skip)، `bun run mobile:test` (۱۵ pass)، `bun run typecheck` و `cd apps/mobile && bun run export:android` سبز. تست دستگاه هنوز انجام نشده و در چک‌لیست زیر باز است.
+
+- [ ] نگه‌داشتن پیام کاربر/دستیار شیت «عملیات پیام» را باز کند؛ کپی متن و سنجاق در دسترس باشند و کپی همان متن قبلی را بدهد.
+- [ ] سنجاق یک پیام نهایی: نشان «سنجاق‌شده» در حباب، بج شمارنده در هدر، نمایش در شیت سنجاق‌ها با نویسنده/زمان/متن.
+- [ ] برداشتن سنجاق از شیت یا ردیف پیام، بج و نشان را فوراً به‌روز کند.
+- [ ] سنجاق پیام سیستمی، پیام محلی/outbox و پیام `queued`/`sent`/`streaming` غیرفعال باشد و توضیح دلیل دیده شود.
+- [ ] پرش از شیت سنجاق‌ها به پیام قدیمیِ خارج از ۵۰ پیام بارگذاری‌شده، با `loadOlder` کار کند و auto-scroll را به پایین برنگرداند.
+- [ ] سقف ۵۰: سنجاق پنجاه‌ویکم Toast خطای ترجمه‌شده بدهد و سنجاق‌های قبلی دست‌نخورده بمانند.
+- [ ] Retry پیام کاربر سنجاق‌شده، سنجاق را پاک کند و snapshot جدید در کلاینت دوم دیده شود.
+- [ ] پس از ری‌استارت اپ/هاست، سنجاق‌ها از کش/سرور بازگردند؛ آفلاین فهرست کش‌شده نمایش داده شود.
+- [ ] حذف عامل، سنجاق‌های آن را از state و `cached_pins` پاک کند.
+- [ ] همگام‌سازی دو کلاینت/دو دستگاه با رویداد `message-pins-changed` و بدون بازنویسی snapshot جدید توسط پاسخ REST دیررس.
+- [ ] رشته‌های فارسی/انگلیسی، اعداد فارسی شمارنده، RTL و bidi متن سنجاق در هر دو زبان درست باشند.
 
 ## ۵. تست‌های عملکردی (اهداف PRD)
 

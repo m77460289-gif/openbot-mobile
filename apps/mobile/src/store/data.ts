@@ -1,17 +1,20 @@
 import { create } from 'zustand';
-import type {
-  Agent,
-  AgentStatus,
-  Approval,
-  ApprovalDecision,
-  FileRef,
-  HostEvent,
-  Message,
-  MessagePart,
-  QueueItem,
-  TextPart,
-  ThinkingPart,
-  ToolCallPart,
+import {
+  MESSAGE_PINS_LIMIT,
+  type Agent,
+  type AgentStatus,
+  type Approval,
+  type ApprovalDecision,
+  type FileRef,
+  type HostEvent,
+  type Message,
+  type MessagePart,
+  type PinnedMessage,
+  type PinnedMessagesResponse,
+  type QueueItem,
+  type TextPart,
+  type ThinkingPart,
+  type ToolCallPart,
 } from '@openbot-mobile/contracts';
 import { translate } from '../lib/i18n';
 import { useSettings } from './settings';
@@ -21,16 +24,20 @@ import {
   cacheAgents,
   cacheApprovals,
   cacheMessages,
+  cachePins,
+  clearCachedPins,
   kvGetJson,
   kvSetJson,
   loadCachedAgents,
   loadCachedApprovals,
   loadCachedMessages,
+  loadCachedPins,
   outboxDelete,
   outboxLoad,
   outboxPut,
 } from '../lib/db';
 import { notifyLocal } from '../lib/notifications';
+import { reconcilePinnedMessages } from '../lib/pins';
 import type { OutboxItem, ToastItem } from '../lib/types';
 
 const LAST_SEQ_KEY = 'events.lastSeq.v1';
@@ -51,6 +58,8 @@ interface DataState {
   messagesLoading: Record<string, boolean>;
   approvals: Approval[];
   approvalsLoaded: boolean;
+  pins: Record<string, PinnedMessage[]>;
+  pinsVersion: Record<string, number>;
   queue: Record<string, QueueItem[]>;
   statuses: Record<string, AgentStatus>;
   activeMessageIds: Record<string, string | null>;
@@ -65,6 +74,8 @@ interface DataState {
 
   refreshAgents: () => Promise<void>;
   refreshApprovals: () => Promise<void>;
+  loadPins: (agentId: string) => Promise<void>;
+  setMessagePinned: (agentId: string, messageId: string, pinned: boolean) => Promise<void>;
   loadMessages: (agentId: string, options?: LoadOptions) => Promise<void>;
   loadOlder: (agentId: string) => Promise<void>;
   sendMessage: (agentId: string, text: string, attachments?: FileRef[]) => Promise<void>;
@@ -210,6 +221,45 @@ export const useData = create<DataState>((set, get) => {
     }
   };
 
+  const pinOps = new Map<string, Promise<void>>();
+
+  /** Serializes REST pin requests per agent so an older snapshot cannot overwrite a newer one. */
+  const withPinsLock = <T,>(agentId: string, task: () => Promise<T>): Promise<T> => {
+    const previous = pinOps.get(agentId) ?? Promise.resolve();
+    const run = previous.catch(() => undefined).then(task);
+    pinOps.set(
+      agentId,
+      run.then(
+        () => undefined,
+        () => undefined,
+      ),
+    );
+    return run;
+  };
+
+  const applyPins = (agentId: string, pins: PinnedMessage[], bumpVersion = false): void => {
+    let applied = false;
+    set((state) => {
+      const list = state.messages[agentId];
+      // A late response for an agent deleted in the meantime must not resurrect its pins.
+      if (state.agentsLoaded && !state.agents.some((agent) => agent.id === agentId)) return {};
+      applied = true;
+      return {
+        pins: { ...state.pins, [agentId]: pins },
+        pinsVersion: bumpVersion
+          ? { ...state.pinsVersion, [agentId]: (state.pinsVersion[agentId] ?? 0) + 1 }
+          : state.pinsVersion,
+        messages: list
+          ? { ...state.messages, [agentId]: reconcilePinnedMessages(list, pins) }
+          : state.messages,
+      };
+    });
+    if (!applied) return;
+    const list = get().messages[agentId];
+    if (list) void cacheMessages(agentId, list);
+    void cachePins(agentId, pins);
+  };
+
   const applyEventNow = (event: HostEvent): void => {
     const type = event.type;
     const seq = event.seq;
@@ -232,6 +282,10 @@ export const useData = create<DataState>((set, get) => {
         delete statuses[id];
         const active = { ...state.activeMessageIds };
         delete active[id];
+        const pins = { ...state.pins };
+        delete pins[id];
+        const pinsVersion = { ...state.pinsVersion };
+        delete pinsVersion[id];
         return {
           agents: state.agents.filter((a) => a.id !== id),
           messages,
@@ -239,9 +293,13 @@ export const useData = create<DataState>((set, get) => {
           statuses,
           activeMessageIds: active,
           approvals: state.approvals.filter((a) => a.agentId !== id),
+          pins,
+          pinsVersion,
         };
       });
       void cacheAgents(get().agents);
+      void clearCachedPins(id);
+      pinOps.delete(id);
     } else if (type === 'message.created' || type === 'message.updated' || type === 'message.completed') {
       const message = (event.data as { message: Message }).message;
       if (!message) return;
@@ -269,6 +327,11 @@ export const useData = create<DataState>((set, get) => {
           );
         }
       }
+    } else if (type === 'message-pins-changed') {
+      const snapshot = event.data as PinnedMessagesResponse;
+      const id = snapshot?.agentId ?? agentId;
+      if (!id || !Array.isArray(snapshot?.pins)) return;
+      applyPins(id, snapshot.pins, true);
     } else if (type === 'part.created' || type === 'part.updated') {
       const data = event.data as { messageId: string; part: MessagePart };
       set((state) => {
@@ -366,6 +429,8 @@ export const useData = create<DataState>((set, get) => {
     messagesLoading: {},
     approvals: [],
     approvalsLoaded: false,
+    pins: {},
+    pinsVersion: {},
     queue: {},
     statuses: {},
     activeMessageIds: {},
@@ -403,6 +468,40 @@ export const useData = create<DataState>((set, get) => {
         /* offline: cached approvals remain */
       }
     },
+
+    loadPins: (agentId) =>
+      withPinsLock(agentId, async () => {
+        if (!get().pins[agentId]) {
+          const cached = await loadCachedPins(agentId);
+          if (cached.length > 0 && !get().pins[agentId]) applyPins(agentId, cached);
+        }
+        const version = get().pinsVersion[agentId] ?? 0;
+        try {
+          const res = await getApiClient().listPins(agentId);
+          if ((get().pinsVersion[agentId] ?? 0) !== version) return;
+          applyPins(res.agentId, res.pins);
+        } catch {
+          /* offline: cached pins remain */
+        }
+      }),
+
+    setMessagePinned: (agentId, messageId, pinned) =>
+      withPinsLock(agentId, async () => {
+        const version = get().pinsVersion[agentId] ?? 0;
+        const lang = useSettings.getState().language;
+        try {
+          const res = await getApiClient().setMessagePinned(agentId, { messageId, pinned });
+          if ((get().pinsVersion[agentId] ?? 0) === version) applyPins(res.agentId, res.pins);
+          get().toast(translate(lang, pinned ? 'chatPinnedToast' : 'chatUnpinnedToast'), 'success');
+        } catch (err) {
+          if (err instanceof ApiError && err.code === 'limit') {
+            get().toast(translate(lang, 'chatPinsLimit', { count: MESSAGE_PINS_LIMIT }), 'error');
+          } else {
+            const d = describeApiError(err);
+            get().toast(translate(lang, d.key), 'error');
+          }
+        }
+      }),
 
     loadMessages: async (agentId, options) => {
       const state = get();
@@ -513,6 +612,8 @@ export const useData = create<DataState>((set, get) => {
         usage: null,
         createdAt: now,
         completedAt: null,
+        pinned: false,
+        pinnedAt: null,
         parts,
       };
       set((s) => ({
@@ -782,6 +883,7 @@ export const useData = create<DataState>((set, get) => {
     },
 
     reset: () => {
+      pinOps.clear();
       set({
         agents: [],
         agentsLoaded: false,
@@ -792,6 +894,8 @@ export const useData = create<DataState>((set, get) => {
         messagesLoading: {},
         approvals: [],
         approvalsLoaded: false,
+        pins: {},
+        pinsVersion: {},
         queue: {},
         statuses: {},
         activeMessageIds: {},

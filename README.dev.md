@@ -92,8 +92,8 @@ Expo Go does not include the local `termux-runner` native module or the `with-lo
 
 ```bash
 bun run typecheck             # host + mobile TypeScript
-bun run host:test             # 53 pass, 3 skip (real OpenCode tests skipped by default)
-bun run mobile:test           # 10 bidi/i18n tests
+bun run host:test             # 60 pass, 3 skip (real OpenCode tests skipped by default)
+bun run mobile:test           # 15 bidi/i18n + pin-logic tests
 bun run test                  # host:test + mobile:test
 bun run host:build            # build apps/host/dist/host.js
 OPENBOT_REAL_TEST=1 bun test apps/host/test/real-opencode.test.ts   # real model test, needs installed OpenCode
@@ -204,6 +204,7 @@ Read [`AGENTS.md`](AGENTS.md) before opening a PR. In short:
 | Document | Contents |
 |---|---|
 | [`docs/PRD.md`](docs/PRD.md) | Product requirements, user flows, acceptance criteria, release status |
+| [`docs/FEATURE-ROADMAP.md`](docs/FEATURE-ROADMAP.md) | Incremental feature roadmap, status, deferred cloud/account features (Persian) |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | App/host/ACP architecture, Termux bridge, OpenCode setup scripts |
 | [`docs/PROTOCOL.md`](docs/PROTOCOL.md) | REST endpoints, WebSocket events, error codes |
 | [`docs/DATA-MODEL.md`](docs/DATA-MODEL.md) | Host and app SQLite schemas, migrations, cache keys |

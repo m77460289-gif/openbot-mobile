@@ -11,6 +11,7 @@ import {
   HOST_VERSION,
   MAX_INSTRUCTIONS_LENGTH,
   MAX_UPLOAD_BYTES,
+  MESSAGE_PINS_LIMIT,
   MODE_VALUES,
   type Agent,
   type AgentStatus,
@@ -284,6 +285,11 @@ export function createHost(options: HostOptions = {}): Host {
     return agent;
   };
 
+  const pinnedSnapshot = (agentId: string) => ({
+    agentId,
+    pins: store.listPinnedMessages(agentId),
+  });
+
   const createRouteHandlers = () => {
     const routes: Route[] = [];
     const add = (method: string, pattern: string, handler: Route['handler']) => {
@@ -459,6 +465,28 @@ export function createHost(options: HostOptions = {}): Host {
       const clearQueue = body.clearQueue === true;
       const result = engine.stop(agent.id, { clearQueue });
       return jsonResponse(result);
+    });
+
+    add('GET', '/v1/agents/:id/pins', ({ params }) => {
+      const agent = findAgent(params.id!);
+      return jsonResponse(pinnedSnapshot(agent.id));
+    });
+
+    add('POST', '/v1/agents/:id/pins', async ({ req, params }) => {
+      const agent = findAgent(params.id!);
+      const body = await readJsonBody(req);
+      if (!isObject(body)) throw bad('Request body must be a JSON object');
+      if (typeof body.messageId !== 'string' || !body.messageId.trim()) throw bad('messageId is required');
+      const messageId = body.messageId.trim();
+      const pinned = validateBoolean(body.pinned, 'pinned');
+      const outcome = store.setMessagePinned(agent.id, messageId, pinned);
+      if (outcome === 'not_found') throw new HttpError(404, 'not_found', 'Message not found');
+      if (outcome === 'limit') {
+        throw new HttpError(409, 'limit', `Pinned messages limit reached (${MESSAGE_PINS_LIMIT})`);
+      }
+      const snapshot = pinnedSnapshot(agent.id);
+      if (outcome === 'changed') events.emit('message-pins-changed', snapshot, agent.id);
+      return jsonResponse(snapshot);
     });
 
     add('GET', '/v1/agents/:id/queue', ({ params }) => {

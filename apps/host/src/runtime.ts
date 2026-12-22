@@ -193,6 +193,14 @@ export class HostEngine {
     this.options.events.emit('queue.updated', { items: this.options.store.listQueue(agentId, ['queued']) }, agentId);
   }
 
+  private emitPins(agentId: string): void {
+    this.options.events.emit(
+      'message-pins-changed',
+      { agentId, pins: this.options.store.listPinnedMessages(agentId) },
+      agentId,
+    );
+  }
+
   /* ------------------------------- pumping ------------------------------- */
 
   private pumpWaitingAgents(): void {
@@ -681,8 +689,11 @@ export class HostEngine {
         throw new EngineError('attachment_not_found', `Attachment no longer exists: ${a.path}`);
       }
     }
+    // A pinned failed/cancelled message becomes in-flight again on retry, so its pin must go.
+    const pinCleared = message.pinned && store.setMessagePinned(agentId, message.id, false) === 'changed';
     const updated = store.updateMessage(message.id, { status: 'queued', error: null, completedAt: null });
     if (updated) this.options.events.emit('message.updated', { message: updated }, agentId);
+    if (pinCleared) this.emitPins(agentId);
     store.enqueue({ agentId, messageId: message.id, text, attachments });
     this.emitQueue(agentId);
     this.pumpAgent(agentId);

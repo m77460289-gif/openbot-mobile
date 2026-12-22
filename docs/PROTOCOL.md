@@ -141,6 +141,8 @@
   "usage": { "inputTokens": 120, "outputTokens": 340 },
   "createdAt": "2026-12-16T18:00:01.000Z",
   "completedAt": "2026-12-16T18:00:09.000Z",
+  "pinned": false,
+  "pinnedAt": null,
   "parts": [
     { "id": "prt_…", "messageId": "msg_…", "idx": 0, "type": "text", "text": "سلام!", "createdAt": "…", "updatedAt": "…" },
     { "id": "prt_…", "idx": 1, "type": "thinking", "text": "…" },
@@ -173,7 +175,44 @@
 
 ### `POST /v1/agents/:id/messages/:mid/retry`
 
-فقط برای پیام‌های **کاربر** با وضعیت `failed` یا `cancelled` (در غیر این صورت `409 conflict`). همان پیام کاربر دوباره `queued` و وارد صف می‌شود؛ turn بعدی یک پیام دستیار جدید می‌سازد. پاسخ: `202` با `SendMessageResponse`.
+فقط برای پیام‌های **کاربر** با وضعیت `failed` یا `cancelled` (در غیر این صورت `409 conflict`). همان پیام کاربر دوباره `queued` و وارد صف می‌شود؛ turn بعدی یک پیام دستیار جدید می‌سازد. اگر پیام سنجاق شده باشد، سنجاق آن پاک می‌شود و رویداد `message-pins-changed` منتشر می‌گردد. پاسخ: `202` با `SendMessageResponse`.
+
+### `GET /v1/agents/:id/pins`
+
+Snapshot سنجاق‌های عامل، مرتب‌شده از جدیدترین سنجاق به قدیمی‌ترین:
+
+```json
+{
+  "agentId": "ag_…",
+  "pins": [
+    {
+      "messageId": "msg_…",
+      "author": "user",
+      "text": "متن کوتاه‌شدهٔ پیام",
+      "createdAt": "2026-12-16T18:00:01.000Z",
+      "pinnedAt": "2026-12-22T09:30:00.000Z"
+    }
+  ]
+}
+```
+
+- `author`: `user` یا `assistant` (پیام سیستمی سنجاق نمی‌شود).
+- `text`: متن partهای `text` با newline، یا در نبود متن، نام پیوست‌ها با `, `؛ trim و حداکثر ۱۰۰۰ کاراکتر.
+- حداکثر ۲۰۰ مورد در snapshot (`MESSAGE_PINS_LIST_LIMIT`)، هرچند سقف واقعی هر عامل ۵۰ سنجاق است.
+
+### `POST /v1/agents/:id/pins`
+
+ورودی:
+
+```json
+{ "messageId": "msg_…", "pinned": true }
+```
+
+- سنجاق/برداشتن سنجاق idempotent است؛ تکرار همان وضعیت، `200` با همان snapshot برمی‌گرداند و رویداد جدیدی منتشر نمی‌کند.
+- فقط پیام‌های `user`/`assistant` با وضعیت `completed`، `failed` یا `cancelled` قابل سنجاق‌اند. پیام ناموجود، متعلق به عامل دیگر، سیستمی یا در حال جریان (`queued`/`sent`/`streaming`) → `404 not_found`.
+- سقف ۵۰ سنجاق برای هر عامل (`MESSAGE_PINS_LIMIT`)؛ سنجاق جدید در حالت پر بودن → `409` با کد `limit`.
+- برداشتن سنجاقِ ناموجود موفق است و snapshot فعلی را برمی‌گرداند.
+- پاسخ موفق: `200` با `PinnedMessagesResponse` (همان شکل `GET`). فقط وقتی وضعیت واقعاً تغییر کند، رویداد `message-pins-changed` با snapshot کامل منتشر می‌شود.
 
 ### `POST /v1/agents/:id/stop`
 
@@ -328,6 +367,7 @@
 | `message.created` | `{ message }` | پیام جدید (کاربر یا دستیار) |
 | `message.updated` | `{ message }` | تغییر وضعیت/فیلدهای پیام |
 | `message.completed` | `{ message }` | پایان پیام دستیار (completed/failed/cancelled) |
+| `message-pins-changed` | `{ agentId, pins }` | snapshot کامل سنجاق‌های عامل پس از سنجاق/برداشتن سنجاق یا پاک‌شدن سنجاق در Retry |
 | `message.delta` | `{ messageId, partId, channel: 'text'\|'thinking', delta }` | تکه استریم برای افزودن افزایشی به part |
 | `part.created` | `{ messageId, part }` | part جدید |
 | `part.updated` | `{ messageId, part }` | به‌روزرسانی کامل part (مثلاً وضعیت tool call) |

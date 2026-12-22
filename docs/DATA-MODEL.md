@@ -22,7 +22,7 @@ PRAGMA synchronous = NORMAL;
 
 ### مهاجرت‌ها
 
-مهاجرت‌ها در `apps/host/src/db.ts` به‌صورت آرایه‌ای از اسکریپت‌های SQL هستند. هر مهاجرت `PRAGMA user_version` را یک واحد افزایش می‌دهد و در تراکنش اجرا می‌شود. نسخه فعلی اسکیما: **v1**.
+مهاجرت‌ها در `apps/host/src/db.ts` به‌صورت آرایه‌ای از اسکریپت‌های SQL هستند. هر مهاجرت `PRAGMA user_version` را یک واحد افزایش می‌دهد و در تراکنش اجرا می‌شود. نسخه فعلی اسکیما: **v2** (v2 ستون `messages.pinned_at` و ایندکس سنجاق را اضافه می‌کند).
 
 ### جدول `agents`
 
@@ -65,10 +65,14 @@ PRAGMA synchronous = NORMAL;
 | `error` | TEXT NULL | پیام خطا |
 | `usage_json` | TEXT NULL | توکن‌های مصرفی |
 | `created_at`, `completed_at` | TEXT | زمان‌ها |
+| `pinned_at` | TEXT NULL | زمان سنجاق؛ `NULL` یعنی سنجاق‌نشده (v2) |
 
 ایندکس‌ها:
 - `UNIQUE idx_messages_client (agent_id, client_message_id) WHERE client_message_id IS NOT NULL` — تضمین یکتایی ارسال.
 - `idx_messages_agent (agent_id)`.
+- `idx_messages_agent_pinned (agent_id, pinned_at) WHERE pinned_at IS NOT NULL` — فهرست سنجاق‌های هر عامل.
+
+**قواعد سنجاق:** فقط پیام‌های `user`/`assistant` با وضعیت `completed`/`failed`/`cancelled` قابل سنجاق‌اند (در API با `isMessagePinnable` بررسی می‌شود)؛ سقف ۵۰ سنجاق برای هر عامل. متن snapshot از partهای `text` (join با newline) و در نبود متن از نام پیوست‌ها (join با `, `) ساخته، trim و به ۱۰۰۰ کاراکتر محدود می‌شود. ترتیب snapshot: `pinned_at DESC, rowid DESC`. Retry پیام کاربر سنجاق‌شده قبل از بازگشت به `queued` مقدار `pinned_at` را پاک می‌کند. حذف عامل با FK cascade پیام‌ها و در نتیجه سنجاق‌ها را حذف می‌کند؛ سنجاق‌ها جدول جداگانه ندارند.
 
 ### جدول `parts`
 
@@ -170,6 +174,10 @@ PRAGMA synchronous = NORMAL;
 
 `id TEXT PRIMARY KEY, agent_id TEXT NOT NULL, json TEXT NOT NULL` — کش تأییدیه‌های در انتظار/اخیر برای نمایش آفلاین.
 
+### `cached_pins`
+
+`agent_id TEXT PRIMARY KEY NOT NULL, json TEXT NOT NULL` — آخرین snapshot سنجاق‌های هر عامل (`PinnedMessage[]`). با هر پاسخ REST یا رویداد `message-pins-changed` بازنویسی می‌شود، هنگام باز شدن چت برای نمایش آفلاین خوانده می‌شود و با حذف عامل یا پاک‌سازی کش حذف می‌گردد.
+
 ### `outbox`
 
 | ستون | نوع | توضیح |
@@ -187,7 +195,7 @@ PRAGMA synchronous = NORMAL;
 
 ### پاک‌سازی کش
 
-`clearAllCache()` (تنظیمات → عیب‌یابی → پاک‌کردن کش) جداول کش/outbox را خالی می‌کند و state استور `data` را reset می‌کند؛ اتصال و تنظیمات حفظ می‌شوند.
+`clearAllCache()` (تنظیمات → امنیت و داده‌ها → پاک‌کردن کش) جداول کش/outbox (شامل `cached_pins`) را خالی می‌کند و state استور `data` را reset می‌کند؛ اتصال و تنظیمات حفظ می‌شوند.
 
 ---
 
@@ -213,6 +221,9 @@ $OPENBOT_MOBILE_WORKSPACES/            # پیش‌فرض ~/Openbot_mobile/agents
 - `FileRef`: `{ path, name, mime, size? }` — `path` نسبی به workspace.
 - `MessagePart` discriminated union با `type`: `text` (`text`)، `thinking` (`text`)، `tool_call` (`toolCallId`, `title`, `kind`, `status`, `input`, `output`, `locations`)، `file` (FileRef)، `error` (`message`).
 - `MessageUsage`: `{ inputTokens?, outputTokens?, totalTokens?, cost? }` (اختیاری).
-- `HostEvent<T>`: `{ seq?, type, agentId?, data, ts? }`.
+- `Message.pinned: boolean` و `Message.pinnedAt: string | null` — آینهٔ `messages.pinned_at` در snapshotهای REST/WS.
+- `PinnedMessage`: `{ messageId, author: 'user' | 'assistant', text, createdAt, pinnedAt }`؛ `PinnedMessagesResponse`: `{ agentId, pins }`؛ `SetMessagePinnedInput`: `{ messageId, pinned }`.
+- `MESSAGE_PINS_LIMIT = 50`، `MESSAGE_PINS_LIST_LIMIT = 200`، `MESSAGE_PIN_TEXT_LIMIT = 1000`.
+- `HostEvent<T>`: `{ seq?, type, agentId?, data, ts? }`؛ رویداد `message-pins-changed` دادهٔ `PinnedMessagesResponse` دارد.
 - `ApprovalDecision`: `allow_once` | `allow_always` | `deny`.
 - `AgentStatus`: `idle` | `queued` | `running` | `waiting_approval` | `error`.

@@ -102,6 +102,10 @@ const MIGRATIONS: string[] = [
     value TEXT NOT NULL
   );
   `,
+  `
+  ALTER TABLE messages ADD COLUMN pinned_at TEXT;
+  CREATE INDEX idx_messages_agent_pinned ON messages(agent_id, pinned_at) WHERE pinned_at IS NOT NULL;
+  `,
 ];
 
 export function openDatabase(file: string): Database {
