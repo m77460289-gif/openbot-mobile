@@ -93,7 +93,7 @@ Expo Go does not include the local `termux-runner` native module or the `with-lo
 ```bash
 bun run typecheck             # host + mobile TypeScript
 bun run host:test             # 60 pass, 3 skip (real OpenCode tests skipped by default)
-bun run mobile:test           # 15 bidi/i18n + pin-logic tests
+bun run mobile:test           # 21 bidi/i18n + pin/quote-logic tests
 bun run test                  # host:test + mobile:test
 bun run host:build            # build apps/host/dist/host.js
 OPENBOT_REAL_TEST=1 bun test apps/host/test/real-opencode.test.ts   # real model test, needs installed OpenCode

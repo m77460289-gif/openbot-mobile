@@ -16,7 +16,7 @@ import { Header } from '../../../src/components/Header';
 import { Text } from '../../../src/components/Text';
 import { MessageBubble } from '../../../src/components/MessageBubble';
 import { ApprovalCard } from '../../../src/components/ApprovalCard';
-import { Composer } from '../../../src/components/Composer';
+import { Composer, type ComposerInsertRequest } from '../../../src/components/Composer';
 import { EmptyState, IconButton, ListRow, Sheet, Spinner } from '../../../src/components/ui';
 import { useData } from '../../../src/store/data';
 import { useSession } from '../../../src/store/session';
@@ -24,6 +24,7 @@ import { useSettings } from '../../../src/store/settings';
 import { formatNumber, formatTime, translate } from '../../../src/lib/i18n';
 import { autoTextStyle } from '../../../src/lib/bidi';
 import { canPinMessage } from '../../../src/lib/pins';
+import { buildQuoteBlock, canQuoteMessage } from '../../../src/lib/quotes';
 import { AGENT_STATUS_KEY, CONN_KEY } from '../../../src/lib/status';
 import { radius, spacing, usePalette } from '../../../src/lib/theme';
 
@@ -65,6 +66,8 @@ export default function ChatScreen() {
   const [clearingQueue, setClearingQueue] = useState(false);
   const [actionMessage, setActionMessage] = useState<Message | null>(null);
   const [pinsOpen, setPinsOpen] = useState(false);
+  const [insertRequest, setInsertRequest] = useState<ComposerInsertRequest | null>(null);
+  const insertIdRef = useRef(0);
   const settingUpRef = useRef(false);
 
   useEffect(() => {
@@ -178,6 +181,14 @@ export default function ChatScreen() {
     void Clipboard.setStringAsync(text);
     useData.getState().toast(t('chatMessageCopied'), 'success');
     setActionMessage(null);
+  };
+
+  const quoteMessage = (message: Message) => {
+    const block = buildQuoteBlock(message);
+    if (!block) return;
+    setActionMessage(null);
+    insertIdRef.current += 1;
+    setInsertRequest({ id: insertIdRef.current, block });
   };
 
   const togglePin = (message: Message) => {
@@ -388,6 +399,7 @@ export default function ChatScreen() {
         busy={busy}
         onSend={(text, attachments) => send(text, attachments)}
         onStop={stop}
+        insertTextRequest={insertRequest}
       />
 
       <Sheet
@@ -402,6 +414,13 @@ export default function ChatScreen() {
                 icon="copy-outline"
                 title={t('chatCopyMessage')}
                 onPress={() => copyMessage(actionTarget)}
+              />
+            ) : null}
+            {canQuoteMessage(actionTarget) ? (
+              <ListRow
+                icon="chatbox-ellipses-outline"
+                title={t('chatQuoteMessage')}
+                onPress={() => quoteMessage(actionTarget)}
               />
             ) : null}
             <ListRow

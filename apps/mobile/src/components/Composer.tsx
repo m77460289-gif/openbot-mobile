@@ -1,4 +1,4 @@
-import { useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import {
   Keyboard,
   Pressable,
@@ -18,17 +18,25 @@ import { useData } from '../store/data';
 import { useSettings } from '../store/settings';
 import { translate } from '../lib/i18n';
 import { autoTextStyle, isolate } from '../lib/bidi';
+import { prependQuoteBlock } from '../lib/quotes';
 import { radius, spacing, useIsRtl, usePalette } from '../lib/theme';
 import type { PickedFile } from '../lib/types';
+
+export interface ComposerInsertRequest {
+  id: number;
+  block: string;
+}
 
 interface ComposerProps {
   agentId: string;
   busy: boolean;
   onSend: (text: string, attachments: FileRef[]) => void;
   onStop: () => void;
+  /** Prepends an editable block (e.g. a quote) to the draft when the request id changes. */
+  insertTextRequest?: ComposerInsertRequest | null;
 }
 
-export function Composer({ agentId, busy, onSend, onStop }: ComposerProps) {
+export function Composer({ agentId, busy, onSend, onStop, insertTextRequest }: ComposerProps) {
   const palette = usePalette();
   const rtl = useIsRtl();
   const lang = useSettings((s) => s.language);
@@ -37,6 +45,13 @@ export function Composer({ agentId, busy, onSend, onStop }: ComposerProps) {
   const [uploading, setUploading] = useState(0);
   const [sheetOpen, setSheetOpen] = useState(false);
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
+
+  useEffect(() => {
+    if (!insertTextRequest) return;
+    setText((current) => prependQuoteBlock(current, insertTextRequest.block));
+    const timer = setTimeout(() => inputRef.current?.focus(), 80);
+    return () => clearTimeout(timer);
+  }, [insertTextRequest]);
 
   const canSend = (text.trim().length > 0 || attachments.length > 0) && uploading === 0;
 
