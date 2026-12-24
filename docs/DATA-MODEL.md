@@ -224,6 +224,10 @@ $OPENBOT_MOBILE_WORKSPACES/            # پیش‌فرض ~/Openbot_mobile/agents
 - `Message.pinned: boolean` و `Message.pinnedAt: string | null` — آینهٔ `messages.pinned_at` در snapshotهای REST/WS.
 - `PinnedMessage`: `{ messageId, author: 'user' | 'assistant', text, createdAt, pinnedAt }`؛ `PinnedMessagesResponse`: `{ agentId, pins }`؛ `SetMessagePinnedInput`: `{ messageId, pinned }`.
 - `MESSAGE_PINS_LIMIT = 50`، `MESSAGE_PINS_LIST_LIMIT = 200`، `MESSAGE_PIN_TEXT_LIMIT = 1000`.
+- `MessageSearchResult`: `{ messageId, author: 'user' | 'assistant', snippet, createdAt }`؛ `MessageSearchResponse`: `{ agentId, query, results, hasMore, nextCursor }`؛ `SearchMatchRange`: `{ start, end }` (اندیس‌های UTF-16 در متن اصلی).
+- `MESSAGE_SEARCH_QUERY_MAX = 200`، `MESSAGE_SEARCH_DEFAULT_LIMIT = 25`، `MESSAGE_SEARCH_LIMIT_MAX = 50`، `MESSAGE_SEARCH_SNIPPET_LENGTH = 300`، `MESSAGE_SEARCH_SNIPPET_CONTEXT = 60`.
+- `SEARCH_CHAR_REPLACEMENTS`: نگاشت یک‌به‌یک حروف عربی/فارسی (`ي`/`ى`→`ی`، `ك`→`ک`، `ة`→`ه`، `أ`/`إ`/`آ`→`ا`)؛ `normalizeSearchQuery`/`normalizeSearchText`/`normalizeSearchWithMap`/`findSearchMatchRanges`/`buildSearchSnippet` در `packages/contracts/src/search.ts`.
+- جست‌وجوی پیام در هاست با `LIKE ... ESCAPE '\'` روی عبارت نرمال‌شدهٔ `json_extract(payload_json, '$.text')` برای partهای `text` پیام‌های نهایی کاربر/دستیار همان عامل انجام می‌شود؛ جدول/ستون/ایندکس جدیدی لازم نیست و اسکیما همچنان **v2** است. متن نرمال‌شده در SQL هم‌ارز `normalizeSearchText` است (حروف عربی/فارسی، فاصله/تب/خط جدید و فشرده‌سازی فاصله‌ها) و حساسیت ASCII به بزرگی/کوچکی را خود `LIKE` اعمال می‌کند.
 - `HostEvent<T>`: `{ seq?, type, agentId?, data, ts? }`؛ رویداد `message-pins-changed` دادهٔ `PinnedMessagesResponse` دارد.
 - `ApprovalDecision`: `allow_once` | `allow_always` | `deny`.
 - `AgentStatus`: `idle` | `queued` | `running` | `waiting_approval` | `error`.

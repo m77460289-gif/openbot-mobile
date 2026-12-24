@@ -4,8 +4,8 @@
 
 | لایه | ابزار | محل | وضعیت فعلی (`main`) |
 |---|---|---|---|
-| تست‌های خودکار هاست (واحد + یکپارچه با fake ACP) | `bun test` | `apps/host/test` | ✅ ۶۰ تست pass، ۳ skip، ۰ fail |
-| تست‌های خودکار اپ (bidi/i18n، سنجاق و نقل‌قول) | `bun test` | `apps/mobile/test` | ✅ ۲۱ تست pass، ۰ fail (۶۹ expect) |
+| تست‌های خودکار هاست (واحد + یکپارچه با fake ACP) | `bun test` | `apps/host/test` | ✅ ۶۷ تست pass، ۳ skip، ۰ fail (۷۱۵ expect) |
+| تست‌های خودکار اپ (bidi/i18n، سنجاق، نقل‌قول و جست‌وجو) | `bun test` | `apps/mobile/test` | ✅ ۲۹ تست pass، ۰ fail (۸۸ expect) |
 | تست واقعی ACP با OpenCode نصب‌شده | `bun test` با `OPENBOT_REAL_TEST=1` | `apps/host/test/real-opencode.test.ts` | ✅ روی گوشی با OpenCode 2.6.6 pass |
 | Typecheck | TypeScript 6 (`tsc --noEmit`) برای هاست و اپ | `bun run typecheck` | ✅ |
 | باندل اپ | `expo export --platform android --no-bytecode` | `apps/mobile` | ✅ (کانال `release`، ~۲.۶MB، بدون `console.*`/`debugger`) |
@@ -19,8 +19,8 @@
 
 ```bash
 bun install
-bun run host:test                 # همه تست‌های هاست (سریع، بدون شبکه/مدل؛ ۶۰ pass + ۳ skip)
-bun run mobile:test               # تست‌های bidi/i18n و سنجاق/نقل‌قول اپ (۲۱ تست)
+bun run host:test                 # همه تست‌های هاست (سریع، بدون شبکه/مدل؛ ۶۷ pass + ۳ skip)
+bun run mobile:test               # تست‌های bidi/i18n، سنجاق، نقل‌قول و جست‌وجوی اپ (۲۹ تست)
 bun run test                      # host:test + mobile:test
 bun run typecheck                 # typecheck هاست + اپ
 OPENBOT_REAL_TEST=1 bun test apps/host/test/real-opencode.test.ts   # ~۱۵ ثانیه، مصرف مدل رایگان
@@ -40,12 +40,14 @@ cd apps/mobile && bun run export:android   # تست باندل اندروید
 - **تست واقعی (`real-opencode.test.ts`)**: با `OPENBOT_REAL_TEST=1` اجرا می‌شود: `PONG` و `SECOND` از مدل واقعی، استفاده مجدد از نشست، لیست مدل‌ها (`opencode/big-pickle`, `opencode/deepseek-v4.1-flash-free`, …)، effortها (`low,high,max,default`) و حالت‌ها (`build,plan`). بدون این متغیر skip می‌شود.
 - **تست‌های راه‌اندازی/تشخیص OpenCode (`opencode-setup.test.ts`)**: پارس خروجی تشخیص/نصب (شامل `REJECTED_ITEM`، `LOG` و redact)، اعتبارسنجی `bash -n` اسکریپت‌های تولیدشده بررسی/نصب و `install-host.sh`/`install-host-remote.sh`، نشانه‌های هویت در `inspectOpenCodeCli` (پذیرش نسخه/help معتبر OpenCode و رد `opencode-pty`/باینری glibc/musl)، و `resolveOpenCodeCli` برای رد کردن نامزد خراب اول `PATH` و یافتن نمونه معتبر بعدی (شامل `~/.opencode/bin/opencode` خراب قبل از `$PREFIX/bin/opencode`).
 - **تست‌های سنجاق پیام (`message-pins.test.ts`)**: سنجاق/برداشتن سنجاق idempotent، snapshot کامل `{agentId, pins}` و فیلدهای `pinned`/`pinnedAt` در پیام‌ها، ترتیب جدیدترین سنجاق، متن جایگزین پیوست و برش ۱۰۰۰ کاراکتر، رد پیام ناموجود/سیستمی/در حال جریان/عامل دیگر با `404`، موفقیت برداشتن سنجاق ناموجود، سقف ۵۰ با `409 limit` (و کارکرد idempotent در حالت پر)، خطاهای `400`، تاریخچه/WS/catch-up رویداد `message-pins-changed`، پاک‌شدن سنجاق در Retry، cascade حذف عامل و مهاجرت اسکیما به v2.
+- **تست‌های جست‌وجوی پیام (`message-search.test.ts`)**: تطبیق فارسی/انگلیسی با نرمال‌سازی حروف عربی/فارسی، فاصله‌ها/خط جدید، حساسیت ASCII به بزرگی/کوچکی و ترتیب جدیدترین؛ محدودسازی به پیام‌های نهایی کاربر/دستیار همان عامل و partهای `text` (رد سیستمی/در حال جریان/thinking/file/عامل دیگر)؛ literal بودن `%`/`_`/`\` و `escapeLikePattern`؛ صفحه‌بندی با cursor `rowid` و `hasMore`/`nextCursor`؛ اعتبارسنجی `q` خالی/بیش از ۲۰۰ کاراکتر، cursor نامعتبر، limit و عامل ناموجود/احراز هویت؛ برش snippet حول تطبیق بدون شکستن surrogate pair (ایموجی)؛ جست‌وجوی end-to-end پیام‌های ارسالی با fake ACP.
 
 فایل‌های `apps/mobile/test/` (با `bun test` اجرا می‌شوند و در `apps/mobile/tsconfig.json` از typecheck اپ مستثنا هستند چون `bun:test` تایپ‌های خود را دارد):
 
 - **`bidi.test.ts`**: ایزوله‌سازی `LRI`/`RLI`/`FSI…PDI` و حذف مقدار خالی، تشخیص جهت بلوک‌های فارسی/ترکیبی (حتی با شروع لاتین مثل `OpenCode CLI روی Termux` یا `vc13-smoke-test دریافت شد.`)، لاتین خالص (LTR)، متن خنثی/خالی با fallback، `autoTextStyle`، ایزوله‌شدن پارامترهای `translate()` در هر دو زبان (از جمله حذف پارامتر خالی)، ایزوله‌بودن توکن‌های ثابت لاتین در رشته‌های فارسی و دست‌نخورده‌بودن رشته‌های انگلیسی، و رفتار کلید ناموجود.
 - **`pins.test.ts`**: قواعد `canPinMessage` برای پیام‌های نهایی کاربر/دستیار، رد پیام سیستمی/`queued`/`sent`/`streaming`/`local:`، اعمال snapshot کامل روی پیام‌ها (سنجاق/برداشتن سنجاق)، عدم تغییر آرایه در حالت بدون تغییر، و سازگاری با پیام‌های کش‌شدهٔ قدیمی بدون فیلد `pinned`.
 - **`quotes.test.ts`**: استخراج متن نقل‌قول از partهای `text` و نادیده‌گرفتن thinking/file وقتی متن هست، fallback به نام پیوست‌ها، رد پیام سیستمی/خالی با `canQuoteMessage`، پیشوند `> ` برای هر خط و نرمال‌سازی CRLF/فاصلهٔ انتهایی، برش ۴۰۰ کاراکتری بدون شکستن surrogate pair (ایموجی)، و درج بلوک بالای پیش‌نویس موجود با حفظ متن کاربر.
+- **`search.test.ts`**: نرمال‌سازی query (trim/فشرده‌سازی فاصله، lowercase فقط ASCII، هم‌ارزهای عربی/فارسی)، `splitSearchHighlight` برای هایلایت همهٔ تطبیق‌ها، تطبیق با حروف عربی/فارسی و فاصله‌های فشرده، و حفظ surrogate pair ایموجی در برش/هایلایت.
 
 در صورت افزودن قابلیت جدید به هاست، تست متناظر در همان فایل‌ها اضافه شود؛ هر باگ بازتولیدشده ابتدا به تست تبدیل شود.
 
@@ -256,7 +258,7 @@ export OPENBOT_MOBILE_DATA="$T/data" OPENBOT_MOBILE_WORKSPACES="$T/ws" OPENBOT_M
 
 ### ۴.۱۲ پیام‌های سنجاق‌شده (نسخه بعدی، در حال توسعه)
 
-تست خودکار: `bun run host:test` (۶۰ pass / ۳ skip)، `bun run mobile:test` (۲۱ pass)، `bun run typecheck` و `cd apps/mobile && bun run export:android` سبز.
+تست خودکار (در زمان تست A1؛ اعداد به‌روز در بالای سند): `bun run host:test`، `bun run mobile:test`، `bun run typecheck` و `cd apps/mobile && bun run export:android` سبز.
 
 **تست دستگاه (۲۰۲۶-۱۲-۲۴، Expo Go روی `M2102J20SG`/Android 12، هاست dev نسخه ۰.۲.۲):** مهاجرت واقعی `host.db` از v1 به v2 انجام و ۲ عامل و ۱۳۸ پیام حفظ شد؛ شیت عملیات، سنجاق پیام کاربر و دستیار، بج ۱→۲، شیت سنجاق‌ها با ترتیب جدیدترین و نویسنده، برداشتن سنجاق از شیت و منوی پیام، و بازیابی سنجاق پس از force-stop/بازگشایی اپ تأیید شد. VPN روشن بود و WebSocket در Expo Go (بدون پلاگین bypass) وصل نشد؛ مسیرهای REST کار کردند، بنابراین موارد نیازمند WS زنده/آفلاین/دو کلاینت در چک‌لیست زیر باز هستند. سنجاق تستی در پایان از دادهٔ کاربر پاک شد.
 
@@ -285,6 +287,35 @@ export OPENBOT_MOBILE_DATA="$T/data" OPENBOT_MOBILE_WORKSPACES="$T/ws" OPENBOT_M
 - [ ] نقل‌قول چندخطی، پیام پیوست‌دار بدون متن، سقف ۴۰۰ کاراکتر و عدم شکستن ایموجی روی دستگاه/دو زبان (منطق خالص در `quotes.test.ts` پوشش داده شده).
 - [ ] ارسال پیام نقل‌قول‌شده به مدل و نمایش درست RTL/bidi حباب و پاسخ عامل.
 - [ ] بررسی ظاهر پیشوند `> ` در حالت زبان فارسی/RTL و امکان ویرایش/حذف آسان آن.
+
+### ۴.۱۴ جست‌وجوی چت (نسخه بعدی، در حال توسعه)
+
+تست خودکار: `bun run host:test` (۶۷ pass / ۳ skip / ۰ fail، ۷۱۵ expect)، `bun run mobile:test` (۲۹ pass / ۰ fail، ۸۸ expect)، `bun run typecheck` و `cd apps/mobile && bun run export:android` سبز. قرارداد مشترک در `packages/contracts/src/search.ts` بدون تغییر اسکیما (همچنان v2) است.
+
+**تست REST روی هاست واقعی (dev، ۲۰۲۶-۱۲-۲۴):** روی عامل تست با ۱۱۶ پیام، `q=vc13` چهار نتیجه و `q=vc1` شامل صفحه‌بندی (`hasMore=true`، cursor) برگرداند؛ query کوتاه `e` ۲۵ نتیجه از ۵۰ سقف با `hasMore=true` داد و صفحهٔ بعد با `before=<cursor>` ادامه یافت. پاسخ‌ها `agentId`/`query` نرمال‌شده/`author`/`snippet`/`createdAt` داشتند.
+
+**تست دستگاه (۲۰۲۶-۱۲-۲۴، Expo Go روی `M2102J20SG`/Android 12، هاست dev ۰.۲.۲ + کد جدید):**
+- هدر چت سه آیکون جست‌وجو، سنجاق و سه‌نقطه را بدون هم‌پوشانی با عنوان نشان داد.
+- لمس آیکون جست‌وجو شیت «Search chat» را با حالت راهنما و ورودی فوکوس‌شده + کیبورد باز کرد؛ تایپ `vc1` ۱۰ نتیجه با نویسنده، زمان و هایلایت `vc1` نشان داد.
+- تایپ `e` ۲۵ نتیجه و دکمهٔ «Load more» را نشان داد؛ لمس «Load more» نتیجه‌های قدیمی‌تر را اضافه کرد و دکمه حذف شد (چون کمتر از ۵۰ نتیجه بود).
+- لمس نتیجهٔ قدیمی (`QUEUED-4`) شیت را بست و با بارگذاری تاریخچهٔ قدیمی‌تر (`loadOlder`) و `scrollToMessage` به همان پیام قدیمی در بالای صفحه پرش کرد (auto-scroll به پایین برنگشت).
+- query بی‌تطبیق (`zzzz`) حالت «No matches» را نشان داد.
+- منوی سه‌نقطه شیت «Agent actions» با ردیف‌های Files / Edit agent را باز کرد؛ ناوبری به صفحه‌های فایل‌ها و ویرایش و بازگشت درست بود.
+- در پایان، پیامی ارسال نشد، هاست/Metro متوقف و Expo Go force-stop شد، `tsconfig.json`/`expo-env.d.ts` بازگردانی شد و دادهٔ تستی باقی نماند.
+
+- [x] endpoint جست‌وجو با نرمال‌سازی حروف عربی/فارسی، lowercase ASCII، literal بودن `%`/`_`/`\`، فشرده‌سازی فاصله/خط جدید، فیلتر پیام‌های نهایی کاربر/دستیار/part متنی و جداسازی عامل‌ها (تست هاست).
+- [x] صفحه‌بندی جدیدترین‌اول با cursor `rowid`، `hasMore`/`nextCursor` و سقف/پیش‌فرض limit؛ اعتبارسنجی `q` خالی/بیش از ۲۰۰ کاراکتر، cursor نامعتبر و `404` عامل ناموجود (تست هاست).
+- [x] snippet محدود حول اولین تطبیق، `…` در برش و عدم شکستن surrogate pair ایموجی (تست هاست).
+- [x] نرمال‌سازی query و `splitSearchHighlight` روی دستگاه/دو زبان با تست‌های خالص `search.test.ts`.
+- [x] باز شدن شیت جست‌وجو، حالت راهنما، فوکوس ورودی و نمایش نتیجه‌ها با نویسنده/زمان/هایلایت. (Expo Go)
+- [x] دکمهٔ «نتایج بیشتر» و بارگذاری صفحهٔ بعد با cursor. (Expo Go)
+- [x] پرش از نتیجه به پیام قدیمی خارج از پیام‌های بارگذاری‌شده با `loadOlder` و بازماندن موقعیت اسکرول. (Expo Go)
+- [x] حالت «نتیجه‌ای پیدا نشد» و بستن/پاک‌شدن state شیت. (Expo Go)
+- [x] منوی سه‌نقطه (Files/Edit agent) و حفظ دسترسی به فایل‌ها/ویرایش بدون شلوغی هدر. (Expo Go)
+- [ ] حالت خطا/شبکه و دکمهٔ «تلاش دوباره» در UI روی دستگاه.
+- [ ] ظاهر RTL/فارسی شیت، هایلایت و snippet ترکیبی روی دستگاه (منطق نرمال‌سازی/هایلایت خودکار تست شده).
+- [ ] Toast «پیام در تاریخچه پیدا نشد» وقتی پیام پس از ۲۰ صفحه `loadOlder` یا با حذف/تغییر تاریخچه در دسترس نیست.
+- [ ] تست جست‌وجو در APK منتشرشدهٔ `0.2.3` با هاست هم‌نسخه (در Expo Go به‌دلیل محدودیت WS/VPN فقط مسیر REST تست شد؛ جست‌وجو وابسته به WS نیست).
 
 ## ۵. تست‌های عملکردی (اهداف PRD)
 

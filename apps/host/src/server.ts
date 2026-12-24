@@ -12,7 +12,11 @@ import {
   MAX_INSTRUCTIONS_LENGTH,
   MAX_UPLOAD_BYTES,
   MESSAGE_PINS_LIMIT,
+  MESSAGE_SEARCH_DEFAULT_LIMIT,
+  MESSAGE_SEARCH_LIMIT_MAX,
+  MESSAGE_SEARCH_QUERY_MAX,
   MODE_VALUES,
+  normalizeSearchQuery,
   type Agent,
   type AgentStatus,
   type ApprovalDecision,
@@ -442,6 +446,30 @@ export function createHost(options: HostOptions = {}): Host {
       }
       const result = store.listMessages(agent.id, { limit, beforeRowId });
       return jsonResponse(result);
+    });
+
+    add('GET', '/v1/agents/:id/messages/search', ({ params, url }) => {
+      const agent = findAgent(params.id!);
+      const rawQuery = url.searchParams.get('q') ?? '';
+      const trimmed = rawQuery.trim();
+      if (!trimmed) throw bad('q is required');
+      if (trimmed.length > MESSAGE_SEARCH_QUERY_MAX) {
+        throw bad(`q must be at most ${MESSAGE_SEARCH_QUERY_MAX} characters`);
+      }
+      if (!normalizeSearchQuery(rawQuery)) throw bad('q is required');
+      const limitRaw = Number(url.searchParams.get('limit') ?? MESSAGE_SEARCH_DEFAULT_LIMIT);
+      const limit = Number.isFinite(limitRaw)
+        ? Math.min(Math.max(Math.floor(limitRaw), 1), MESSAGE_SEARCH_LIMIT_MAX)
+        : MESSAGE_SEARCH_DEFAULT_LIMIT;
+      let beforeRowId: number | undefined;
+      const before = url.searchParams.get('before');
+      if (before) {
+        const parsed = Number(before);
+        if (!Number.isFinite(parsed) || parsed <= 0) throw bad('Invalid cursor');
+        beforeRowId = Math.floor(parsed);
+      }
+      const result = store.searchMessages(agent.id, rawQuery, { limit, beforeRowId });
+      return jsonResponse({ agentId: agent.id, ...result });
     });
 
     add('POST', '/v1/agents/:id/messages', async ({ req, params }) => {

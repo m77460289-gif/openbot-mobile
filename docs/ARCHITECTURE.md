@@ -66,15 +66,15 @@ apps/mobile/
     (tabs)/agents.tsx      لیست/جستجو/فیلتر فعال-آرشیو، بنر تأییدیه/آفلاین، FAB، منوی عامل
     (tabs)/settings.tsx    اتصال، OpenCode در Termux، ظاهر/زبان/تم، پیش‌فرض‌ها، اعلان‌ها، امنیت و داده‌ها، (عیب‌یابی فقط dev)، درباره
     agent/new.tsx          فرم ساخت عامل
-    agent/[id]/index.tsx   چت (استریم، صف، تأییدیه، سنجاق پیام، فایل‌ها، ویرایش)
+    agent/[id]/index.tsx   چت (استریم، صف، تأییدیه، سنجاق پیام، جست‌وجوی چت، منوی فایل‌ها/ویرایش)
     agent/[id]/edit.tsx    فرم ویرایش
     agent/[id]/files.tsx   مرورگر فایل‌های workspace
     agent/[id]/file.tsx    نمایش/ویرایش متن، پیش‌نمایش تصویر، اشتراک‌گذاری
     approvals.tsx          تأییدیه‌های در انتظار
     logs.tsx               عیب‌یابی + گزارش قابل کپی (فقط dev؛ در غیر dev → Redirect به تنظیمات)
   src/
-    components/            Text، Screen، ui، Header، Toasts، Markdown، MessageBubble، ApprovalCard، Composer، AgentForm، AutoHostSetup، OpenCodeSetup
-    lib/                   api، client، ws، connection، db، notifications، i18n، theme، status، files، types، build، hostSetup، opencodeScripts، opencodeSetup
+    components/            Text، Screen، ui، Header، Toasts، Markdown، MessageBubble، ApprovalCard، Composer، ChatSearchSheet، AgentForm، AutoHostSetup، OpenCodeSetup
+    lib/                   api، client، ws، connection، db، notifications، i18n، theme، status، files، types، build، hostSetup، opencodeScripts، opencodeSetup، quotes، search، bidi
     store/                 settings، session، data
   modules/termux-runner/   ماژول بومی محلی (Kotlin): runTermuxCommand(script, timeoutMs, label?, description?)، isTermuxInstalled، hasTermuxPermission، openTermux، openAppSettings
   plugins/
@@ -111,6 +111,7 @@ apps/mobile/
 
 - `ApiClient` (`src/lib/api.ts`): `fetch` با هدر `Authorization: Bearer <token>`، timeout با `AbortController`، خطاها به `ApiError { status, code, isNetworkError }` نرمال می‌شوند. `describeApiError` کد خطا را به کلید i18n نگاشت می‌کند. `uploadFile` پیش از ارسال `size > MAX_UPLOAD_BYTES` را با `ApiError('File is too large', 413, 'too_large')` رد می‌کند؛ بدنه multipart با `FormData` و part سازگار با Expo fetch (`{ name, type, bytes: () => new ExpoFile(uri).bytes() }`) ساخته می‌شود و DocumentPicker با `copyToCacheDirectory: false` مسیر مستقیم `content://` می‌دهد (کپی به کش در Expo Go با خطای مجوز فایل رد می‌شد).
 - `HostSocket` (`src/lib/ws.ts`): WebSocket با `?token=` (چون پیاده‌سازی‌های WebSocket در RN در پشتیبانی هدر متفاوت‌اند؛ سرور هر دو را می‌پذیرد).
+- **جست‌وجوی چت:** `ApiClient.searchMessages(agentId, query, { limit, before })` درخواست `GET /v1/agents/:id/messages/search` را با `URLSearchParams` می‌سازد و `MessageSearchResponse` را برمی‌گرداند. `ChatSearchSheet` وضعیت query/نتایج/cursor/خطا را محلی نگه می‌دارد (بدون کش SQLite) و هایلایت را با `splitSearchHighlight` از `src/lib/search.ts` روی توابع مشترک `packages/contracts/src/search.ts` انجام می‌دهد. چون endpoint فقط‌خواندنی است، رویداد WS یا مهاجرت اسکیما ندارد و پرش به پیام از همان مسیر `loadOlder` + `scrollToMessage` سنجاق‌ها استفاده می‌کند.
 - **عبور از پروکسی VPN برای ترافیک محلی:** پلاگین Expo `apps/mobile/plugins/with-local-proxy-bypass.js` (ثبت‌شده در `app.json`) در prebuild فایل `LocalProxyBypass.kt` را کنار `MainApplication.kt` می‌سازد و در `MainApplication.onCreate()` (قبل از `loadReactNative`) `LocalProxyBypass.install()` را صدا می‌زند. این متد `ProxySelector.setDefault` را با یک selector جایگزین می‌کند که `localhost`، `127.0.0.0/8`، `::1`، `0.0.0.0`، `10/8`، `172.16/12`، `192.168/16`، `169.254/16` و `*.local` را بدون پروکسی (`Proxy.NO_PROXY`) و بقیه آدرس‌ها را با selector پیش‌فرض قبلی سیستم می‌فرستد؛ چون همه کلاینت‌های OkHttp (fetch، WebSocket، ماژول‌های Expo) در ساخت از `ProxySelector.getDefault()` استفاده می‌کنند، این کار جلوی شکستن WebSocket محلی توسط پروکسی HTTP برخی VPNها (مثل `127.0.0.1:10808` در pattng/v2rayNG) را می‌گیرد. نکته: در RN 0.88 اندروید از آرتیفکت آماده `com.facebook.react:react-android` استفاده می‌شود و پچ‌کردن سورس `node_modules/react-native` در APK اثری ندارد (در vc8 تأیید شد)؛ به همین دلیل از پلاگین استفاده می‌شود.
 - `getApiClient()`/`setApiClient()` در `src/lib/client.ts` نمونه singleton را با `connection` همگام نگه می‌دارند. `fileUrl()` برای تصاویر/دانلود با همان هدر استفاده می‌شود.
 
@@ -150,7 +151,8 @@ apps/mobile/
 | `cli.ts` | CLI `openbot-host`: `start` (daemon + لاگ + pid + QR)، `serve`، `stop`، `restart`، `status`، `logs`، `pair`، `token [rotate]`، `doctor` (از جمله بررسی هویت OpenCode با `resolveOpenCodeCli` روی همه ورودی‌های `PATH`)، `uninstall` |
 | `config.ts` | مسیرهای داده/workspace/لاگ/pid، ساخت و اعتبارسنجی `host.json` (پورت، توکن ۲۵۶ بیتی base64url، نام، hostId)، نوشتن اتمیک با مجوز `0600` |
 | `db.ts` | `bun:sqlite`، PRAGMAها (`WAL`, `foreign_keys`, `busy_timeout`, `synchronous=NORMAL`) و مهاجرت‌های نسخه‌دار با `user_version` (نسخه ۲: `messages.pinned_at` + ایندکس) |
-| `store.ts` | CRUD عامل/نشست/پیام/part/تأییدیه/صف/رویداد/تنظیمات، snapshot و تغییر idempotent سنجاق‌ها (`listPinnedMessages`/`setMessagePinned`) + بازیابی کارهای نیمه‌تمام (`recoverInterrupted`) |
+| `store.ts` | CRUD عامل/نشست/پیام/part/تأییدیه/صف/رویداد/تنظیمات، snapshot و تغییر idempotent سنجاق‌ها (`listPinnedMessages`/`setMessagePinned`)، جست‌وجوی پیام‌ها (`searchMessages` با `LIKE` نرمال‌شده روی partهای `text` و cursor `rowid`) + بازیابی کارهای نیمه‌تمام (`recoverInterrupted`) |
+| `search.ts` | ساخت عبارت SQL نرمال‌سازی متن (هم‌ارز `normalizeSearchText` در contracts) و `escapeLikePattern`/`buildSearchLikePattern` برای جست‌وجوی literal |
 | `events.ts` | `EventBus`: نوشتن رویداد با `seq` افزایشی و انتشار به مشترک‌ها |
 | `runtime.ts` | `HostEngine`: صف FIFO هر عامل، سقف هم‌زمانی، turn، ترجمه رویدادهای ACP به part/رویداد، تأییدیه‌ها، توقف/لغو، retry (شامل پاک‌کردن سنجاق و انتشار snapshot)، حذف عامل، بازیابی پس از crash |
 | `acp/client.ts` | `AcpClient`: JSON-RPC 2.0 روی stdio (newline-delimited)، درخواست/پاسخ با timeout، handler برای درخواست‌های ورودی (permission)، مدیریت خروج پروسه |
@@ -158,7 +160,7 @@ apps/mobile/
 | `files.ts` | resolve امن مسیر داخل workspace (رد `..`، مسیر مطلق، symlink خارج از ریشه)، لیست/خواندن/نوشتن متن/ذخیره آپلود/حذف |
 | `auth.ts` | مقایسه constant-time توکن، `AuthThrottle` برای تلاش‌های ناموفق (۳۰ خطا در ۶۰ ثانیه → بلاک ۳۰ ثانیه) |
 | `logger.ts` | لاگ ساخت‌یافته با redact توکن/secret/query params حساس |
-| `server.ts` | `Bun.serve`: مسیرهای REST (شامل `GET/POST /v1/agents/:id/pins`)، ارتقای WebSocket `/v1/ws`، CORS، مدیریت خطا، همگام‌سازی همگام‌نماهای recovery |
+| `server.ts` | `Bun.serve`: مسیرهای REST (شامل `GET/POST /v1/agents/:id/pins` و `GET /v1/agents/:id/messages/search`)، ارتقای WebSocket `/v1/ws`، CORS، مدیریت خطا، همگام‌سازی همگام‌نماهای recovery |
 
 ### ۳.۲ چرخه عمر هاست
 
@@ -199,7 +201,7 @@ apps/mobile/
 
 ## ۴. بسته Contracts (`packages/contracts`)
 
-منبع واحد حقیقت برای تایپ‌های مشترک اپ و هاست: `Agent`، `Message`، `MessagePart` (`text`/`thinking`/`tool_call`/`file`/`error`)، `Approval`، `QueueItem`، `HostEvent` و انواع رویداد، پاسخ‌های API، ثابت‌ها (`MAX_UPLOAD_BYTES = 10MB`، `MAX_TEXT_FILE_BYTES = 5MB`، رنگ‌ها/ایموجی‌های عامل، `EFFORT_VALUES`، `MODE_VALUES`) و توابع `normalizeHostUrl`، `buildPairingUri`، `parsePairingPayload`، `isTextLikeMime`.
+منبع واحد حقیقت برای تایپ‌های مشترک اپ و هاست: `Agent`، `Message`، `MessagePart` (`text`/`thinking`/`tool_call`/`file`/`error`)، `Approval`، `QueueItem`، `HostEvent` و انواع رویداد، پاسخ‌های API (شامل `MessageSearchResponse`/`MessageSearchResult`)، ثابت‌ها (`MAX_UPLOAD_BYTES = 10MB`، `MAX_TEXT_FILE_BYTES = 5MB`، رنگ‌ها/ایموجی‌های عامل، `EFFORT_VALUES`، `MODE_VALUES`، `MESSAGE_SEARCH_*`) و توابع `normalizeHostUrl`، `buildPairingUri`، `parsePairingPayload`، `isTextLikeMime` و توابع جست‌وجو (`normalizeSearchQuery`/`normalizeSearchText`/`findSearchMatchRanges`/`buildSearchSnippet`) در `src/search.ts`.
 
 ---
 

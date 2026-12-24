@@ -17,6 +17,7 @@ import { Text } from '../../../src/components/Text';
 import { MessageBubble } from '../../../src/components/MessageBubble';
 import { ApprovalCard } from '../../../src/components/ApprovalCard';
 import { Composer, type ComposerInsertRequest } from '../../../src/components/Composer';
+import { ChatSearchSheet } from '../../../src/components/ChatSearchSheet';
 import { EmptyState, IconButton, ListRow, Sheet, Spinner } from '../../../src/components/ui';
 import { useData } from '../../../src/store/data';
 import { useSession } from '../../../src/store/session';
@@ -66,6 +67,8 @@ export default function ChatScreen() {
   const [clearingQueue, setClearingQueue] = useState(false);
   const [actionMessage, setActionMessage] = useState<Message | null>(null);
   const [pinsOpen, setPinsOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [insertRequest, setInsertRequest] = useState<ComposerInsertRequest | null>(null);
   const insertIdRef = useRef(0);
   const settingUpRef = useRef(false);
@@ -131,10 +134,12 @@ export default function ChatScreen() {
   };
 
   const openFiles = () => {
+    setMenuOpen(false);
     router.push({ pathname: '/agent/[id]/files', params: { id: agentId } });
   };
 
   const openEdit = () => {
+    setMenuOpen(false);
     router.push({ pathname: '/agent/[id]/edit', params: { id: agentId } });
   };
 
@@ -153,10 +158,9 @@ export default function ChatScreen() {
     scrollRef.current?.scrollTo({ y: Math.max(0, y - spacing.sm), animated: true });
   }
 
-  async function jumpToPin(pin: PinnedMessage): Promise<void> {
-    setPinsOpen(false);
+  async function jumpToMessage(messageId: string): Promise<void> {
     const hasMessage = () =>
-      (useData.getState().messages[agentId] ?? []).some((message) => message.id === pin.messageId);
+      (useData.getState().messages[agentId] ?? []).some((message) => message.id === messageId);
     let guard = 0;
     while (!hasMessage() && useData.getState().nextCursor[agentId] && guard < 20) {
       const before = (useData.getState().messages[agentId] ?? []).length;
@@ -169,7 +173,12 @@ export default function ChatScreen() {
       useData.getState().toast(t('chatPinnedMessageMissing'), 'error');
       return;
     }
-    setTimeout(() => scrollToMessage(pin.messageId), 180);
+    setTimeout(() => scrollToMessage(messageId), 180);
+  }
+
+  async function jumpToPin(pin: PinnedMessage): Promise<void> {
+    setPinsOpen(false);
+    await jumpToMessage(pin.messageId);
   }
 
   const copyMessage = (message: Message) => {
@@ -231,6 +240,13 @@ export default function ChatScreen() {
         border
         right={
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <IconButton
+              icon="search-outline"
+              size={19}
+              color={palette.textMuted}
+              onPress={() => setSearchOpen(true)}
+              accessibilityLabel={t('chatSearch')}
+            />
             <View>
               <IconButton
                 icon="pin-outline"
@@ -251,18 +267,11 @@ export default function ChatScreen() {
               ) : null}
             </View>
             <IconButton
-              icon="folder-open-outline"
-              size={19}
+              icon="ellipsis-horizontal"
+              size={20}
               color={palette.textMuted}
-              onPress={openFiles}
-              accessibilityLabel={t('chatOpenFiles')}
-            />
-            <IconButton
-              icon="create-outline"
-              size={19}
-              color={palette.textMuted}
-              onPress={openEdit}
-              accessibilityLabel={t('chatEditAgent')}
+              onPress={() => setMenuOpen(true)}
+              accessibilityLabel={t('chatAgentActions')}
             />
           </View>
         }
@@ -444,6 +453,34 @@ export default function ChatScreen() {
           </>
         ) : null}
       </Sheet>
+
+      <Sheet
+        visible={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        title={t('chatAgentActions')}
+      >
+        <ListRow
+          icon="folder-open-outline"
+          title={t('chatOpenFiles')}
+          onPress={openFiles}
+        />
+        <ListRow
+          icon="create-outline"
+          title={t('chatEditAgent')}
+          onPress={openEdit}
+          last
+        />
+      </Sheet>
+
+      <ChatSearchSheet
+        visible={searchOpen}
+        agentId={agentId}
+        onClose={() => setSearchOpen(false)}
+        onJump={(messageId) => {
+          setSearchOpen(false);
+          void jumpToMessage(messageId);
+        }}
+      />
 
       <Sheet
         visible={pinsOpen}

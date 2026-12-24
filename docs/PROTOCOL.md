@@ -155,6 +155,36 @@
 
 **وضعیت پیام‌ها:** `queued` → `sent` (پیام کاربر هنگام اجرای turn) → `completed` | `failed` | `cancelled`؛ پیام دستیار: `streaming` → `completed` | `failed` | `cancelled`. وضعیت پیام کاربر آینه نتیجه turn است.
 
+### `GET /v1/agents/:id/messages/search?q=<query>&limit=25&before=<rowId>`
+
+جست‌وجوی متنی در پیام‌های کاربر و دستیارِ نهایی (`completed`/`failed`/`cancelled`) یک عامل. جست‌وجو فقط در partهای `text` انجام می‌شود (thinking، پیام‌های سیستمی، پیام‌های در حال جریان و پیام‌های محلی `local:` شامل نمی‌شوند). نتیجه‌ها از جدیدترین به قدیمی‌ترین برگردانده می‌شوند و این endpoint هیچ رویداد WS یا تغییری در دیتابیس ایجاد نمی‌کند.
+
+- `q`: الزامی؛ پس از trim حداکثر ۲۰۰ کاراکتر (`MESSAGE_SEARCH_QUERY_MAX`). جست‌وجو literal و substring است، نه regex؛ حروف ASCII بدون حساسیت به بزرگی/کوچکی و حروف عربی/فارسی هم‌ارز (`ي`/`ى`→`ی`، `ك`→`ک`، `ة`→`ه`، `أ`/`إ`/`آ`→`ا`) یکسان تطبیق داده می‌شوند و فاصله‌ها/خطوط جدید متوالی به یک فاصله تبدیل می‌شوند. `%`، `_` و `\` در query به‌صورت literal جست‌وجو می‌شوند.
+- `limit`: ۱ تا ۵۰ (پیش‌فرض ۲۵، `MESSAGE_SEARCH_DEFAULT_LIMIT`/`MESSAGE_SEARCH_LIMIT_MAX`)؛ مقادیر خارج از بازه به نزدیک‌ترین مرز محدود می‌شوند.
+- `before`: cursor عددی برگشتی `nextCursor` برای صفحه قدیمی‌تر (`rowid < before`).
+- پاسخ `200` با `MessageSearchResponse`:
+
+```json
+{
+  "agentId": "ag_…",
+  "query": "سلام یار",
+  "results": [
+    {
+      "messageId": "msg_…",
+      "author": "user",
+      "snippet": "…متن کوتاه‌شدهٔ پیام حول اولین تطبیق…",
+      "createdAt": "2026-12-16T18:00:01.000Z"
+    }
+  ],
+  "hasMore": true,
+  "nextCursor": "1234"
+}
+```
+
+- `query` همان query نرمال‌شده‌ای است که برای تطبیق استفاده شده؛ `author` یکی از `user` یا `assistant` است.
+- `snippet`: متن partهای `text` (با `\n` بین partها)، حداکثر ۳۰۰ کاراکتر (`MESSAGE_SEARCH_SNIPPET_LENGTH`) با پنجره‌ای حول اولین تطبیق، `…` در ابتدا/انتها در صورت برش، و بدون شکستن surrogate pair (ایموجی).
+- خطاها: `400 invalid_body` برای `q` خالی/فقط فاصله/بیش از ۲۰۰ کاراکتر یا `before` نامعتبر؛ `404 not_found` برای عامل ناموجود؛ `401` بدون توکن معتبر.
+
 ### `POST /v1/agents/:id/messages`
 
 ورودی:

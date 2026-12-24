@@ -11,6 +11,7 @@ import {
   type InfoResponse,
   type Message,
   type MessagesResponse,
+  type MessageSearchResponse,
   type ModelsResponse,
   type PinnedMessagesResponse,
   type QueueItem,
@@ -144,6 +145,18 @@ export class ApiClient {
     params.set('limit', String(options.limit ?? 50));
     if (options.before) params.set('before', options.before);
     return this.request('GET', `/v1/agents/${encodeURIComponent(agentId)}/messages?${params.toString()}`);
+  }
+
+  searchMessages(
+    agentId: string,
+    query: string,
+    options: { limit?: number; before?: string | null } = {},
+  ): Promise<MessageSearchResponse> {
+    const params = new URLSearchParams();
+    params.set('q', query);
+    params.set('limit', String(options.limit ?? 25));
+    if (options.before) params.set('before', options.before);
+    return this.request('GET', `/v1/agents/${encodeURIComponent(agentId)}/messages/search?${params.toString()}`);
   }
 
   sendMessage(agentId: string, input: SendMessageInput): Promise<SendMessageResponse> {

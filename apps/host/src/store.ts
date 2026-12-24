@@ -1,9 +1,14 @@
 import type { Database } from 'bun:sqlite';
+import { NORMALIZED_TEXT_SQL, buildSearchLikePattern } from './search';
 import {
   MESSAGE_PIN_TEXT_LIMIT,
   MESSAGE_PINS_LIMIT,
   MESSAGE_PINS_LIST_LIMIT,
+  MESSAGE_SEARCH_DEFAULT_LIMIT,
+  MESSAGE_SEARCH_LIMIT_MAX,
+  buildSearchSnippet,
   isMessagePinnable,
+  normalizeSearchQuery,
   type Agent,
   type AgentStatus,
   type Approval,
@@ -17,6 +22,7 @@ import {
   type Message,
   type MessagePart,
   type MessageRole,
+  type MessageSearchResult,
   type MessageStatus,
   type MessageUsage,
   type PartBase,
@@ -565,6 +571,67 @@ export class Store {
   getMessageRowId(id: string): number | null {
     const row = this.getOne<{ row_id: number }>('SELECT rowid AS row_id FROM messages WHERE id = ?', id);
     return row ? Number(row.row_id) : null;
+  }
+
+  /**
+   * Searches terminal user/assistant messages of one agent by text content.
+   * Results are newest-first; `beforeRowId` paginates using the rowid cursor.
+   */
+  searchMessages(
+    agentId: string,
+    rawQuery: string,
+    options: { limit?: number; beforeRowId?: number } = {},
+  ): { query: string; results: MessageSearchResult[]; hasMore: boolean; nextCursor: string | null } {
+    const query = normalizeSearchQuery(rawQuery);
+    const limit = Math.min(
+      Math.max(Math.floor(options.limit ?? MESSAGE_SEARCH_DEFAULT_LIMIT), 1),
+      MESSAGE_SEARCH_LIMIT_MAX,
+    );
+    if (!query) return { query, results: [], hasMore: false, nextCursor: null };
+    const pattern = buildSearchLikePattern(query);
+    const params: any[] = [agentId, pattern];
+    let cursorClause = '';
+    if (options.beforeRowId) {
+      cursorClause = 'AND m.rowid < ?';
+      params.push(options.beforeRowId);
+    }
+    params.push(limit + 1);
+    const rows = this.getAll<MessageRow>(
+      `SELECT m.rowid AS row_id, m.*
+       FROM messages m
+       WHERE m.agent_id = ?
+         AND m.role IN ('user', 'assistant')
+         AND m.status IN ('completed', 'failed', 'cancelled')
+         AND EXISTS (
+           SELECT 1 FROM parts p
+           WHERE p.message_id = m.id
+             AND p.type = 'text'
+             AND ${NORMALIZED_TEXT_SQL} LIKE ? ESCAPE '\\'
+         )
+         ${cursorClause}
+       ORDER BY m.rowid DESC
+       LIMIT ?`,
+      ...params,
+    );
+    const hasMore = rows.length > limit;
+    const page = rows.slice(0, limit);
+    const partsMap = this.partsForMessages(page.map((row) => row.id));
+    const results: MessageSearchResult[] = page.map((row) => {
+      const message = this.mapMessage(row, partsMap.get(row.id) ?? []);
+      const text = message.parts
+        .filter((part): part is Extract<MessagePart, { type: 'text' }> => part.type === 'text')
+        .map((part) => part.text)
+        .join('\n');
+      return {
+        messageId: message.id,
+        author: message.role === 'user' ? 'user' : 'assistant',
+        snippet: buildSearchSnippet(text, query),
+        createdAt: message.createdAt,
+      };
+    });
+    const last = page[page.length - 1];
+    const nextCursor = hasMore && last ? String(last.row_id) : null;
+    return { query, results, hasMore, nextCursor };
   }
 
   updateMessage(
