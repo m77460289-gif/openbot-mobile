@@ -40,8 +40,8 @@ Openbot_mobile/
   apps/
     mobile/                 Expo / React Native app
       app/                  Expo Router routes (onboarding, connect, tabs, agent chat/files, settings)
-      src/components/       UI kit, AutoHostSetup, OpenCodeSetup, chat/files/agent components
-      src/lib/              api, client, ws, hostSetup, opencodeScripts, opencodeSetup, i18n, bidi, theme, ...
+      src/components/       UI kit, AutoHostSetup, OpenCodeSetup, HostStartPill, chat/files/agent components
+      src/lib/              api, client, ws, hostSetup, hostControl, useHostStart, opencodeScripts, opencodeSetup, i18n, bidi, theme, ...
       src/store/            settings, session, data (Zustand)
       modules/termux-runner Local Kotlin module (RUN_COMMAND bridge)
       plugins/              Config plugins: local-proxy-bypass, security-hardening, release-signing, abi-splits
@@ -93,7 +93,7 @@ Expo Go does not include the local `termux-runner` native module or the `with-lo
 ```bash
 bun run typecheck             # host + mobile TypeScript
 bun run host:test             # 67 pass, 3 skip (real OpenCode tests skipped by default)
-bun run mobile:test           # 29 bidi/i18n + pin/quote/search-logic tests
+bun run mobile:test           # 39 bidi/i18n + pin/quote/search/host-control tests
 bun run test                  # host:test + mobile:test
 bun run host:build            # build apps/host/dist/host.js
 OPENBOT_REAL_TEST=1 bun test apps/host/test/real-opencode.test.ts   # real model test, needs installed OpenCode

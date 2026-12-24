@@ -24,6 +24,7 @@ Everything stays on your phone: agents, chat history, approvals, files, and the 
 | Area | What you get |
 |---|---|
 | **One-tap host setup** | Install and start the host in Termux from inside the app. Downloads `install-host.sh` and `host.js` from GitHub Releases, verifies SHA-256, starts the host, and pairs automatically. No repo clone, no QR scanning. |
+| **In-app host start & auto-start** | If the host is stopped later or the app/Termux was closed, reopening the app (with **Start host automatically** enabled, on by default) or tapping **Start host** in the offline banner or Settings brings the installed host back without opening Termux or downloading anything. Local loopback connections only. |
 | **OpenCode check & auto-install** | A thorough in-app check scans `PATH`, Termux package metadata, `$HOME`, and `$PREFIX`. Only a binary that passes real identity checks (`--version` + `--help`) is accepted; lookalikes and broken Linux binaries are listed with a reason. Auto-install uses the official Termux `opencode` package and does nothing if real OpenCode is already present. |
 | **Agents** | Create, edit, pin, archive, and delete agents with their own emoji, color, instructions, model, reasoning effort, mode (`build`/`plan`), approval policy (`ask`/`auto`), and workspace under `~/Openbot_mobile/agents/`. |
 | **Chat** | Live streaming text and thinking, Markdown with copyable code blocks, tool-call cards, stop/cancel, message queue, history pagination, retry for failed messages, quoting into the composer, pinned messages with a jump-to-message list, and per-agent chat search with Persian/English normalization, highlighted snippets, pagination, and jump-to-message. |
@@ -76,6 +77,7 @@ Openbot Mobile is distributed directly, outside Google Play. On Android 16/17 yo
 1. **Install Termux** from F-Droid and open it once.
 2. **Open Openbot Mobile** and tap **Set up & connect automatically** on the welcome screen. Grant the Termux `RUN_COMMAND` permission when asked.
 3. **Done.** The app enables `allow-external-apps` in Termux (or shows the two commands if it is off), installs `curl`/`unzip`/Bun and OpenCode if needed, starts the host, pairs, and opens your agents list.
+4. **Next time:** if the host is off, just reopen the app; with **Start host automatically** enabled in Settings it starts the host without opening Termux. If auto-start is off, tap **Start host** in the offline banner or Settings instead.
 
 If OpenCode is already installed but you are not sure it is genuine, open **Settings → OpenCode in Termux** and tap **Check OpenCode in Termux** or **Install OpenCode automatically**.
 
@@ -132,6 +134,7 @@ Files such as `opencode-pty-*` or a leftover Linux binary in `~/.opencode/bin` a
 |---|---|
 | Auto setup mentions `allow-external-apps` | Run `echo 'allow-external-apps=true' >> ~/.termux/termux.properties` and `termux-reload-settings` in Termux, then retry. |
 | Auto setup asks for Termux permission | Enable **Run command** (Termux `RUN_COMMAND`) for Openbot Mobile in Android app settings, or use the manual command above. |
+| Host is off after closing the app/Termux | Reopen the app so **Start host automatically** brings it back, or tap **Start host** in the offline banner/Settings. If Termux was force-stopped from Android Settings, open Termux once and try again. |
 | OpenCode not found, or a lookalike is rejected | Open **Settings → OpenCode in Termux** and use **Check** to see rejected paths/reasons or **Install automatically**. Manual: `pkg update && pkg install -y opencode`. |
 | `openbot-host doctor` says OpenCode is missing | Install it with `pkg update && pkg install -y opencode`, then run `openbot-host restart --no-qr`. |
 | “Connection lost” banner keeps showing with a VPN | Recent APKs bypass local proxy settings for loopback traffic. In Expo Go or older builds, turn the VPN off or exclude localhost. |
