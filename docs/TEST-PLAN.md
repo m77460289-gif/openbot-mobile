@@ -11,8 +11,8 @@
 | باندل اپ | `expo export --platform android --no-bytecode` | `apps/mobile` | ✅ (کانال `release`، ~۲.۶MB، بدون `console.*`/`debugger`) |
 | تست نصب‌کننده‌ها و CLI | اسکریپت دستی با `PREFIX`/`OPENBOT_MOBILE_*` موقت | `scripts/install-host.sh` و `scripts/install-host-remote.sh` | ✅ |
 | تست نصب‌کننده از Release | راه‌اندازی خودکار در اپ (`AutoHostSetup`) | GitHub Release `v0.2.0-rc.1`، `v0.2.0` و `v0.2.1` | ✅ روی دستگاه (دانلود، SHA-256، نصب، restart، pair، اتصال) در vc10، vc11 و vc13؛ ارتقای هاست `0.2.0→0.2.1` روی APK منتشرشده `v0.2.1` |
-| workflow انتشار | GitHub Actions `android-release.yml` | `.github/workflows/` | ✅ run `50690542345` (rc.1)، `50752941022`/`50760799024` (`v0.2.0`)، `50848251491` (تست vc13)، `50860326207` (انتشار `v0.2.1`)، `50882562160` (تست vc14) و `50889976350` (انتشار `v0.2.2`) سبز؛ Release نهایی `v0.2.2` (Latest) |
-| تست دستی دستگاه | buildهای انتشار روی Android 12–16 | چک‌لیست بخش ۴ | ✅ vc10 (`0.2.0-rc.1`)، vc11/vc12 (`0.2.0`)، vc13 (`0.2.1`، تست و انتشار) و vc14 (`0.2.2`، تست و انتشار) روی Android 12 تست شدند؛ vc9 با VPN روشن تأیید شد |
+| workflow انتشار | GitHub Actions `android-release.yml` | `.github/workflows/` | ✅ run `50690542345` (rc.1)، `50752941022`/`50760799024` (`v0.2.0`)، `50848251491` (تست vc13)، `50860326207` (انتشار `v0.2.1`)، `50882562160` (تست vc14)، `50889976350` (انتشار `v0.2.2`) و `51572055982` (انتشار `v0.2.3`) سبز؛ Release نهایی `v0.2.3` (Latest) |
+| تست دستی دستگاه | buildهای انتشار روی Android 12–16 | چک‌لیست بخش ۴ | ✅ vc10 (`0.2.0-rc.1`)، vc11/vc12 (`0.2.0`)، vc13 (`0.2.1`، تست و انتشار)، vc14 (`0.2.2`، تست و انتشار) و vc15 (`0.2.3`، انتشار) روی Android 12 تست شدند؛ vc9 با VPN روشن تأیید شد |
 | تست‌های خودکار UI | (پیشنهاد V1: Jest + React Native Testing Library / Maestro) | — | ⏳ خارج از MVP |
 
 ### اجرای تست‌ها
@@ -288,7 +288,7 @@ export OPENBOT_MOBILE_DATA="$T/data" OPENBOT_MOBILE_WORKSPACES="$T/ws" OPENBOT_M
 - [ ] ارسال پیام نقل‌قول‌شده به مدل و نمایش درست RTL/bidi حباب و پاسخ عامل.
 - [ ] بررسی ظاهر پیشوند `> ` در حالت زبان فارسی/RTL و امکان ویرایش/حذف آسان آن.
 
-### ۴.۱۴ جست‌وجوی چت (نسخه بعدی، در حال توسعه)
+### ۴.۱۴ جست‌وجوی چت (نسخه ۰.۲.۳)
 
 تست خودکار: `bun run host:test` (۶۷ pass / ۳ skip / ۰ fail، ۷۱۵ expect)، `bun run mobile:test` (۲۹ pass / ۰ fail، ۸۸ expect)، `bun run typecheck` و `cd apps/mobile && bun run export:android` سبز. قرارداد مشترک در `packages/contracts/src/search.ts` بدون تغییر اسکیما (همچنان v2) است.
 
@@ -315,7 +315,18 @@ export OPENBOT_MOBILE_DATA="$T/data" OPENBOT_MOBILE_WORKSPACES="$T/ws" OPENBOT_M
 - [ ] حالت خطا/شبکه و دکمهٔ «تلاش دوباره» در UI روی دستگاه.
 - [ ] ظاهر RTL/فارسی شیت، هایلایت و snippet ترکیبی روی دستگاه (منطق نرمال‌سازی/هایلایت خودکار تست شده).
 - [ ] Toast «پیام در تاریخچه پیدا نشد» وقتی پیام پس از ۲۰ صفحه `loadOlder` یا با حذف/تغییر تاریخچه در دسترس نیست.
-- [ ] تست جست‌وجو در APK منتشرشدهٔ `0.2.3` با هاست هم‌نسخه (در Expo Go به‌دلیل محدودیت WS/VPN فقط مسیر REST تست شد؛ جست‌وجو وابسته به WS نیست).
+- [x] تست جست‌وجو در APK منتشرشدهٔ `0.2.3` با هاست هم‌نسخه (2026-12-24؛ جزئیات پایین).
+
+**انتشار نهایی `v0.2.3` (vc15، commit `b7e087ff838b6272c53288d39130810549eb29d7`):** workflow `51572055982` (`publish=true`) سبز (شروع `2026-12-24T11:07:24Z`، پایان job در `11:25:56Z`)؛ Release «Openbot Mobile 0.2.3» در `2026-12-24T11:25:51Z` منتشر شد: tag `v0.2.3`، non-draft، non-prerelease، Latest، با ۸ asset. دانلود کامل هر ۸ فایل و `sha256sum -c SHA256SUMS.txt` سبز؛ `check-apk-compat.py --version 0.2.3 --version-code 15` روی هر پنج APK سبز (بسته/نسخه/SDK/manifest/هم‌راستایی ۱۶KB و ۴KB/گواهی V2 `86214ba8…bf73f`)؛ بررسی ABIها: هر APK معماری فقط ABI خودش و `universal` شامل هر چهار ABI:
+- `openbot-mobile-0.2.3-vc15-arm64-v8a.apk` — 23,006,226 بایت — `d8fd3d4fa8d959230467d1456fdeec47f3c91f173d788f026b044fcedc2e8399`
+- `openbot-mobile-0.2.3-vc15-armeabi-v7a.apk` — 21,854,962 بایت — `2467bc28e88d44a270dc0ed8dd55eb2437e0f1dcda545c0de9c8b93b7d0380d8`
+- `openbot-mobile-0.2.3-vc15-x86.apk` — 23,843,094 بایت — `d47470f8239e0deb6de83feb64ab57f8cbb59a8995402ff71552cae56fd6b2e2`
+- `openbot-mobile-0.2.3-vc15-x86_64.apk` — 23,640,486 بایت — `572db056f02f36970e7e990c82ec30e4087fac1c3b7a8fc04d66c7c029e90d6d`
+- `openbot-mobile-0.2.3-vc15-universal.apk` — 50,363,922 بایت — `c36dbfd5499881679cbcc26673a2c283d85231522bcded34609b2c4b8c1dba94`
+- `host.js` — 189,378 بایت — `d959d8c033d3bb8f637c8e716639548046ea6191cfa2ac81ba913de6f7b18f4a`
+- `install-host.sh` — 8,412 بایت — `8fdf34bbdca6026cc064f68329b359592230ca7947b028c1e3f16d9adda808a5`
+
+**APK منتشرشده روی دستگاه (2026-12-24، `M2102J20SG`/Android 12):** `arm64-v8a` منتشرشده با `adb install -r` روی v0.2.2 (vc14) نصب شد (`versionCode=15`، `versionName=0.2.3`، `firstInstallTime=2026-12-17 15:30:43` حفظ شد، `lastUpdateTime=2026-12-24 15:30:23`)؛ «درباره» نسخه `0.2.3` را نشان داد. باندل `host.js` همین Release با `install-host.sh --no-prereqs` و `OPENBOT_HOST_BUNDLE` نصب و هاست از `0.2.1` به `0.2.3` ارتقا یافت (داده و توکن حفظ شد؛ اسکیما v2). اپ متصل شد و چت عامل «دستیار تست» باز شد: هدر سه آیکون جست‌وجو/سنجاق/سه‌نقطه داشت؛ جست‌وجوی `vc13` چهار نتیجه با نویسنده و snippet برگرداند؛ نگه‌داشتن پیام شیت Copy text / Quote / Pin message را نشان داد و Quote متن `> vc13-smoke-test` را با خط خالی در Composer درج کرد؛ منوی سه‌نقطه ردیف‌های Files/Edit agent و شیت سنجاق‌ها حالت خالی («پیامی سنجاق نشده») را نشان داد. هیچ پیامی ارسال و هیچ سنجاقی ساخته نشد؛ در پایان اپ force-stop و هاست متوقف شد.
 
 ## ۵. تست‌های عملکردی (اهداف PRD)
 
