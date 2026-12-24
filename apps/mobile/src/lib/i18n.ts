@@ -75,6 +75,19 @@ const fa: Dict = {
   autoSetupFailed: 'راه‌اندازی خودکار ناموفق بود',
   autoSetupNativeUnavailable: `این قابلیت فقط در نسخهٔ نصب‌شدهٔ اندروید در دسترس است (نه در ${l('Expo Go')}).`,
   autoSetupManualHint: `می‌توانی مراحل راه‌اندازی دستی را پایین ببینی یا در ${l('Termux')} دستور «${l('openbot-host start')}» را اجرا کنی.`,
+  /* Host start control */
+  hostStartAction: 'روشن کردن هاست',
+  hostStarting: 'در حال روشن کردن هاست…',
+  hostStartingShort: 'در حال روشن کردن…',
+  hostStartSuccess: 'هاست روشن شد و اتصال برقرار شد.',
+  hostStartFailedTitle: 'روشن کردن هاست ناموفق بود',
+  hostStartTimeout: 'هاست در زمان مقرر روشن نشد. دوباره تلاش کن.',
+  hostStartMissingDeps: 'هاست هنوز کامل روی این گوشی نصب نشده است. از صفحهٔ «اتصال» دکمهٔ «راه‌اندازی و اتصال خودکار» را بزن.',
+  hostStartUnreachable: 'هاست روشن شد ولی اپ به آن وصل نشد. آدرس و پورت اتصال را در تنظیمات بررسی کن.',
+  hostStartFailed: `روشن کردن هاست ناموفق بود. اگر مشکل ادامه داشت، از صفحهٔ «اتصال» راه‌اندازی خودکار را دوباره اجرا کن یا در ${l('Termux')} دستور «${l('openbot-host start')}» را بزن.`,
+  hostStartAutoLabel: 'روشن کردن خودکار هاست',
+  hostStartAutoDescription: `وقتی برنامه باز می‌شود و هاست روی همین گوشی خاموش است، بدون باز کردن ${l('Termux')} آن را روشن کن.`,
+  hostStartSettingsSubtitle: `اجرای هاست نصب‌شده روی همین گوشی بدون باز کردن ${l('Termux')}`,
   /* OpenCode setup */
   opencodeTitle: `بررسی و نصب ${l('OpenCode')}`,
   opencodeBody: `${l('OpenCode')} باید به‌صورت واقعی در ${l('Termux')} نصب باشد. بررسی، ${l('PATH')} و بسته‌های ${l('Termux')} و فایل‌سیستم را می‌گردد و فقط فایلی را می‌پذیرد که «${l('--version')}» و «${l('--help')}» را با نشانه‌های ${l('OpenCode')} و ${l('ACP')} تأیید کند؛ فایل‌های هم‌نام نامرتبط رد می‌شوند.`,
@@ -141,7 +154,7 @@ const fa: Dict = {
   connectNeedUrl: 'آدرس هاست را وارد کن.',
   connectNeedToken: 'توکن دسترسی را وارد کن.',
   connectHelpTitle: 'هاست را چطور اجرا کنم؟',
-  connectHelpBody: `دکمهٔ «راه‌اندازی خودکار» را بزن یا در ${l('Termux')} دستور «${l('openbot-host start')}» را اجرا کن. اگر هاست اجرا نشده باشد، اتصال برقرار نمی‌شود.`,
+  connectHelpBody: `دکمهٔ «راه‌اندازی خودکار» را بزن یا در ${l('Termux')} دستور «${l('openbot-host start')}» را اجرا کن. اگر هاست خاموش باشد، در صفحهٔ اصلی دکمهٔ «روشن کردن هاست» هم آن را روشن می‌کند.`,
   /* Agents */
   agentsTitle: 'عامل‌ها',
   agentsSearchPlaceholder: 'جستجوی عامل…',
@@ -437,7 +450,7 @@ const fa: Dict = {
   logsPendingMessages: 'پیام‌های در صف',
 
   /* Errors */
-  errNetwork: `اتصال به هاست برقرار نیست. مطمئن شو «${l('openbot-host start')}» در ${l('Termux')} اجرا شده است.`,
+  errNetwork: 'اتصال به هاست برقرار نیست. اگر هاست خاموش است، دکمهٔ «روشن کردن هاست» را بزن یا برنامه را دوباره باز کن.',
   errUnauthorized: `توکن نامعتبر است. دوباره جفت‌سازی کن یا خروجی «${l('openbot-host token')}» را بررسی کن.`,
   errNotFound: 'مورد پیدا نشد.',
   errConflict: 'این عملیات با وضعیت فعلی سازگار نیست.',
@@ -530,6 +543,23 @@ const en: Dict = {
     'This feature is only available in the installed Android app (not in Expo Go).',
   autoSetupManualHint:
     'You can follow the manual setup steps below or run “openbot-host start” in Termux.',
+  /* Host start control */
+  hostStartAction: 'Start host',
+  hostStarting: 'Starting the host…',
+  hostStartingShort: 'Starting…',
+  hostStartSuccess: 'Host started and connected.',
+  hostStartFailedTitle: 'Could not start the host',
+  hostStartTimeout: 'The host did not start in time. Try again.',
+  hostStartMissingDeps:
+    'The host is not fully installed on this phone yet. Use “Set up and connect automatically” on the Connect screen.',
+  hostStartUnreachable:
+    'The host started but the app could not reach it. Check the connection URL and port in Settings.',
+  hostStartFailed:
+    'Starting the host failed. If it keeps failing, run automatic setup again from the Connect screen or run “openbot-host start” in Termux.',
+  hostStartAutoLabel: 'Start host automatically',
+  hostStartAutoDescription:
+    'When the app opens and the host on this phone is off, start it without opening Termux.',
+  hostStartSettingsSubtitle: 'Run the installed host on this phone without opening Termux',
 
   /* OpenCode setup */
   opencodeTitle: 'Check and install OpenCode',
@@ -603,7 +633,7 @@ const en: Dict = {
   connectNeedUrl: 'Enter the host URL.',
   connectNeedToken: 'Enter the access token.',
   connectHelpTitle: 'How do I start the host?',
-  connectHelpBody: 'Tap “Set up automatically” or run “openbot-host start” in Termux. Pairing fails while the host is not running.',
+  connectHelpBody: 'Tap “Set up automatically” or run “openbot-host start” in Termux. When the host is off, the “Start host” button on the main screen can also bring it back.',
 
   agentsTitle: 'Agents',
   agentsSearchPlaceholder: 'Search agents…',
@@ -893,7 +923,7 @@ const en: Dict = {
   logsCachedAgents: 'Cached agents',
   logsPendingMessages: 'Outbox messages',
 
-  errNetwork: 'Cannot reach the host. Make sure “openbot-host start” is running in Termux.',
+  errNetwork: 'Cannot reach the host. If the host is off, tap “Start host” or reopen the app.',
   errUnauthorized: 'Invalid token. Pair again or check the output of “openbot-host token”.',
   errNotFound: 'Not found.',
   errConflict: 'This action conflicts with the current state.',

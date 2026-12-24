@@ -12,7 +12,7 @@
 │  │                  AutoHostSetup                                    │  │
 │  │  src/store       zustand: settings / session / data               │  │
 │  │  src/lib         ApiClient، HostSocket، db (expo-sqlite)، i18n،   │  │
-│  │                  build (کانال build)، hostSetup (اسکریپت نصب)     │  │
+│  │                  build، hostSetup/hostControl (نصب و شروع هاست)   │  │
 │  │  modules/termux-runner  ماژول بومی: اجرای دستور در Termux         │  │
 │  │  plugins/        config pluginها (proxy bypass، hardening، signing،  │  │
 │  │                  abi splits)                                      │  │
@@ -20,7 +20,7 @@
 │  │  SQLite          کش عامل/پیام/تأییدیه + outbox + kv               │  │
 │  └───────────────┬───────────────────────────────┬───────────────────┘  │
 │                  │ HTTP REST + WebSocket          │ RUN_COMMAND intent   │
-│                  │ (127.0.0.1:4780) + Bearer      │ (نصب/اجرا/restart)   │
+│                  │ (127.0.0.1:4780) + Bearer      │ (نصب/اجرا/start)     │
 │                  ▼                               ▼                       │
 │  ┌──────────────────────────── هاست محلی (Termux) ────────────────────┐  │
 │  │ Bun + TypeScript                                                  │  │
@@ -63,18 +63,18 @@ apps/mobile/
     onboarding.tsx         راه‌اندازی خودکار هاست (AutoHostSetup) + بررسی/نصب OpenCode (OpenCodeSetup) + راهنمای دستی Termux
     connect.tsx            اتصال سریع (URI/JSON) یا دستی (URL/Token/Name) + راهنما
     (tabs)/_layout.tsx     تب‌های عامل‌ها و تنظیمات
-    (tabs)/agents.tsx      لیست/جستجو/فیلتر فعال-آرشیو، بنر تأییدیه/آفلاین، FAB، منوی عامل
-    (tabs)/settings.tsx    اتصال، OpenCode در Termux، ظاهر/زبان/تم، پیش‌فرض‌ها، اعلان‌ها، امنیت و داده‌ها، (عیب‌یابی فقط dev)، درباره
+    (tabs)/agents.tsx      لیست/جستجو/فیلتر فعال-آرشیو، بنر تأییدیه/آفلاین (+ دکمهٔ روشن کردن هاست)، FAB، منوی عامل
+    (tabs)/settings.tsx    اتصال (+ روشن کردن خودکار/دستی هاست)، OpenCode در Termux، ظاهر/زبان/تم، پیش‌فرض‌ها، اعلان‌ها، امنیت و داده‌ها، (عیب‌یابی فقط dev)، درباره
     agent/new.tsx          فرم ساخت عامل
-    agent/[id]/index.tsx   چت (استریم، صف، تأییدیه، سنجاق پیام، جست‌وجوی چت، منوی فایل‌ها/ویرایش)
+    agent/[id]/index.tsx   چت (استریم، صف، تأییدیه، سنجاق پیام، جست‌وجوی چت، منوی فایل‌ها/ویرایش، نوار آفلاین + شروع هاست)
     agent/[id]/edit.tsx    فرم ویرایش
     agent/[id]/files.tsx   مرورگر فایل‌های workspace
     agent/[id]/file.tsx    نمایش/ویرایش متن، پیش‌نمایش تصویر، اشتراک‌گذاری
     approvals.tsx          تأییدیه‌های در انتظار
     logs.tsx               عیب‌یابی + گزارش قابل کپی (فقط dev؛ در غیر dev → Redirect به تنظیمات)
   src/
-    components/            Text، Screen، ui، Header، Toasts، Markdown، MessageBubble، ApprovalCard، Composer، ChatSearchSheet، AgentForm، AutoHostSetup، OpenCodeSetup
-    lib/                   api، client، ws، connection، db، notifications، i18n، theme، status، files، types، build، hostSetup، opencodeScripts، opencodeSetup، quotes، search، bidi
+    components/            Text، Screen، ui، Header، Toasts، Markdown، MessageBubble، ApprovalCard، Composer، ChatSearchSheet، AgentForm، AutoHostSetup، OpenCodeSetup، HostStartPill
+    lib/                   api، client، ws، connection، db، notifications، i18n، theme، status، files، types، build، hostSetup، hostControl، useHostStart، opencodeScripts، opencodeSetup، quotes، search، bidi
     store/                 settings، session، data
   modules/termux-runner/   ماژول بومی محلی (Kotlin): runTermuxCommand(script, timeoutMs, label?, description?)، isTermuxInstalled، hasTermuxPermission، openTermux، openAppSettings
   plugins/
@@ -130,6 +130,12 @@ apps/mobile/
 - `AutoHostSetup.tsx`: بررسی `checkHostSetup()` (پشتیبانی بومی، نصب بودن Termux، مجوز RUN_COMMAND) → درخواست مجوز با `PermissionsAndroid.request` یا نمایش راهنما/باز کردن تنظیمات → تأیید کاربر → `runHostSetup()` → `parseSetupResult()` → `session.connect()` (بررسی `/v1/info` پیش از ذخیره) → تازه‌سازی عامل‌ها/تأییدیه‌ها → `router.replace('/(tabs)/agents')`. خطاها به کدهای `termux_missing`، `termux_permission_missing`، `termux_external_apps`، `ERR_TERMUX_TIMEOUT`، `host_pairing_missing`، `host_setup_failed` و... نگاشت می‌شوند و خروجی نمایشی با `redactSetupOutput`/`tailLines` (۸ خط آخر، حداکثر ۱۲۰۰ کاراکتر) پاک‌سازی می‌شود.
 - `HOST_RELEASE_BASE` پیش‌فرض `https://github.com/m77460289-gif/openbot-mobile/releases/latest/download` است و در CI با `EXPO_PUBLIC_HOST_RELEASE_BASE` روی URL همان تگ انتشار تنظیم می‌شود تا نسخه‌های Pre-release هم قابل راه‌اندازی خودکار باشند. راهنمای دستی در `onboarding.tsx` از همین `HOST_RELEASE_BASE` برای دانلود و `OPENBOT_RELEASE_BASE` استفاده می‌کند.
 - نصب‌کننده‌های `install-host-remote.sh`/`install-host.sh` نیز `$PREFIX/bin` را جلوتر از `~/.opencode/bin` در `PATH` می‌گذارند، OpenCode را با همان نشانه‌های `--version`/`--help` اعتبارسنجی می‌کنند و در صورت نبود روی Termux بسته رسمی را با `pkg update -y` + `pkg install -y opencode` نصب می‌کنند (نصب‌کننده curl فقط برای لینوکس غیر Termux).
+- **کنترل هاست (`lib/hostControl.ts`، `lib/hostSetup.ts`، `lib/useHostStart.ts`، `components/HostStartPill.tsx`):** پس از بسته‌شدن اپ/Termux یا توقف هاست، اپ می‌تواند هاستِ نصب‌شده را بدون باز کردن Termux و بدون دانلود دوباره روشن کند:
+  - `hostControl.ts` ماژول خالص (بدون React Native/Expo) است: `isLocalHostUrl(url)` فقط loopback (`127.0.0.1`، `localhost`، `::1`) را محلی می‌داند؛ `buildHostStartScript()` اسکریپت ثابت Termux را می‌سازد که `bun "$HOME/.local/share/openbot-mobile/app/host.js" start --no-qr` را اجرا می‌کند و اگر هاست پاسخ ندهد به `restart --no-qr` برمی‌گردد. اسکریپت هیچ ورودی کاربر/شبکه‌ای ندارد، هیچ URI/توکنی چاپ نمی‌کند و فقط `OPENBOT_HOST_STARTED=1` (موفق) یا `OPENBOT_START_ERROR=<code>` (`bun_missing`، `host_not_installed`، `start_failed`) برمی‌گرداند؛ `describeHostStartError(code)` کدها را به کلیدهای i18n و اقدام بعدی (`install-termux`/`app-settings`/`open-termux` + دستورهای `allow-external-apps`) نگاشت می‌کند.
+  - `runHostStart()` در `hostSetup.ts` آمادگی Termux/مجوز را با `checkHostSetup()` بررسی و اسکریپت را با `runTermuxCommand` و timeout ۶۰ ثانیه و برچسب `Openbot host start` اجرا می‌کند؛ خطاها به `HostSetupError` با کد نشانگر یا `termux_external_apps`/`ERR_TERMUX_*` نگاشت و `detail` با `tailLines` redact می‌شود.
+  - `session.startHost({ auto? })` فقط برای اتصال‌های loopback کار می‌کند: در حالت `auto` (فقط اگر تنظیم `autoStartHost` روشن باشد و `checkHostSetup().ok` باشد، بدون دیالوگ مجوز) ابتدا با `/v1/info` بررسی می‌کند شاید هاست واقعاً بالا باشد و در غیر این صورت اسکریپت را اجرا، `refreshInfo()` و `reconnect()` را صدا می‌زند؛ `hostStarting` از فراخوانی هم‌زمان جلوگیری و cooldown ۲۰ ثانیه‌ای (ریست با اتصال موفق) از تلاش‌های پشت‌سرهم جلوگیری می‌کند. `bootstrap()` در صورت خطای اولیهٔ `/v1/info` و `_layout.tsx` هنگام بازگشت اپ به foreground (وقتی متصل نیست) `startHost({ auto: true })` را صدا می‌زنند. `startHost` دستی همان مسیر را بدون شرط تنظیم/cooldown طی می‌کند.
+  - `useHostStart()` جریان دستی مشترک است: بررسی/درخواست مجوز `RUN_COMMAND`، هشدار برای نبود Termux/مجوز، اجرای `startHost()`، Toast موفقیت و Alert خطای ترجمه‌شده با دکمه‌های اقدام (`باز کردن Termux`، `تنظیمات اپ`، `دریافت Termux`) و خروجی فنی redactشده. `HostStartPill` (دکمهٔ فشردهٔ «روشن کردن هاست» یا Spinner «در حال روشن کردن…») در بنر آفلاین تب عامل‌ها و نوار آفلاین چت (فقط اتصال محلی) و ردیف «روشن کردن هاست» + کلید «روشن کردن خودکار هاست» در کارت اتصال تنظیمات استفاده می‌شود.
+  - **محدودیت‌های اندروید/Termux:** روشن‌کردن خودکار/دستی به همان پیش‌نیازهای `RUN_COMMAND` وابسته است (Termux نصب، `allow-external-apps=true`، مجوز `RUN_COMMAND`، و نصب‌بودن باندل هاست). اگر کاربر Termux را از تنظیمات اندروید Force stop کند، اندروید تحویل Intent تا باز کردن دوبارهٔ Termux را مسدود می‌کند؛ بستن/سوایپ Termux از Recents یا نبودن UI آن مانع نیست. اگر هاست نصب نشده باشد خطای `host_not_installed` کاربر را به «راه‌اندازی و اتصال خودکار» در صفحهٔ اتصال هدایت می‌کند. برای پایدار ماندن هاست در پس‌زمینه، wake-lock و معافیت باتری Termux توصیه می‌شود.
 
 ### ۲.۷ بررسی و نصب OpenCode (`lib/opencodeScripts.ts` + `lib/opencodeSetup.ts` + `components/OpenCodeSetup.tsx`)
 
@@ -217,6 +223,7 @@ apps/mobile/
 | `clientMessageId` اجباری | idempotency در ارسال مجدد/outbox و جلوگیری از پیام تکراری |
 | کامپوننت‌های داخلی + Vazirmatn/Inter | کنترل کامل RTL، وزن کم، بدون وابستگی به UI Kit ناپایدار |
 | راه‌اندازی خودکار هاست از داخل اپ با `RUN_COMMAND` | حذف کلون مخزن و اسکن QR برای کاربر عادی؛ استفاده از همان نصب‌کننده رسمی و بررسی SHA-256؛ ماژول بومی کوچک و محلی بدون وابستگی خارجی |
+| روشن‌کردن خودکار/دستی هاست نصب‌شده از داخل اپ | کاربر برای هر بار خاموش‌شدن هاست مجبور به باز کردن Termux نیست؛ فقط اتصال‌های loopback، اسکریپت ثابت و بدون شبکه/ورودی، محدود به باندل نصب‌شده، با تنظیم قابل خاموش‌کردن و دکمهٔ دستی در بنر آفلاین/تنظیمات |
 | بررسی/نصب OpenCode از داخل اپ | اسکن کامل Termux + اعتبارسنجی هویت باینری (`--version`+`--help`) و نصب فقط از بسته رسمی Termux با `pkg`؛ رد کردن هم‌نام‌ها/باینری‌های glibc-musl؛ بدون وابستگی به نصب‌کننده‌های لینوکسی روی اندروید |
 | حذف QR/دوربین و وابستگی‌های بلااستفاده | کاهش شدید حجم APK (~۱۳۶MB → ~۲۳MB برای arm64) و سطح مجوزها؛ اتصال با کد اتصال/دستی کافی است |
 | ABI splits + APK universal | هر معماری APK جدا و کم‌حجم می‌گیرد (`arm64-v8a`، `armeabi-v7a`، `x86`، `x86_64`)؛ `universal` برای وقتی معماری دستگاه معلوم نیست؛ همه هم‌نسخه، هم‌versionCode و هم‌امضا |

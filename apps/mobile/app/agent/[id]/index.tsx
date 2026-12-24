@@ -18,6 +18,7 @@ import { MessageBubble } from '../../../src/components/MessageBubble';
 import { ApprovalCard } from '../../../src/components/ApprovalCard';
 import { Composer, type ComposerInsertRequest } from '../../../src/components/Composer';
 import { ChatSearchSheet } from '../../../src/components/ChatSearchSheet';
+import { HostStartPill } from '../../../src/components/HostStartPill';
 import { EmptyState, IconButton, ListRow, Sheet, Spinner } from '../../../src/components/ui';
 import { useData } from '../../../src/store/data';
 import { useSession } from '../../../src/store/session';
@@ -25,6 +26,7 @@ import { useSettings } from '../../../src/store/settings';
 import { formatNumber, formatTime, translate } from '../../../src/lib/i18n';
 import { autoTextStyle } from '../../../src/lib/bidi';
 import { canPinMessage } from '../../../src/lib/pins';
+import { isLocalHostUrl } from '../../../src/lib/hostControl';
 import { buildQuoteBlock, canQuoteMessage } from '../../../src/lib/quotes';
 import { AGENT_STATUS_KEY, CONN_KEY } from '../../../src/lib/status';
 import { radius, spacing, usePalette } from '../../../src/lib/theme';
@@ -55,6 +57,8 @@ export default function ChatScreen() {
   const pins = useData((s) => s.pins[agentId] ?? EMPTY_PINS);
   const allApprovals = useData((s) => s.approvals);
   const connStatus = useSession((s) => s.status);
+  const connection = useSession((s) => s.connection);
+  const localHost = connection ? isLocalHostUrl(connection.url) : false;
 
   const pendingApprovals = useMemo(
     () => allApprovals.filter((a) => a.agentId === agentId && a.status === 'pending'),
@@ -299,6 +303,9 @@ export default function ChatScreen() {
           >
             {t(connStatus === 'offline' ? 'agentsOfflineBanner' : 'agentsReconnectingBanner')}
           </Text>
+          {localHost && connStatus !== 'connecting' ? (
+            <HostStartPill color={connStatus === 'offline' ? palette.danger : palette.warning} />
+          ) : null}
         </View>
       ) : null}
 

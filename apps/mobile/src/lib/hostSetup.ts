@@ -6,6 +6,12 @@ import {
   isTermuxInstalled,
   runTermuxCommand,
 } from '../../modules/termux-runner';
+import {
+  HOST_START_TIMEOUT_MS,
+  buildHostStartScript,
+  hasHostStartedMarker,
+  parseHostStartErrorCode,
+} from './hostControl';
 
 export const HOST_RELEASE_BASE =
   process.env.EXPO_PUBLIC_HOST_RELEASE_BASE?.replace(/\/+$/, '') ||
@@ -179,4 +185,40 @@ export async function runHostSetup(): Promise<HostSetupResult> {
     throw new HostSetupError('host_pairing_missing', 'host_pairing_missing', tailLines(result.stderr || result.stdout));
   }
   return parsed;
+}
+
+/**
+ * Start (or restart) the already-installed local host through Termux
+ * RUN_COMMAND without downloading anything or opening the Termux UI.
+ */
+export async function runHostStart(): Promise<void> {
+  const check = checkHostSetup();
+  if (!check.ok) {
+    throw new HostSetupError(check.reason, check.reason);
+  }
+  let result;
+  try {
+    result = await runTermuxCommand(
+      buildHostStartScript(),
+      HOST_START_TIMEOUT_MS,
+      'Openbot host start',
+      'Starts the installed Openbot host on 127.0.0.1 inside Termux without opening the terminal.',
+    );
+  } catch (err: any) {
+    const code = typeof err?.code === 'string' ? err.code : 'ERR_TERMUX_START';
+    throw new HostSetupError(code, err?.message ?? String(err));
+  }
+  if (result.exitCode !== 0 || result.err !== -1) {
+    const detail = tailLines(result.stderr || result.errmsg || result.stdout);
+    const marker = parseHostStartErrorCode(result.stderr || '');
+    const rawErr = `${result.errmsg || ''} ${result.stderr || ''}`;
+    let message = marker || (result.errmsg || '').trim() || 'host_start_failed';
+    if (/allow-external-apps/i.test(rawErr)) {
+      message = 'termux_external_apps';
+    }
+    throw new HostSetupError(message, message, detail);
+  }
+  if (!hasHostStartedMarker(result.stdout)) {
+    throw new HostSetupError('host_start_failed', 'host_start_failed', tailLines(result.stderr || result.stdout));
+  }
 }

@@ -83,6 +83,9 @@ export default function RootLayout() {
         const session = useSession.getState();
         if (session.connection && session.status !== 'connected') {
           session.reconnect();
+          // If the local host was stopped while we were away, bring it back
+          // automatically (no-op when disabled, remote, or already trying).
+          void session.startHost({ auto: true }).catch(() => {});
         } else if (session.status === 'connected') {
           void useData.getState().refreshAgents();
         }

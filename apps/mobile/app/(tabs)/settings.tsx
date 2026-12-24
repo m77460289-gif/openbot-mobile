@@ -15,6 +15,7 @@ import {
   SectionTitle,
   Segmented,
   Sheet,
+  Spinner,
   SwitchRow,
 } from '../../src/components/ui';
 import { useSettings } from '../../src/store/settings';
@@ -23,6 +24,8 @@ import { useData } from '../../src/store/data';
 import { clearAllCache } from '../../src/lib/db';
 import { APP_VERSION, DIAGNOSTICS_ENABLED } from '../../src/lib/build';
 import { describeApiError } from '../../src/lib/api';
+import { isLocalHostUrl } from '../../src/lib/hostControl';
+import { useHostStart } from '../../src/lib/useHostStart';
 import { requestNotificationPermission } from '../../src/lib/notifications';
 import { translate } from '../../src/lib/i18n';
 import { autoTextStyle, isolateLtr as l } from '../../src/lib/bidi';
@@ -51,6 +54,8 @@ export default function SettingsScreen() {
   const status = useSession((s) => s.status);
   const info = useSession((s) => s.info);
   const outboxCount = useData((s) => s.outbox.length);
+  const localHost = connection ? isLocalHostUrl(connection.url) : false;
+  const { hostStarting, start: startHost } = useHostStart();
 
   const [checking, setChecking] = useState(false);
   const [checkResult, setCheckResult] = useState<
@@ -178,6 +183,33 @@ export default function SettingsScreen() {
               ltr
             />
           </View>
+
+          {localHost ? (
+            <>
+              <Divider />
+              <View style={{ paddingHorizontal: spacing.lg }}>
+                <SwitchRow
+                  label={t('hostStartAutoLabel')}
+                  description={t('hostStartAutoDescription')}
+                  value={settings.autoStartHost}
+                  onValueChange={(next) => void settings.update({ autoStartHost: next })}
+                />
+              </View>
+            </>
+          ) : null}
+
+          {localHost && status !== 'connected' ? (
+            <>
+              <Divider />
+              <ListRow
+                icon="play-circle-outline"
+                title={hostStarting ? t('hostStarting') : t('hostStartAction')}
+                subtitle={t('hostStartSettingsSubtitle')}
+                onPress={hostStarting ? undefined : () => void startHost()}
+                right={hostStarting ? <Spinner size="small" /> : undefined}
+              />
+            </>
+          ) : null}
 
           <Divider />
           <ListRow

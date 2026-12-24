@@ -9,6 +9,7 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
   notifications: true,
   defaultApprovalMode: 'ask',
+  autoStartHost: true,
 };
 
 interface SettingsState extends Settings {
@@ -32,6 +33,8 @@ export const useSettings = create<SettingsState>((set, get) => ({
       notifications:
         typeof stored.notifications === 'boolean' ? stored.notifications : DEFAULT_SETTINGS.notifications,
       defaultApprovalMode: stored.defaultApprovalMode === 'auto' ? 'auto' : 'ask',
+      autoStartHost:
+        typeof stored.autoStartHost === 'boolean' ? stored.autoStartHost : DEFAULT_SETTINGS.autoStartHost,
     };
     set({ ...merged, loaded: true });
   },
@@ -42,6 +45,7 @@ export const useSettings = create<SettingsState>((set, get) => ({
       theme: patch.theme ?? get().theme,
       notifications: patch.notifications ?? get().notifications,
       defaultApprovalMode: patch.defaultApprovalMode ?? get().defaultApprovalMode,
+      autoStartHost: patch.autoStartHost ?? get().autoStartHost,
     };
     set(next);
     await kvSetJson(SETTINGS_KEY, next);

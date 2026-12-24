@@ -8,6 +8,8 @@ export interface Settings {
   theme: ThemeMode;
   notifications: boolean;
   defaultApprovalMode: ApprovalMode;
+  /** Automatically start the local host when the app opens and it is unreachable. */
+  autoStartHost: boolean;
 }
 
 export interface StoredConnection {

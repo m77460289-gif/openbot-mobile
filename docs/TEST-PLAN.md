@@ -5,7 +5,7 @@
 | لایه | ابزار | محل | وضعیت فعلی (`main`) |
 |---|---|---|---|
 | تست‌های خودکار هاست (واحد + یکپارچه با fake ACP) | `bun test` | `apps/host/test` | ✅ ۶۷ تست pass، ۳ skip، ۰ fail (۷۱۵ expect) |
-| تست‌های خودکار اپ (bidi/i18n، سنجاق، نقل‌قول و جست‌وجو) | `bun test` | `apps/mobile/test` | ✅ ۲۹ تست pass، ۰ fail (۸۸ expect) |
+| تست‌های خودکار اپ (bidi/i18n، سنجاق، نقل‌قول، جست‌وجو و کنترل هاست) | `bun test` | `apps/mobile/test` | ✅ ۳۹ تست pass، ۰ fail (۱۸۶ expect) |
 | تست واقعی ACP با OpenCode نصب‌شده | `bun test` با `OPENBOT_REAL_TEST=1` | `apps/host/test/real-opencode.test.ts` | ✅ روی گوشی با OpenCode 2.6.6 pass |
 | Typecheck | TypeScript 6 (`tsc --noEmit`) برای هاست و اپ | `bun run typecheck` | ✅ |
 | باندل اپ | `expo export --platform android --no-bytecode` | `apps/mobile` | ✅ (کانال `release`، ~۲.۶MB، بدون `console.*`/`debugger`) |
@@ -20,7 +20,7 @@
 ```bash
 bun install
 bun run host:test                 # همه تست‌های هاست (سریع، بدون شبکه/مدل؛ ۶۷ pass + ۳ skip)
-bun run mobile:test               # تست‌های bidi/i18n، سنجاق، نقل‌قول و جست‌وجوی اپ (۲۹ تست)
+bun run mobile:test               # تست‌های bidi/i18n، سنجاق، نقل‌قول، جست‌وجو و کنترل هاست اپ (۳۹ تست)
 bun run test                      # host:test + mobile:test
 bun run typecheck                 # typecheck هاست + اپ
 OPENBOT_REAL_TEST=1 bun test apps/host/test/real-opencode.test.ts   # ~۱۵ ثانیه، مصرف مدل رایگان
@@ -48,6 +48,7 @@ cd apps/mobile && bun run export:android   # تست باندل اندروید
 - **`pins.test.ts`**: قواعد `canPinMessage` برای پیام‌های نهایی کاربر/دستیار، رد پیام سیستمی/`queued`/`sent`/`streaming`/`local:`، اعمال snapshot کامل روی پیام‌ها (سنجاق/برداشتن سنجاق)، عدم تغییر آرایه در حالت بدون تغییر، و سازگاری با پیام‌های کش‌شدهٔ قدیمی بدون فیلد `pinned`.
 - **`quotes.test.ts`**: استخراج متن نقل‌قول از partهای `text` و نادیده‌گرفتن thinking/file وقتی متن هست، fallback به نام پیوست‌ها، رد پیام سیستمی/خالی با `canQuoteMessage`، پیشوند `> ` برای هر خط و نرمال‌سازی CRLF/فاصلهٔ انتهایی، برش ۴۰۰ کاراکتری بدون شکستن surrogate pair (ایموجی)، و درج بلوک بالای پیش‌نویس موجود با حفظ متن کاربر.
 - **`search.test.ts`**: نرمال‌سازی query (trim/فشرده‌سازی فاصله، lowercase فقط ASCII، هم‌ارزهای عربی/فارسی)، `splitSearchHighlight` برای هایلایت همهٔ تطبیق‌ها، تطبیق با حروف عربی/فارسی و فاصله‌های فشرده، و حفظ surrogate pair ایموجی در برش/هایلایت.
+- **`hostControl.test.ts`**: تشخیص loopback در `isLocalHostUrl` (شامل رد `localhost.evil.example`، آدرس‌های شبکه/دامنه و userinfo)، اعتبار `bash -n` اسکریپت شروع و نبود دانلود/نصب/جفت‌شدن، اجرای واقعی اسکریپت با `bash`/`bun` و باندل ساختگی (موفقیت `start --no-qr`، fallback به `restart --no-qr`، خطای `bun_missing`/`host_not_installed`/`start_failed`)، عدم چاپ URI/توکن در stdout/stderr، پارس نشانگرها و نگاشت کدهای خطا به پیام/اقدام، و وجود کلیدهای جدید در هر دو زبان `fa`/`en`.
 
 در صورت افزودن قابلیت جدید به هاست، تست متناظر در همان فایل‌ها اضافه شود؛ هر باگ بازتولیدشده ابتدا به تست تبدیل شود.
 
@@ -327,6 +328,21 @@ export OPENBOT_MOBILE_DATA="$T/data" OPENBOT_MOBILE_WORKSPACES="$T/ws" OPENBOT_M
 - `install-host.sh` — 8,412 بایت — `8fdf34bbdca6026cc064f68329b359592230ca7947b028c1e3f16d9adda808a5`
 
 **APK منتشرشده روی دستگاه (2026-12-24، `M2102J20SG`/Android 12):** `arm64-v8a` منتشرشده با `adb install -r` روی v0.2.2 (vc14) نصب شد (`versionCode=15`، `versionName=0.2.3`، `firstInstallTime=2026-12-17 15:30:43` حفظ شد، `lastUpdateTime=2026-12-24 15:30:23`)؛ «درباره» نسخه `0.2.3` را نشان داد. باندل `host.js` همین Release با `install-host.sh --no-prereqs` و `OPENBOT_HOST_BUNDLE` نصب و هاست از `0.2.1` به `0.2.3` ارتقا یافت (داده و توکن حفظ شد؛ اسکیما v2). اپ متصل شد و چت عامل «دستیار تست» باز شد: هدر سه آیکون جست‌وجو/سنجاق/سه‌نقطه داشت؛ جست‌وجوی `vc13` چهار نتیجه با نویسنده و snippet برگرداند؛ نگه‌داشتن پیام شیت Copy text / Quote / Pin message را نشان داد و Quote متن `> vc13-smoke-test` را با خط خالی در Composer درج کرد؛ منوی سه‌نقطه ردیف‌های Files/Edit agent و شیت سنجاق‌ها حالت خالی («پیامی سنجاق نشده») را نشان داد. هیچ پیامی ارسال و هیچ سنجاقی ساخته نشد؛ در پایان اپ force-stop و هاست متوقف شد.
+
+### ۴.۱۵ روشن کردن خودکار/دستی هاست از داخل اپ (بعد از ۰.۲.۳، منتشرنشده)
+
+ویژگی جدید هاست/API/اسکیما ندارد؛ فقط سمت اپ (`hostControl.ts`، `runHostStart`، `startHost`، `useHostStart`، `HostStartPill` و کلید `autoStartHost`) است. تست‌های خودکار: `bun run host:test` (۶۷ pass / ۳ skip / ۰ fail، ۷۱۵ expect)، `bun run mobile:test` (۳۹ pass / ۰ fail، ۱۸۶ expect)، `bun run typecheck` و `cd apps/mobile && bun run export:android` سبز.
+
+- [x] `isLocalHostUrl` فقط `127.0.0.1`/`localhost`/`::1` را محلی می‌داند و شبه‌دامنه‌ها/شبکه/userinfo را رد می‌کند (تست خالص).
+- [x] اسکریپت شروع فقط باندل نصب‌شده را با `start --no-qr` و در صورت شکست `restart --no-qr` اجرا می‌کند؛ هیچ `curl`/دانلود/نصب/`pair` ندارد و URI/توکن را در stdout/stderr چاپ نمی‌کند (اجرای واقعی با باندل ساختگی در تست).
+- [x] خطاهای `bun_missing`/`host_not_installed`/`start_failed` و نشانگر موفقیت درست پارس می‌شوند؛ نگاشت خطاها به پیام و اقدام (`install-termux`/`app-settings`/`open-termux`) و کلیدهای fa/en پوشش داده شده‌اند.
+- [ ] دکمهٔ «روشن کردن هاست» در بنر آفلاین/اتصال مجدد تب عامل‌ها و نوار آفلاین چت برای اتصال محلی دیده شود؛ برای اتصال غیرمحلی (کد/تست) پنهان بماند.
+- [ ] هاست را متوقف کن (`openbot-host stop`) → لمس دکمه → هاست روشن شود، اتصال برقرار شود، Toast موفقیت دیده شود و دکمه/نوار آفلاین برود.
+- [ ] Termux را از Recents بکش/ببند (بدون Force stop) → لمس دکمه در اپ هاست را روشن کند.
+- [ ] با هاست خاموش و کلید «روشن کردن خودکار هاست» روشن، اپ را کامل ببند و دوباره باز کن → هاست بدون لمس دکمه روشن و متصل شود.
+- [ ] کلید روشن‌کردن خودکار را خاموش کن → باز کردن دوبارهٔ اپ هاست را خودکار روشن نکند؛ دکمهٔ دستی همچنان کار کند؛ مقدار کلید بعد از ری‌استارت اپ حفظ شود.
+- [ ] خطای نمایشی: با جابه‌جایی موقت باندل هاست یا نبود مجوز/Termux، Alert ترجمه‌شده با اقدام مناسب نمایش داده شود و توکن/URI در خروجی نیاید (مسیر امن؛ بازگردانی فایل پس از تست).
+- [ ] ظاهر فارسی/RTL و انگلیسی دکمه‌ها/Alert/ردیف تنظیمات بدون بریدگی یا هم‌پوشانی.
 
 ## ۵. تست‌های عملکردی (اهداف PRD)
 

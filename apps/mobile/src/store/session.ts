@@ -4,11 +4,15 @@ import { ApiClient } from '../lib/api';
 import { getApiClient, setApiClient } from '../lib/client';
 import { clearConnection, loadConnection, saveConnection } from '../lib/connection';
 import { clearHostData } from '../lib/db';
+import { isLocalHostUrl } from '../lib/hostControl';
+import { HostSetupError, checkHostSetup, runHostStart } from '../lib/hostSetup';
 import { HostSocket } from '../lib/ws';
 import { useData } from './data';
+import { useSettings } from './settings';
 import type { ConnStatus, StoredConnection } from '../lib/types';
 
 let socket: HostSocket | null = null;
+const AUTO_START_COOLDOWN_MS = 20_000;
 
 function stopSocket(): void {
   if (socket) {
@@ -21,7 +25,11 @@ function startSocket(conn: StoredConnection): void {
   stopSocket();
   socket = new HostSocket(conn.url, conn.token, {
     onStatus: (status, detail) => {
-      useSession.setState({ status, statusDetail: detail ?? null });
+      useSession.setState(
+        status === 'connected'
+          ? { status, statusDetail: detail ?? null, lastAutoStartAt: 0 }
+          : { status, statusDetail: detail ?? null },
+      );
       if (status === 'connected') {
         const data = useData.getState();
         void data.catchUp().then(() => data.flushOutbox());
@@ -43,10 +51,13 @@ interface SessionState {
   info: InfoResponse | null;
   bootstrapped: boolean;
   connecting: boolean;
+  hostStarting: boolean;
+  lastAutoStartAt: number;
   bootstrap: () => Promise<void>;
   connect: (input: StoredConnection) => Promise<InfoResponse>;
   disconnect: () => Promise<void>;
   reconnect: () => void;
+  startHost: (options?: { auto?: boolean }) => Promise<boolean>;
   refreshInfo: () => Promise<{ info: InfoResponse } | { error: unknown }>;
   setStatus: (status: ConnStatus, detail?: string | null) => void;
 }
@@ -58,6 +69,8 @@ export const useSession = create<SessionState>((set, get) => ({
   info: null,
   bootstrapped: false,
   connecting: false,
+  hostStarting: false,
+  lastAutoStartAt: 0,
 
   bootstrap: async () => {
     if (get().bootstrapped) return;
@@ -71,16 +84,22 @@ export const useSession = create<SessionState>((set, get) => ({
     setApiClient(new ApiClient(url, conn.token));
     set({ connection: normalized, status: 'connecting', bootstrapped: true });
     await useData.getState().loadCache();
+    let initialError = false;
     try {
       const info = await getApiClient().info();
       set({ info });
     } catch (err) {
+      initialError = true;
       set({
         status: 'offline',
         statusDetail: err instanceof Error ? err.message : null,
       });
     }
     startSocket(normalized);
+    // Local host unreachable on launch: try to start it in Termux silently.
+    if (initialError && isLocalHostUrl(url)) {
+      void get().startHost({ auto: true }).catch(() => {});
+    }
   },
 
   connect: async (input) => {
@@ -110,6 +129,7 @@ export const useSession = create<SessionState>((set, get) => ({
         statusDetail: null,
         connecting: false,
         bootstrapped: true,
+        lastAutoStartAt: 0,
       });
       await useData.getState().loadCache();
       startSocket(conn);
@@ -129,6 +149,7 @@ export const useSession = create<SessionState>((set, get) => ({
       status: 'idle',
       statusDetail: null,
       info: null,
+      lastAutoStartAt: 0,
     });
     useData.getState().reset();
     await clearHostData();
@@ -141,6 +162,46 @@ export const useSession = create<SessionState>((set, get) => ({
     }
     const conn = get().connection;
     if (conn) startSocket(conn);
+  },
+
+  startHost: async (options) => {
+    const auto = options?.auto === true;
+    if (get().hostStarting) return false;
+    const conn = get().connection;
+    if (!conn || !isLocalHostUrl(conn.url)) return false;
+    if (auto) {
+      if (!useSettings.getState().autoStartHost) return false;
+      if (get().status === 'connected') return false;
+      const now = Date.now();
+      if (now - get().lastAutoStartAt < AUTO_START_COOLDOWN_MS) return false;
+      if (!checkHostSetup().ok) return false;
+      set({ lastAutoStartAt: now });
+      // The host may simply have been unreachable from the socket; skip the
+      // Termux command when HTTP already answers.
+      try {
+        const info = await getApiClient().info();
+        set({ info });
+        get().reconnect();
+        return true;
+      } catch {
+        /* unreachable — start the installed host below */
+      }
+      if (get().hostStarting) return false;
+      const current = get().connection;
+      if (!current || !isLocalHostUrl(current.url)) return false;
+    }
+    set({ hostStarting: true });
+    try {
+      await runHostStart();
+      const refreshed = await get().refreshInfo();
+      get().reconnect();
+      if ('error' in refreshed) {
+        throw new HostSetupError('host_start_unreachable', 'host_start_unreachable');
+      }
+      return true;
+    } finally {
+      set({ hostStarting: false });
+    }
   },
 
   refreshInfo: async () => {

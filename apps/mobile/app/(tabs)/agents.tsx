@@ -15,6 +15,7 @@ import type { Agent } from '@openbot-mobile/contracts';
 import { Screen } from '../../src/components/Screen';
 import { Header } from '../../src/components/Header';
 import { Text } from '../../src/components/Text';
+import { HostStartPill } from '../../src/components/HostStartPill';
 import {
   EmptyState,
   IconBadge,
@@ -31,6 +32,7 @@ import { getApiClient } from '../../src/lib/client';
 import { describeApiError } from '../../src/lib/api';
 import { translate } from '../../src/lib/i18n';
 import { autoTextStyle, isolate } from '../../src/lib/bidi';
+import { isLocalHostUrl } from '../../src/lib/hostControl';
 import { AGENT_STATUS_KEY, CONN_KEY, agentStatusColor, connColor } from '../../src/lib/status';
 import { radius, spacing, usePalette } from '../../src/lib/theme';
 import type { AgentStatus } from '@openbot-mobile/contracts';
@@ -52,6 +54,7 @@ export default function AgentsScreen() {
   const refreshAgents = useData((s) => s.refreshAgents);
   const status = useSession((s) => s.status);
   const connection = useSession((s) => s.connection);
+  const localHost = connection ? isLocalHostUrl(connection.url) : false;
 
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<'active' | 'archived'>('active');
@@ -263,8 +266,7 @@ export default function AgentsScreen() {
       ) : null}
 
       {status !== 'connected' && connection ? (
-        <Pressable
-          onPress={() => useSession.getState().reconnect()}
+        <View
           style={[
             styles.connBanner,
             {
@@ -273,25 +275,35 @@ export default function AgentsScreen() {
             },
           ]}
         >
-          <Ionicons
-            name={status === 'offline' ? 'cloud-offline-outline' : 'sync-outline'}
-            size={17}
-            color={status === 'offline' ? palette.danger : palette.warning}
-          />
-          <Text
-            size={12.5}
-            color={status === 'offline' ? palette.danger : palette.warning}
-            style={{ flex: 1, lineHeight: 19 }}
+          <Pressable
+            onPress={() => useSession.getState().reconnect()}
+            style={styles.connBannerMain}
+            accessibilityRole="button"
+            accessibilityLabel={t('retry')}
           >
-            {t(
-              status === 'offline'
-                ? 'agentsOfflineBanner'
-                : status === 'connecting'
-                  ? 'agentsConnectingBanner'
-                  : 'agentsReconnectingBanner',
-            )}
-          </Text>
-        </Pressable>
+            <Ionicons
+              name={status === 'offline' ? 'cloud-offline-outline' : 'sync-outline'}
+              size={17}
+              color={status === 'offline' ? palette.danger : palette.warning}
+            />
+            <Text
+              size={12.5}
+              color={status === 'offline' ? palette.danger : palette.warning}
+              style={{ flex: 1, lineHeight: 19 }}
+            >
+              {t(
+                status === 'offline'
+                  ? 'agentsOfflineBanner'
+                  : status === 'connecting'
+                    ? 'agentsConnectingBanner'
+                    : 'agentsReconnectingBanner',
+              )}
+            </Text>
+          </Pressable>
+          {localHost && status !== 'connecting' ? (
+            <HostStartPill color={status === 'offline' ? palette.danger : palette.warning} />
+          ) : null}
+        </View>
       ) : null}
 
       <View style={styles.filterRow}>
@@ -478,6 +490,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm + 1,
     marginBottom: spacing.md,
+  },
+  connBannerMain: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
   },
   filterRow: { flexDirection: 'row', marginBottom: spacing.md },
   card: {
