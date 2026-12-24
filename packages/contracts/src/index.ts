@@ -8,7 +8,7 @@ export const API_VERSION = 1;
 export const DEFAULT_HOST_PORT = 4780;
 export const DEFAULT_HOST_URL = `http://127.0.0.1:${DEFAULT_HOST_PORT}`;
 export const PAIRING_SCHEME = 'openbotmobile';
-export const HOST_VERSION = '0.2.2';
+export const HOST_VERSION = '0.2.3';
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 export const MAX_TEXT_FILE_BYTES = 5 * 1024 * 1024;

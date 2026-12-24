@@ -1,6 +1,6 @@
 {
   "name": "termux-runner",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Local Expo module that runs the Openbot host setup inside Termux and applies release UI hardening.",
   "main": "index.ts",
   "private": true

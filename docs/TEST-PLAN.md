@@ -60,7 +60,7 @@ T=/data/data/com.termux/files/usr/tmp/openbot-test
 rm -rf "$T" && mkdir -p "$T"
 PREFIX="$T/prefix" OPENBOT_INSTALL_DIR="$T/app" ./scripts/install-host.sh
 export OPENBOT_MOBILE_DATA="$T/data" OPENBOT_MOBILE_WORKSPACES="$T/ws" OPENBOT_MOBILE_PORT=4791 OPENBOT_NO_WAKELOCK=1
-"$T/prefix/bin/openbot-host" --version          # 0.2.2
+"$T/prefix/bin/openbot-host" --version          # 0.2.3
 "$T/prefix/bin/openbot-host" start --no-qr      # شروع روی 4791 + URI با پورت 4791
 "$T/prefix/bin/openbot-host" status             # running + Provider: OpenCode 2.6.6 (available)
 "$T/prefix/bin/openbot-host" pair --no-qr       # URI با همان پورت/توکن

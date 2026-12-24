@@ -269,6 +269,7 @@ jobs:
           Android release **v${BUILD_VERSION}** (versionCode ${BUILD_VERSION_CODE}).
 
           ### Highlights
+          - Chat upgrades: pin important user/assistant messages (up to 50 per agent) with a jump-to-message pin list, quote any message into the composer, and search chat history per agent with Persian/English normalization, highlighted snippets, and pagination. **Host upgrade:** the pin list and search API live in \`host.js\` from this release; update the host bundle alongside the app (automatic host setup or this release's installer does this). The database migrates automatically from v1 to v2 on first start, preserving existing messages.
           - Automatic host setup: the app downloads the host bundle from this release on GitHub, verifies its SHA-256 checksum, installs and starts it inside Termux and connects automatically.
           - Mixed Persian/English text is isolated correctly across the app (chat, Markdown, tool/approval cards, OpenCode setup and settings) for readable RTL/LTR rendering.
           - Release builds hide diagnostics/logs and strip debug logging; debug builds remain internal.
