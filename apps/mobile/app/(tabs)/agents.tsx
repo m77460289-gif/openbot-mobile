@@ -30,7 +30,7 @@ import { useSession } from '../../src/store/session';
 import { useSettings } from '../../src/store/settings';
 import { getApiClient } from '../../src/lib/client';
 import { describeApiError } from '../../src/lib/api';
-import { translate } from '../../src/lib/i18n';
+import { formatNumber, translate } from '../../src/lib/i18n';
 import { autoTextStyle, isolate } from '../../src/lib/bidi';
 import { isLocalHostUrl } from '../../src/lib/hostControl';
 import { AGENT_STATUS_KEY, CONN_KEY, agentStatusColor, connColor } from '../../src/lib/status';
@@ -50,6 +50,7 @@ export default function AgentsScreen() {
   const agents = useData((s) => s.agents);
   const statuses = useData((s) => s.statuses);
   const approvals = useData((s) => s.approvals);
+  const chatStates = useData((s) => s.chatStates);
   const agentsRefreshing = useData((s) => s.agentsRefreshing);
   const refreshAgents = useData((s) => s.refreshAgents);
   const status = useSession((s) => s.status);
@@ -158,6 +159,14 @@ export default function AgentsScreen() {
     const effectiveStatus: AgentStatus = statuses[item.id] ?? 'idle';
     const pending = pendingByAgent[item.id] ?? 0;
     const statusColor = agentStatusColor(effectiveStatus, palette);
+    const chatState = chatStates[item.id];
+    const unread = chatState?.unread.length ?? 0;
+    const lastMessage = chatState?.lastMessage ?? null;
+    const preview = lastMessage
+      ? lastMessage.role === 'user'
+        ? t('agentsLastMessageYou', { text: lastMessage.preview })
+        : lastMessage.preview
+      : item.description || t('agentNoDescription');
     return (
       <Pressable
         onPress={() =>
@@ -193,14 +202,26 @@ export default function AgentsScreen() {
                 </Text>
               </View>
             ) : null}
+            {unread > 0 ? (
+              <View
+                accessible
+                accessibilityLabel={t('agentsUnread', { count: unread })}
+                style={[styles.unreadBadge, { backgroundColor: palette.accent }]}
+              >
+                <Text size={10.5} weight="bold" color={palette.accentText}>
+                  {formatNumber(unread, lang)}
+                </Text>
+              </View>
+            ) : null}
           </View>
           <Text
             size={12.5}
-            color={palette.textMuted}
+            color={unread > 0 ? palette.text : palette.textMuted}
+            weight={unread > 0 ? 'semi' : 'regular'}
             numberOfLines={1}
-            style={autoTextStyle(item.description || t('agentNoDescription'), lang === 'fa' ? 'rtl' : 'ltr')}
+            style={autoTextStyle(preview, lang === 'fa' ? 'rtl' : 'ltr')}
           >
-            {item.description || t('agentNoDescription')}
+            {preview}
           </Text>
           <View style={styles.statusRow}>
             {effectiveStatus === 'running' ? (
@@ -364,6 +385,7 @@ export default function AgentsScreen() {
         data={filtered}
         keyExtractor={(item) => item.id}
         renderItem={renderAgent}
+        extraData={chatStates}
         ListHeaderComponent={listHeader}
         ListEmptyComponent={listEmpty}
         contentContainerStyle={[
@@ -515,6 +537,14 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     paddingHorizontal: 6,
     paddingVertical: 1,
+  },
+  unreadBadge: {
+    minWidth: 19,
+    height: 19,
+    borderRadius: 10,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
   statusDot: { width: 6, height: 6, borderRadius: 3 },

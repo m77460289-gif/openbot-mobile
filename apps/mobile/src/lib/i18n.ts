@@ -187,6 +187,8 @@ const fa: Dict = {
   agentRestored: 'عامل بازیابی شد',
   agentArchivedToast: 'عامل بایگانی شد',
   agentNoDescription: 'بدون توضیح',
+  agentsUnread: '{count} پیام نخوانده',
+  agentsLastMessageYou: 'شما: {text}',
   agentDefaultModel: 'مدل پیش‌فرض',
 
   /* Approvals inbox */
@@ -666,6 +668,8 @@ const en: Dict = {
   agentRestored: 'Agent restored',
   agentArchivedToast: 'Agent archived',
   agentNoDescription: 'No description',
+  agentsUnread: '{count} unread',
+  agentsLastMessageYou: 'You: {text}',
   agentDefaultModel: 'Default model',
 
   approvalsTitle: 'Pending approvals',

@@ -11,6 +11,7 @@ import {
   readDraftStorage,
   type ComposerDraft,
 } from './drafts';
+import { CHAT_STATE_KEY } from './unread';
 import type { OutboxItem } from './types';
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
@@ -355,6 +356,7 @@ export async function clearHostData(): Promise<void> {
       `${DRAFT_KEY_PREFIX}:%`,
       `${LEGACY_DRAFT_KEY_PREFIX}:%`,
     );
+    await db.runAsync('DELETE FROM kv WHERE key = ?', CHAT_STATE_KEY);
   } catch {
     /* ignore */
   }

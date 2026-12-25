@@ -28,6 +28,7 @@ import { autoTextStyle } from '../../../src/lib/bidi';
 import { canPinMessage } from '../../../src/lib/pins';
 import { isLocalHostUrl } from '../../../src/lib/hostControl';
 import { buildQuoteBlock, canQuoteMessage } from '../../../src/lib/quotes';
+import { firstUnreadMessage, firstUnreadTargetId } from '../../../src/lib/unread';
 import { AGENT_STATUS_KEY, CONN_KEY } from '../../../src/lib/status';
 import { radius, spacing, usePalette } from '../../../src/lib/theme';
 
@@ -76,18 +77,47 @@ export default function ChatScreen() {
   const [insertRequest, setInsertRequest] = useState<ComposerInsertRequest | null>(null);
   const insertIdRef = useRef(0);
   const settingUpRef = useRef(false);
+  const unreadJumpRef = useRef<{ agentId: string; messageId: string | null; readAt: string | null } | null>(
+    null,
+  );
+  const unreadJumpedRef = useRef(false);
 
   useEffect(() => {
     if (!agentId) return;
-    useData.getState().setCurrentAgent(agentId);
-    void useData.getState().loadMessages(agentId);
-    void useData.getState().loadPins(agentId);
+    const data = useData.getState();
+    // Capture the first unread target (and the previous read marker as a fallback
+    // for replies whose events were missed) before opening the chat clears the badge.
+    const before = data.chatStates[agentId];
+    const target = firstUnreadTargetId(before, data.messages[agentId] ?? EMPTY_MESSAGES);
+    unreadJumpRef.current = { agentId, messageId: target, readAt: before?.lastReadAt ?? null };
+    unreadJumpedRef.current = false;
+    if (target) atBottomRef.current = false;
+    data.setCurrentAgent(agentId);
+    void data.loadMessages(agentId);
+    void data.loadPins(agentId);
     return () => {
+      unreadJumpRef.current = null;
+      unreadJumpedRef.current = false;
       if (useData.getState().currentAgentId === agentId) {
         useData.getState().setCurrentAgent(null);
       }
     };
   }, [agentId]);
+
+  useEffect(() => {
+    const pending = unreadJumpRef.current;
+    if (!pending || pending.agentId !== agentId || unreadJumpedRef.current) return;
+    if (!loaded) return;
+    unreadJumpedRef.current = true;
+    unreadJumpRef.current = null;
+    let target = pending.messageId;
+    if (!target && pending.readAt) {
+      const serverMessages = useData.getState().messages[agentId] ?? EMPTY_MESSAGES;
+      target = firstUnreadMessage(serverMessages, pending.readAt)?.id ?? null;
+      if (target) atBottomRef.current = false;
+    }
+    if (target) void jumpToMessage(target, { silentMissing: true });
+  }, [agentId, loaded]);
 
   useEffect(() => {
     if (agentId && connStatus === 'connected' && !loaded) {
@@ -155,14 +185,17 @@ export default function ChatScreen() {
   function scrollToMessage(messageId: string, attempt = 0): void {
     const y = messageYRef.current[messageId];
     if (y === undefined) {
-      if (attempt < 6) setTimeout(() => scrollToMessage(messageId, attempt + 1), 120);
+      if (attempt < 12) setTimeout(() => scrollToMessage(messageId, attempt + 1), 120);
       return;
     }
     atBottomRef.current = false;
     scrollRef.current?.scrollTo({ y: Math.max(0, y - spacing.sm), animated: true });
   }
 
-  async function jumpToMessage(messageId: string): Promise<void> {
+  async function jumpToMessage(
+    messageId: string,
+    options: { silentMissing?: boolean } = {},
+  ): Promise<void> {
     const hasMessage = () =>
       (useData.getState().messages[agentId] ?? []).some((message) => message.id === messageId);
     let guard = 0;
@@ -174,7 +207,9 @@ export default function ChatScreen() {
       guard += 1;
     }
     if (!hasMessage()) {
-      useData.getState().toast(t('chatPinnedMessageMissing'), 'error');
+      if (!options.silentMissing) {
+        useData.getState().toast(t('chatPinnedMessageMissing'), 'error');
+      }
       return;
     }
     setTimeout(() => scrollToMessage(messageId), 180);

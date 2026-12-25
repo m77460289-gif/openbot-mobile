@@ -26,7 +26,9 @@ import {
   cacheMessages,
   cachePins,
   clearCachedPins,
+  kvGet,
   kvGetJson,
+  kvSet,
   kvSetJson,
   loadCachedAgents,
   loadCachedApprovals,
@@ -38,10 +40,22 @@ import {
 } from '../lib/db';
 import { notifyLocal } from '../lib/notifications';
 import { reconcilePinnedMessages } from '../lib/pins';
+import {
+  CHAT_STATE_KEY,
+  applySeenMessages,
+  decodeChatStateMap,
+  emptyAgentChatState,
+  laterIso,
+  markChatRead,
+  recordChatMessage,
+  type AgentChatState,
+  type AgentChatStateMap,
+} from '../lib/unread';
 import type { OutboxItem, SendOutcome, ToastItem } from '../lib/types';
 
 const LAST_SEQ_KEY = 'events.lastSeq.v1';
 const EVENT_LOG_LIMIT = 200;
+const CHAT_STATE_SAVE_DEBOUNCE_MS = 200;
 
 interface LoadOptions {
   force?: boolean;
@@ -71,6 +85,7 @@ interface DataState {
   toasts: ToastItem[];
   currentAgentId: string | null;
   appActive: boolean;
+  chatStates: AgentChatStateMap;
 
   refreshAgents: () => Promise<void>;
   refreshApprovals: () => Promise<void>;
@@ -94,6 +109,7 @@ interface DataState {
   dismissToast: (id: string) => void;
   setCurrentAgent: (id: string | null) => void;
   setAppActive: (active: boolean) => void;
+  markAgentRead: (agentId: string, readAt?: string | null) => void;
 }
 
 /* ------------------------------- utilities ------------------------------- */
@@ -207,6 +223,62 @@ function findMessageAgent(state: DataState, messageId: string): { agentId: strin
 /* --------------------------------- store --------------------------------- */
 
 export const useData = create<DataState>((set, get) => {
+  /* --------------------- local unread / last-message state -------------------- */
+
+  let chatSaveTimer: ReturnType<typeof setTimeout> | null = null;
+  let chatSaveEpoch = 0;
+  let chatSaveChain: Promise<void> = Promise.resolve();
+
+  const writeChatStates = (epoch: number): void => {
+    chatSaveChain = chatSaveChain
+      .catch(() => undefined)
+      .then(async () => {
+        if (epoch !== chatSaveEpoch) return;
+        await kvSet(CHAT_STATE_KEY, JSON.stringify(get().chatStates));
+      });
+  };
+
+  const scheduleChatStatePersist = (): void => {
+    if (chatSaveTimer) clearTimeout(chatSaveTimer);
+    const epoch = chatSaveEpoch;
+    chatSaveTimer = setTimeout(() => {
+      chatSaveTimer = null;
+      writeChatStates(epoch);
+    }, CHAT_STATE_SAVE_DEBOUNCE_MS);
+  };
+
+  const flushChatStatePersist = (): void => {
+    if (!chatSaveTimer) return;
+    clearTimeout(chatSaveTimer);
+    chatSaveTimer = null;
+    writeChatStates(chatSaveEpoch);
+  };
+
+  /** Drops pending saves on store resets (e.g. host switch/clear cache) so stale state is not written. */
+  const cancelChatStatePersist = (): void => {
+    chatSaveEpoch += 1;
+    if (chatSaveTimer) {
+      clearTimeout(chatSaveTimer);
+      chatSaveTimer = null;
+    }
+    chatSaveChain = chatSaveChain.catch(() => undefined);
+  };
+
+  const updateAgentChatState = (
+    agentId: string,
+    updater: (current: AgentChatState) => AgentChatState,
+  ): void => {
+    let changed = false;
+    set((state) => {
+      const current = state.chatStates[agentId] ?? emptyAgentChatState();
+      const next = updater(current);
+      if (next === current) return {};
+      changed = true;
+      return { chatStates: { ...state.chatStates, [agentId]: next } };
+    });
+    if (changed) scheduleChatStatePersist();
+  };
+
   const notifyIfBackground = (agentId: string): boolean => {
     const settings = useSettings.getState();
     if (!settings.notifications) return false;
@@ -286,6 +358,8 @@ export const useData = create<DataState>((set, get) => {
         delete pins[id];
         const pinsVersion = { ...state.pinsVersion };
         delete pinsVersion[id];
+        const chatStates = { ...state.chatStates };
+        delete chatStates[id];
         return {
           agents: state.agents.filter((a) => a.id !== id),
           messages,
@@ -295,14 +369,25 @@ export const useData = create<DataState>((set, get) => {
           approvals: state.approvals.filter((a) => a.agentId !== id),
           pins,
           pinsVersion,
+          chatStates,
         };
       });
       void cacheAgents(get().agents);
       void clearCachedPins(id);
+      scheduleChatStatePersist();
       pinOps.delete(id);
     } else if (type === 'message.created' || type === 'message.updated' || type === 'message.completed') {
       const message = (event.data as { message: Message }).message;
       if (!message) return;
+      const chatOpen = get().currentAgentId === message.agentId && get().appActive;
+      updateAgentChatState(message.agentId, (current) =>
+        recordChatMessage(
+          current,
+          message,
+          type === 'message.completed' ? 'completed' : 'created',
+          chatOpen,
+        ),
+      );
       set((state) => {
         const list = state.messages[message.agentId];
         if (!list) return {};
@@ -442,6 +527,7 @@ export const useData = create<DataState>((set, get) => {
     toasts: [],
     currentAgentId: null,
     appActive: true,
+    chatStates: {},
 
     refreshAgents: async () => {
       set({ agentsRefreshing: true });
@@ -512,6 +598,7 @@ export const useData = create<DataState>((set, get) => {
         const cached = await loadCachedMessages(agentId, 50);
         if (cached.length && !get().messages[agentId]) {
           set((s) => ({ messages: { ...s.messages, [agentId]: cached } }));
+          if (get().currentAgentId === agentId) get().markAgentRead(agentId);
         }
       }
       try {
@@ -531,12 +618,14 @@ export const useData = create<DataState>((set, get) => {
           nextCursor: { ...s.nextCursor, [agentId]: res.nextCursor },
           messagesLoaded: { ...s.messagesLoaded, [agentId]: true },
         }));
+        if (get().currentAgentId === agentId) get().markAgentRead(agentId);
         await cacheMessages(agentId, merged);
       } catch (err) {
         if (err instanceof ApiError && err.isNetworkError) {
           set((s) => ({
             messagesLoaded: { ...s.messagesLoaded, [agentId]: (s.messages[agentId]?.length ?? 0) > 0 },
           }));
+          if (get().currentAgentId === agentId) get().markAgentRead(agentId);
         } else {
           const d = describeApiError(err);
           get().toast(translate(useSettings.getState().language, d.key), 'error');
@@ -868,11 +957,12 @@ export const useData = create<DataState>((set, get) => {
     },
 
     loadCache: async () => {
-      const [agents, approvals, outbox, seq] = await Promise.all([
+      const [agents, approvals, outbox, seq, chatRaw] = await Promise.all([
         loadCachedAgents(),
         loadCachedApprovals(),
         outboxLoad(),
         kvGetJson<number>(LAST_SEQ_KEY, 0),
+        kvGet(CHAT_STATE_KEY),
       ]);
       set({
         agents: sortAgents(agents),
@@ -881,11 +971,13 @@ export const useData = create<DataState>((set, get) => {
         approvalsLoaded: approvals.length > 0,
         outbox,
         lastSeq: typeof seq === 'number' && Number.isFinite(seq) ? seq : 0,
+        chatStates: decodeChatStateMap(chatRaw),
       });
     },
 
     reset: () => {
       pinOps.clear();
+      cancelChatStatePersist();
       set({
         agents: [],
         agentsLoaded: false,
@@ -908,6 +1000,7 @@ export const useData = create<DataState>((set, get) => {
         pendingEvents: [],
         toasts: [],
         currentAgentId: null,
+        chatStates: {},
       });
     },
 
@@ -921,8 +1014,36 @@ export const useData = create<DataState>((set, get) => {
       set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) }));
     },
 
-    setCurrentAgent: (id) => set({ currentAgentId: id }),
-    setAppActive: (active) => set({ appActive: active }),
+    setCurrentAgent: (id) => {
+      set({ currentAgentId: id });
+      if (id) get().markAgentRead(id);
+      else flushChatStatePersist();
+    },
+
+    setAppActive: (active) => {
+      set({ appActive: active });
+      if (active) {
+        const id = get().currentAgentId;
+        if (id) get().markAgentRead(id);
+      } else {
+        flushChatStatePersist();
+      }
+    },
+
+    markAgentRead: (agentId, readAt = null) => {
+      const state = get();
+      const existing = state.chatStates[agentId] ?? emptyAgentChatState();
+      let next = applySeenMessages(existing, state.messages[agentId] ?? []);
+      const knownNewest = laterIso(
+        existing.lastMessage?.createdAt ?? null,
+        existing.unread.reduce<string | null>((latest, ref) => laterIso(latest, ref.createdAt), null),
+      );
+      const latest = laterIso(readAt, knownNewest);
+      if (latest) next = markChatRead(next, latest);
+      if (next === existing) return;
+      set((s) => ({ chatStates: { ...s.chatStates, [agentId]: next } }));
+      scheduleChatStatePersist();
+    },
   };
 });
 
