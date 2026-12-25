@@ -30,6 +30,9 @@ export interface OutboxItem {
   error?: string | null;
 }
 
+/** Result of handing a Composer message to the data store. */
+export type SendOutcome = 'sent' | 'queued' | 'failed';
+
 export interface ToastItem {
   id: string;
   kind: 'info' | 'success' | 'error';

@@ -1,5 +1,16 @@
 import * as SQLite from 'expo-sqlite';
 import type { Agent, Approval, Message, PinnedMessage } from '@openbot-mobile/contracts';
+import {
+  DRAFT_KEY_PREFIX,
+  LEGACY_DRAFT_KEY_PREFIX,
+  decodeDraft,
+  draftKey,
+  draftsEqual,
+  encodeDraft,
+  legacyDraftKey,
+  readDraftStorage,
+  type ComposerDraft,
+} from './drafts';
 import type { OutboxItem } from './types';
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;
@@ -64,6 +75,11 @@ export async function kvSet(key: string, value: string): Promise<void> {
   );
 }
 
+export async function kvDelete(key: string): Promise<void> {
+  const db = await getDb();
+  await db.runAsync('DELETE FROM kv WHERE key = ?', key);
+}
+
 export async function kvGetJson<T>(key: string, fallback: T): Promise<T> {
   try {
     const raw = await kvGet(key);
@@ -79,6 +95,68 @@ export async function kvSetJson(key: string, value: unknown): Promise<void> {
     await kvSet(key, JSON.stringify(value));
   } catch {
     /* ignore cache write errors */
+  }
+}
+
+/* ------------------------------ chat drafts ------------------------------ */
+
+export async function loadComposerDraft(agentId: string): Promise<ComposerDraft | null> {
+  try {
+    const key = draftKey(agentId);
+    const legacy = legacyDraftKey(agentId);
+    const currentRaw = await kvGet(key);
+    const legacyRaw = await kvGet(legacy);
+    const { draft, source } = readDraftStorage(currentRaw, legacyRaw);
+    if (!draft) {
+      if (currentRaw) await kvDelete(key);
+      if (legacyRaw) await kvDelete(legacy);
+      return null;
+    }
+    if (source === 'legacy') {
+      const encoded = encodeDraft(draft);
+      if (encoded) await kvSet(key, encoded);
+      await kvDelete(legacy);
+    }
+    return draft;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveComposerDraft(agentId: string, draft: ComposerDraft): Promise<void> {
+  try {
+    const encoded = encodeDraft(draft);
+    if (encoded === null) {
+      await deleteComposerDraft(agentId);
+      return;
+    }
+    await kvSet(draftKey(agentId), encoded);
+  } catch {
+    /* ignore draft write errors */
+  }
+}
+
+export async function deleteComposerDraft(agentId: string): Promise<void> {
+  try {
+    await kvDelete(draftKey(agentId));
+    await kvDelete(legacyDraftKey(agentId));
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Deletes a draft only when kv still holds this exact snapshot (guards newer edits after a pending send). */
+export async function deleteComposerDraftIfMatches(
+  agentId: string,
+  expected: ComposerDraft,
+): Promise<void> {
+  try {
+    const stored = decodeDraft(await kvGet(draftKey(agentId)));
+    if (!stored || !draftsEqual(stored, expected)) return;
+    await kvDelete(draftKey(agentId));
+    await kvDelete(legacyDraftKey(agentId));
+  } catch {
+    /* ignore */
   }
 }
 
@@ -271,6 +349,11 @@ export async function clearHostData(): Promise<void> {
     const db = await getDb();
     await db.execAsync(
       'DELETE FROM cached_agents; DELETE FROM cached_messages; DELETE FROM cached_approvals; DELETE FROM cached_pins; DELETE FROM outbox;',
+    );
+    await db.runAsync(
+      'DELETE FROM kv WHERE key LIKE ? OR key LIKE ?',
+      `${DRAFT_KEY_PREFIX}:%`,
+      `${LEGACY_DRAFT_KEY_PREFIX}:%`,
     );
   } catch {
     /* ignore */

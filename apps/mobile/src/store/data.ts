@@ -38,7 +38,7 @@ import {
 } from '../lib/db';
 import { notifyLocal } from '../lib/notifications';
 import { reconcilePinnedMessages } from '../lib/pins';
-import type { OutboxItem, ToastItem } from '../lib/types';
+import type { OutboxItem, SendOutcome, ToastItem } from '../lib/types';
 
 const LAST_SEQ_KEY = 'events.lastSeq.v1';
 const EVENT_LOG_LIMIT = 200;
@@ -78,7 +78,7 @@ interface DataState {
   setMessagePinned: (agentId: string, messageId: string, pinned: boolean) => Promise<void>;
   loadMessages: (agentId: string, options?: LoadOptions) => Promise<void>;
   loadOlder: (agentId: string) => Promise<void>;
-  sendMessage: (agentId: string, text: string, attachments?: FileRef[]) => Promise<void>;
+  sendMessage: (agentId: string, text: string, attachments?: FileRef[]) => Promise<SendOutcome>;
   flushOutbox: () => Promise<void>;
   discardOutbox: (clientMessageId: string) => Promise<void>;
   retryLocalMessage: (agentId: string, messageId: string) => Promise<void>;
@@ -574,7 +574,7 @@ export const useData = create<DataState>((set, get) => {
 
     sendMessage: async (agentId, rawText, attachments = []) => {
       const text = rawText.trim();
-      if (!text && attachments.length === 0) return;
+      if (!text && attachments.length === 0) return 'failed';
       const cmid = makeClientMessageId();
       const now = new Date().toISOString();
       const localId = `local:${cmid}`;
@@ -632,6 +632,7 @@ export const useData = create<DataState>((set, get) => {
             [agentId]: mergeMessage(s.messages[agentId] ?? [], res.message),
           },
         }));
+        return 'sent' as const;
       } catch (err) {
         if (err instanceof ApiError && err.isNetworkError) {
           const item: OutboxItem = {
@@ -649,19 +650,20 @@ export const useData = create<DataState>((set, get) => {
           await outboxPut(item);
           const lang = useSettings.getState().language;
           get().toast(translate(lang, 'chatOfflineQueued'), 'info');
-        } else {
-          const d = describeApiError(err);
-          const message = translate(useSettings.getState().language, d.key);
-          set((s) => ({
-            messages: {
-              ...s.messages,
-              [agentId]: (s.messages[agentId] ?? []).map((m) =>
-                m.id === localId ? { ...m, status: 'failed', error: message } : m,
-              ),
-            },
-          }));
-          get().toast(message, 'error');
+          return 'queued' as const;
         }
+        const d = describeApiError(err);
+        const message = translate(useSettings.getState().language, d.key);
+        set((s) => ({
+          messages: {
+            ...s.messages,
+            [agentId]: (s.messages[agentId] ?? []).map((m) =>
+              m.id === localId ? { ...m, status: 'failed', error: message } : m,
+            ),
+          },
+        }));
+        get().toast(message, 'error');
+        return 'failed' as const;
       }
     },
 

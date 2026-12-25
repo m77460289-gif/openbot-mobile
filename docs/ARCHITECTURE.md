@@ -74,7 +74,7 @@ apps/mobile/
     logs.tsx               عیب‌یابی + گزارش قابل کپی (فقط dev؛ در غیر dev → Redirect به تنظیمات)
   src/
     components/            Text، Screen، ui، Header، Toasts، Markdown، MessageBubble، ApprovalCard، Composer، ChatSearchSheet، AgentForm، AutoHostSetup، OpenCodeSetup، HostStartPill
-    lib/                   api، client، ws، connection، db، notifications، i18n، theme، status، files، types، build، hostSetup، hostControl، useHostStart، opencodeScripts، opencodeSetup، quotes، search، bidi
+    lib/                   api، client، ws، connection، db، notifications، i18n، theme، status، files، types، build، hostSetup، hostControl، useHostStart، opencodeScripts، opencodeSetup، quotes، search، drafts، bidi
     store/                 settings، session، data
   modules/termux-runner/   ماژول بومی محلی (Kotlin): runTermuxCommand(script, timeoutMs, label?, description?)، isTermuxInstalled، hasTermuxPermission، openTermux، openAppSettings
   plugins/
@@ -93,7 +93,7 @@ apps/mobile/
 |---|---|
 | `settings` | زبان (`fa`/`en`، پیش‌فرض `fa`)، تم (`system`/`light`/`dark`)، اعلان‌ها، `defaultApprovalMode`؛ ذخیره در `kv` با کلید `settings.v1` |
 | `session` | `connection` (از SecureStore)، `status` (`idle/connecting/connected/reconnecting/offline`)، `statusDetail`، `info` (پاسخ `/v1/info`)، چرخه عمر `HostSocket`؛ `connect()`، `bootstrap()`، `disconnect()`، `reconnect()`، `refreshInfo()` |
-| `data` | `agents`، `statuses` (وضعیت زنده هر عامل)، `messages` به‌ازای عامل، `hasMore`، `messagesLoaded`، `pins`/`pinsVersion` به‌ازای عامل، `queue`، `approvals`، `outbox`، `events`، `lastSeq`، `toasts`؛ reducer رویدادها، همگام‌سازی snapshot سنجاق‌ها، ارسال خوش‌بینانه، flush outbox |
+| `data` | `agents`، `statuses` (وضعیت زنده هر عامل)، `messages` به‌ازای عامل، `hasMore`، `messagesLoaded`، `pins`/`pinsVersion` به‌ازای عامل، `queue`، `approvals`، `outbox`، `events`، `lastSeq`، `toasts`؛ reducer رویدادها، همگام‌سازی snapshot سنجاق‌ها، ارسال خوش‌بینانه (`sendMessage` نتیجهٔ `sent`/`queued`/`failed` برمی‌گرداند)، flush outbox |
 
 ### ۲.۳ جریان داده
 
@@ -105,7 +105,8 @@ apps/mobile/
    - آفلاین (`ApiError.isNetworkError`): پیام در جدول `outbox` ذخیره می‌شود؛ در اولین اتصال به ترتیب `created_at` ارسال و پس از تأیید حذف می‌شود. `clientMessageId` تضمین تحویل دقیقاً یک‌بار را در سرور فراهم می‌کند (`duplicate: true`).
    - Retry: فقط پیام‌های کاربر با وضعیت `failed`/`cancelled` (یا پیام‌های local در outbox) قابل ارسال مجدد هستند؛ سرور همان پیام کاربر را دوباره در صف می‌گذارد و پیام دستیار جدید می‌سازد. اگر پیام سنجاق‌شده باشد، سنجاقش پاک و snapshot جدید منتشر می‌شود.
 5. **کش:** عامل‌ها، تا ۶۰ پیام آخر هر عامل (نمایش ۵۰)، تأییدیه‌ها و snapshot سنجاق‌های هر عامل (`cached_pins`) در SQLite اپ کش می‌شوند. `loadMessages` ابتدا کش را نشان می‌دهد و در صورت آنلاین بودن از سرور تازه می‌کند؛ پیام‌های `local:` که هنوز echo نشده‌اند حفظ می‌شوند.
-6. **اعلان‌ها:** وقتی اپ فعال نیست (`appActive === false`) و تنظیم اعلان روشن است، برای پایان پاسخ دستیار، خطای آن، درخواست تأیید و شکست outbox اعلان محلی نمایش داده می‌شود؛ لمس اعلان به `/agent/[id]` می‌رود.
+6. **پیش‌نویس Composer:** `src/lib/drafts.ts` توابع خالص کلید نسخه‌دار (`composer.draft.v1:<agentId>`)، کلید قدیمی (`composer.draft:<agentId>`)، کدگذاری/رمزگشایی JSON (`{version:1,text,attachments,updatedAt}`) و sanitize پیوست‌ها را دارد؛ `db.ts` با `loadComposerDraft`/`saveComposerDraft`/`deleteComposerDraft`/`deleteComposerDraftIfMatches` روی جدول `kv` کار می‌کند و کلید قدیمی را در اولین خواندن به کلید نسخه‌دار مهاجرت می‌دهد. `Composer` پیش‌نویس هر عامل را با debounce ۲۰۰ms ذخیره می‌کند، در تغییر عامل/خروج pending را flush و در mount بازیابی می‌کند و اگر کاربر قبل از پاسخ `kv` تایپ کرده باشد متن او را نگه می‌دارد. هنگام ارسال، snapshot پیش از پاک‌کردن UI در `kv` می‌ماند: نتیجهٔ `sent`/`queued` فقط همان snapshot را حذف می‌کند (با مقایسهٔ `deleteComposerDraftIfMatches` تا ویرایش جدیدتر پاک نشود) و نتیجهٔ `failed` در صورت نبود ویرایش جدیدتر پیش‌نویس را برمی‌گرداند. نوشتن‌ها با یک زنجیرهٔ promise در هر Composer سریال می‌شوند. `clearHostData` (تغییر/قطع اتصال هاست) کلیدهای پیش‌نویس را پاک می‌کند، اما «پاک‌کردن کش» در تنظیمات پیش‌نویس‌ها را نگه می‌دارد.
+7. **اعلان‌ها:** وقتی اپ فعال نیست (`appActive === false`) و تنظیم اعلان روشن است، برای پایان پاسخ دستیار، خطای آن، درخواست تأیید و شکست outbox اعلان محلی نمایش داده می‌شود؛ لمس اعلان به `/agent/[id]` می‌رود.
 
 ### ۲.۴ لایه شبکه
 

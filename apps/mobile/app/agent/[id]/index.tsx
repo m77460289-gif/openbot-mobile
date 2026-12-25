@@ -117,7 +117,7 @@ export default function ChatScreen() {
   const send = (text: string, attachments: FileRef[]) => {
     atBottomRef.current = true;
     setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 60);
-    void useData.getState().sendMessage(agentId, text, attachments);
+    return useData.getState().sendMessage(agentId, text, attachments);
   };
 
   const stop = () => {
@@ -413,7 +413,7 @@ export default function ChatScreen() {
       <Composer
         agentId={agentId}
         busy={busy}
-        onSend={(text, attachments) => send(text, attachments)}
+        onSend={send}
         onStop={stop}
         insertTextRequest={insertRequest}
       />

@@ -14,13 +14,19 @@ import { Text } from './Text';
 import { IconButton, ListRow, Sheet, Spinner } from './ui';
 import { getApiClient } from '../lib/client';
 import { describeApiError } from '../lib/api';
+import {
+  deleteComposerDraft,
+  deleteComposerDraftIfMatches,
+  loadComposerDraft,
+  saveComposerDraft,
+} from '../lib/db';
 import { useData } from '../store/data';
 import { useSettings } from '../store/settings';
 import { translate } from '../lib/i18n';
 import { autoTextStyle, isolate } from '../lib/bidi';
 import { prependQuoteBlock } from '../lib/quotes';
 import { radius, spacing, useIsRtl, usePalette } from '../lib/theme';
-import type { PickedFile } from '../lib/types';
+import type { PickedFile, SendOutcome } from '../lib/types';
 
 export interface ComposerInsertRequest {
   id: number;
@@ -30,25 +36,115 @@ export interface ComposerInsertRequest {
 interface ComposerProps {
   agentId: string;
   busy: boolean;
-  onSend: (text: string, attachments: FileRef[]) => void;
+  onSend: (text: string, attachments: FileRef[]) => Promise<SendOutcome>;
   onStop: () => void;
   /** Prepends an editable block (e.g. a quote) to the draft when the request id changes. */
   insertTextRequest?: ComposerInsertRequest | null;
 }
 
+interface DraftContent {
+  text: string;
+  attachments: FileRef[];
+}
+
+const EMPTY_DRAFT: DraftContent = { text: '', attachments: [] };
+const DRAFT_SAVE_DEBOUNCE_MS = 200;
+
 export function Composer({ agentId, busy, onSend, onStop, insertTextRequest }: ComposerProps) {
   const palette = usePalette();
   const rtl = useIsRtl();
   const lang = useSettings((s) => s.language);
-  const [text, setText] = useState('');
-  const [attachments, setAttachments] = useState<FileRef[]>([]);
+  const [draft, setDraft] = useState<DraftContent>(EMPTY_DRAFT);
+  const { text, attachments } = draft;
   const [uploading, setUploading] = useState(0);
   const [sheetOpen, setSheetOpen] = useState(false);
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
 
+  const contentRef = useRef<DraftContent>(EMPTY_DRAFT);
+  const editRevRef = useRef(0);
+  const activeAgentRef = useRef(agentId);
+  const activeRef = useRef(true);
+  const loadTokenRef = useRef(0);
+  const persistTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingPersistRef = useRef<{ agentId: string; draft: DraftContent } | null>(null);
+  const writeChainRef = useRef<Promise<void>>(Promise.resolve());
+
+  /** Serializes per-Composer draft writes so a slow save cannot land after a clear. */
+  const queueDraftOp = (task: () => Promise<void>) => {
+    writeChainRef.current = writeChainRef.current.catch(() => undefined).then(task);
+  };
+
+  const flushPendingPersist = () => {
+    if (persistTimerRef.current) {
+      clearTimeout(persistTimerRef.current);
+      persistTimerRef.current = null;
+    }
+    const pending = pendingPersistRef.current;
+    pendingPersistRef.current = null;
+    if (!pending) return;
+    queueDraftOp(() => saveComposerDraft(pending.agentId, pending.draft));
+  };
+
+  const schedulePersist = (targetAgentId: string, next: DraftContent) => {
+    pendingPersistRef.current = { agentId: targetAgentId, draft: next };
+    if (persistTimerRef.current) clearTimeout(persistTimerRef.current);
+    persistTimerRef.current = setTimeout(() => {
+      persistTimerRef.current = null;
+      const pending = pendingPersistRef.current;
+      pendingPersistRef.current = null;
+      if (pending) queueDraftOp(() => saveComposerDraft(pending.agentId, pending.draft));
+    }, DRAFT_SAVE_DEBOUNCE_MS);
+  };
+
+  const applyContent = (
+    next: DraftContent,
+    options: { persist?: boolean; bumpEdit?: boolean } = {},
+  ) => {
+    contentRef.current = next;
+    if (options.bumpEdit !== false) editRevRef.current += 1;
+    setDraft(next);
+    if (options.persist !== false) schedulePersist(activeAgentRef.current, next);
+  };
+
+  // Hydrate the per-agent draft once on mount / agent switch; flush pending edits on leave.
+  useEffect(() => {
+    const targetAgent = agentId;
+    const token = loadTokenRef.current + 1;
+    loadTokenRef.current = token;
+    activeAgentRef.current = targetAgent;
+    activeRef.current = true;
+    editRevRef.current = 0;
+    if (persistTimerRef.current) {
+      clearTimeout(persistTimerRef.current);
+      persistTimerRef.current = null;
+    }
+    pendingPersistRef.current = null;
+    contentRef.current = EMPTY_DRAFT;
+    setDraft(EMPTY_DRAFT);
+    setUploading(0);
+    void loadComposerDraft(targetAgent)
+      .then((loaded) => {
+        if (loadTokenRef.current !== token) return;
+        // The user started typing before kv answered: keep their newer text.
+        if (editRevRef.current > 0) return;
+        const next = loaded ?? EMPTY_DRAFT;
+        contentRef.current = next;
+        setDraft(next);
+      })
+      .catch(() => {});
+    return () => {
+      flushPendingPersist();
+      activeRef.current = false;
+      if (loadTokenRef.current === token) loadTokenRef.current += 1;
+    };
+  }, [agentId]);
+
   useEffect(() => {
     if (!insertTextRequest) return;
-    setText((current) => prependQuoteBlock(current, insertTextRequest.block));
+    applyContent({
+      ...contentRef.current,
+      text: prependQuoteBlock(contentRef.current.text, insertTextRequest.block),
+    });
     const timer = setTimeout(() => inputRef.current?.focus(), 80);
     return () => clearTimeout(timer);
   }, [insertTextRequest]);
@@ -56,10 +152,15 @@ export function Composer({ agentId, busy, onSend, onStop, insertTextRequest }: C
   const canSend = (text.trim().length > 0 || attachments.length > 0) && uploading === 0;
 
   const upload = async (file: PickedFile): Promise<void> => {
+    const targetAgent = agentId;
     setUploading((n) => n + 1);
     try {
-      const ref = await getApiClient().uploadFile(agentId, file, 'uploads');
-      setAttachments((current) => [...current, ref]);
+      const ref = await getApiClient().uploadFile(targetAgent, file, 'uploads');
+      if (activeAgentRef.current !== targetAgent) return;
+      applyContent({
+        ...contentRef.current,
+        attachments: [...contentRef.current.attachments, ref],
+      });
     } catch (err) {
       const d = describeApiError(err);
       useData.getState().toast(
@@ -117,11 +218,39 @@ export function Composer({ agentId, busy, onSend, onStop, insertTextRequest }: C
 
   const send = () => {
     if (!canSend) return;
+    const targetAgent = activeAgentRef.current;
     const payload = text.trim();
     const files = attachments;
-    setText('');
-    setAttachments([]);
-    onSend(payload, files);
+    const snapshot = contentRef.current;
+    const rev = editRevRef.current;
+    // Make sure the draft is safely stored before clearing the UI, so a
+    // failed request can restore it and a mid-flight kill keeps it.
+    flushPendingPersist();
+    contentRef.current = EMPTY_DRAFT;
+    setDraft(EMPTY_DRAFT);
+    const applyOutcome = (outcome: SendOutcome) => {
+      const isCurrentAgent = activeRef.current && activeAgentRef.current === targetAgent;
+      if (outcome === 'failed') {
+        if (isCurrentAgent && editRevRef.current === rev) {
+          editRevRef.current += 1;
+          contentRef.current = snapshot;
+          setDraft(snapshot);
+          queueDraftOp(() => saveComposerDraft(targetAgent, snapshot));
+        }
+        return;
+      }
+      if (isCurrentAgent && editRevRef.current === rev) {
+        queueDraftOp(() => deleteComposerDraft(targetAgent));
+        return;
+      }
+      // Newer edits happened (or the chat was left): never delete newer drafts.
+      flushPendingPersist();
+      queueDraftOp(() => deleteComposerDraftIfMatches(targetAgent, snapshot));
+    };
+    void Promise.resolve()
+      .then(() => onSend(payload, files))
+      .catch(() => 'failed' as const)
+      .then(applyOutcome);
   };
 
   return (
@@ -149,7 +278,14 @@ export function Composer({ agentId, busy, onSend, onStop, insertTextRequest }: C
               </Text>
               <Pressable
                 hitSlop={6}
-                onPress={() => setAttachments((current) => current.filter((_, i) => i !== index))}
+                accessibilityRole="button"
+                accessibilityLabel={translate(lang, 'chatRemoveAttachment')}
+                onPress={() =>
+                  applyContent({
+                    ...contentRef.current,
+                    attachments: contentRef.current.attachments.filter((_, i) => i !== index),
+                  })
+                }
               >
                 <Ionicons name="close-circle" size={15} color={palette.textFaint} />
               </Pressable>
@@ -181,7 +317,7 @@ export function Composer({ agentId, busy, onSend, onStop, insertTextRequest }: C
         <TextInput
           ref={inputRef}
           value={text}
-          onChangeText={setText}
+          onChangeText={(value) => applyContent({ ...contentRef.current, text: value })}
           placeholder={translate(lang, 'chatInputPlaceholder')}
           placeholderTextColor={palette.textFaint}
           multiline
