@@ -22,7 +22,7 @@
 ### `GET /v1/health` (بدون توکن)
 
 ```json
-{ "ok": true, "name": "Openbot Mobile Host", "version": "0.2.3", "apiVersion": 1, "time": "2026-12-16T18:00:00.000Z" }
+{ "ok": true, "name": "Openbot Mobile Host", "version": "0.2.4", "apiVersion": 1, "time": "2026-12-16T18:00:00.000Z" }
 ```
 
 ### `GET /v1/info`
@@ -31,7 +31,7 @@
 {
   "hostId": "host_ab12cd34ef56",
   "name": "Openbot Mobile Host",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "apiVersion": 1,
   "provider": {
     "id": "opencode",
@@ -364,7 +364,7 @@ Snapshot سنجاق‌های عامل، مرتب‌شده از جدیدترین 
 - بلافاصله پس از اتصال، رویداد گذرای `hello` ارسال می‌شود (بدون `seq`):
 
 ```json
-{ "type": "hello", "data": { "hostId": "host_…", "name": "Openbot Mobile Host", "version": "0.2.3", "apiVersion": 1, "serverTime": "…" } }
+{ "type": "hello", "data": { "hostId": "host_…", "name": "Openbot Mobile Host", "version": "0.2.4", "apiVersion": 1, "serverTime": "…" } }
 ```
 
 - بلافاصله پس از `hello`، سرور برای همه عامل‌ها یک رویداد `agent.status` با `seq` جدید (وضعیت فعلی و `activeMessageId`) منتشر می‌کند تا کلاینت تازه‌وصل یا پس از ری‌استارت هاست، وضعیت کهنه نداشته باشد.

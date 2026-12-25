@@ -88,7 +88,7 @@
 - **مجوزهای اعلام‌شده:** `INTERNET`، `POST_NOTIFICATIONS` (اندروید ۱۳+)، `VIBRATE` (از expo-notifications) و `com.termux.permission.RUN_COMMAND` (برای راه‌اندازی خودکار هاست در Termux؛ در زمان اجرا با `PermissionsAndroid.request` درخواست می‌شود). `CAMERA` دیگر اعلام نمی‌شود چون اسکن QR و عکس‌برداری دوربین در ۰.۲ حذف شدند.
 - **مجوزهای بلاک‌شده (`blockedPermissions` در `app.json`):** `CAMERA`، `RECORD_AUDIO`، `READ_MEDIA_IMAGES/VIDEO/AUDIO/VISUAL_USER_SELECTED`، `READ/WRITE_EXTERNAL_STORAGE`، `READ/WRITE_CONTACTS`، `ACCESS_FINE/COARSE/BACKGROUND_LOCATION`، `READ/WRITE_CALENDAR`، `READ/SEND/RECEIVE_SMS`، `CALL_PHONE`، `READ_PHONE_STATE`، `READ/WRITE_CALL_LOG`، `SYSTEM_ALERT_WINDOW`، `REQUEST_INSTALL_PACKAGES`، `BODY_SENSORS`، `ACTIVITY_RECOGNITION`.
 - **انتخاب فایل/عکس:** فقط با انتخاب‌گر سیستمی (Photo Picker / Document Picker) و بدون مجوز گسترده ذخیره‌سازی؛ `expo-image-picker` با `cameraPermission: false` و `microphonePermission: false`.
-- **ذخیره‌سازی:** تنظیمات و کش در SQLite خصوصی اپ؛ اتصال در SecureStore. بکاپ ابری/انتقال دستگاه غیرفعال است (`android:allowBackup="false"`، `android:fullBackupContent="@xml/backup_rules"`، `android:dataExtractionRules="@xml/data_extraction_rules"`).
+- **ذخیره‌سازی:** تنظیمات، کش، پیش‌نویس‌های Composer و وضعیت نخوانده/آخرین پیام در SQLite خصوصی اپ؛ اتصال در SecureStore. بکاپ ابری/انتقال دستگاه غیرفعال است (`android:allowBackup="false"`، `android:fullBackupContent="@xml/backup_rules"`، `android:dataExtractionRules="@xml/data_extraction_rules"`). پیش‌نویس‌ها و وضعیت نخوانده فقط محلی‌اند و هیچ درخواست شبکه‌ای/نوشتنی روی هاست ندارند.
 - **شبکه:** `apps/mobile/plugins/with-security-hardening.js` فایل `network_security_config.xml` را می‌سازد: `base-config` با `cleartextTrafficPermitted="false"` و trust anchor سیستمی؛ `domain-config` فقط `localhost` و `127.0.0.1` را برای HTTP محلی مجاز می‌کند. manifest هم `usesCleartextTraffic="false"` و `networkSecurityConfig` را ست می‌کند. ترافیک فقط به آدرس هاستی که کاربر وارد کرده ارسال می‌شود؛ اپ هیچ درخواست شبکه‌ای به سرورهای شخص ثالث ندارد (فونت‌ها در باندل اپ هستند).
 - **صفحه‌های حساس:** `FLAG_SECURE` روی صفحات اتصال (`connect.tsx`)، تنظیمات (`settings.tsx`) و لاگ‌ها (`logs.tsx`) با `Screen secure` فعال می‌شود تا اسکرین‌شات/ضبط صفحه و پیش‌نمایش اپ‌سوئیچر مسدود شود.
 - **قابلیت مشاهده بسته‌ها:** `<queries><package android:name="com.termux"/></queries>` برای تشخیص/باز کردن Termux در اندروید ۱۱+.
@@ -116,8 +116,8 @@
 
 - حذف عامل: از منوی عامل → «حذف» (فایل‌ها می‌مانند) یا «حذف با فایل‌ها» (پاک‌شدن کامل پوشه workspace).
 - حذف داده هاست: `openbot-host uninstall --purge --purge-workspaces` (wrapper، دیتابیس، کانفیگ و workspaceها را حذف می‌کند).
-- حذف کش اپ: تنظیمات → امنیت و داده‌ها → پاک‌کردن کش (outbox هم پاک می‌شود؛ پیام‌های ارسال‌نشده از دست می‌روند).
-- قطع اتصال: تنظیمات → قطع اتصال (توکن از SecureStore حذف می‌شود).
+- حذف کش اپ: تنظیمات → امنیت و داده‌ها → پاک‌کردن کش (outbox هم پاک می‌شود؛ پیام‌های ارسال‌نشده از دست می‌روند؛ پیش‌نویس‌های Composer و وضعیت نخوانده/آخرین پیام حفظ می‌شوند).
+- قطع اتصال یا تغییر هاست: توکن از SecureStore حذف می‌شود و `clearHostData` کش هاست، پیش‌نویس‌های Composer (`composer.draft.v1:<agentId>` و کلید قدیمی) و وضعیت نخوانده (`chat.state.v1`) را پاک می‌کند.
 - داده‌ای برای بازیابی/تحلیل به بیرون ارسال نمی‌شود؛ برای Play Store باید سیاست حریم خصوصی متناظر منتشر شود (به `RELEASE.md` نگاه کن).
 
 ## ۱۰. نگاشت OWASP MASVS و زنجیره انتشار

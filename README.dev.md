@@ -156,7 +156,7 @@ Releases are produced exclusively by GitHub Actions (`.github/workflows/android-
 - five APKs (`arm64-v8a`, `armeabi-v7a`, `x86`, `x86_64`, `universal`) with the same `versionCode` (`android.versionCode` in `apps/mobile/app.json`) and `versionName`;
 - `host.js`, `install-host.sh`, and `SHA256SUMS.txt`.
 
-Every APK is validated in CI with `apksigner` and `scripts/check-apk-compat.py` (package/version, minSdk 24, targetSdk ≥ 35, compileSdk ≥ 37, hardened manifest attributes, ELF class + 16 KB alignment for 64-bit ABIs and 4 KB for 32-bit ABIs, v2 signature and pinned certificate `86214ba8…bf73f`). Local check: `python3 scripts/check-apk-compat.py --version 0.2.3 --version-code 15 <APKs...>`.
+Every APK is validated in CI with `apksigner` and `scripts/check-apk-compat.py` (package/version, minSdk 24, targetSdk ≥ 35, compileSdk ≥ 37, hardened manifest attributes, ELF class + 16 KB alignment for 64-bit ABIs and 4 KB for 32-bit ABIs, v2 signature and pinned certificate `86214ba8…bf73f`). Local check: `python3 scripts/check-apk-compat.py --version 0.2.4 --version-code 16 <APKs...>`.
 
 Direct installs on Android 16/17 and Android developer-verification rules are covered in [`docs/ANDROID-17.md`](docs/ANDROID-17.md).
 
@@ -166,14 +166,14 @@ Test build without publishing:
 
 ```bash
 gh workflow run android-release.yml --ref main \
-  -f version=0.2.3 -f version_code=15 -f tag=v0.2.3 -f publish=false
+  -f version=0.2.4 -f version_code=16 -f tag=v0.2.4 -f publish=false
 ```
 
-Final release (or push tag `v0.2.3` after committing the version bump):
+Final release (or push tag `v0.2.4` after committing the version bump):
 
 ```bash
 gh workflow run android-release.yml --ref main \
-  -f version=0.2.3 -f version_code=15 -f tag=v0.2.3 \
+  -f version=0.2.4 -f version_code=16 -f tag=v0.2.4 \
   -f prerelease=false -f publish=true
 ```
 

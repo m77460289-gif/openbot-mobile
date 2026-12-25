@@ -11,8 +11,8 @@
 | باندل اپ | `expo export --platform android --no-bytecode` | `apps/mobile` | ✅ (کانال `release`، ~۲.۶MB، بدون `console.*`/`debugger`) |
 | تست نصب‌کننده‌ها و CLI | اسکریپت دستی با `PREFIX`/`OPENBOT_MOBILE_*` موقت | `scripts/install-host.sh` و `scripts/install-host-remote.sh` | ✅ |
 | تست نصب‌کننده از Release | راه‌اندازی خودکار در اپ (`AutoHostSetup`) | GitHub Release `v0.2.0-rc.1`، `v0.2.0` و `v0.2.1` | ✅ روی دستگاه (دانلود، SHA-256، نصب، restart، pair، اتصال) در vc10، vc11 و vc13؛ ارتقای هاست `0.2.0→0.2.1` روی APK منتشرشده `v0.2.1` |
-| workflow انتشار | GitHub Actions `android-release.yml` | `.github/workflows/` | ✅ run `50690542345` (rc.1)، `50752941022`/`50760799024` (`v0.2.0`)، `50848251491` (تست vc13)، `50860326207` (انتشار `v0.2.1`)، `50882562160` (تست vc14)، `50889976350` (انتشار `v0.2.2`)، `51572055982` (انتشار `v0.2.3`) و `51670257113` (تست H1 با `publish=false`) سبز؛ Release نهایی `v0.2.3` (Latest) |
-| تست دستی دستگاه | buildهای انتشار روی Android 12–16 | چک‌لیست بخش ۴ | ✅ vc10 (`0.2.0-rc.1`)، vc11/vc12 (`0.2.0`)، vc13 (`0.2.1`، تست و انتشار)، vc14 (`0.2.2`، تست و انتشار) و vc15 (`0.2.3`، انتشار) روی Android 12 تست شدند؛ vc9 با VPN روشن تأیید شد |
+| workflow انتشار | GitHub Actions `android-release.yml` | `.github/workflows/` | ✅ run `50690542345` (rc.1)، `50752941022`/`50760799024` (`v0.2.0`)، `50848251491` (تست vc13)، `50860326207` (انتشار `v0.2.1`)، `50882562160` (تست vc14)، `50889976350` (انتشار `v0.2.2`)، `51572055982` (انتشار `v0.2.3`)، `51670257113` (تست H1 با `publish=false`) و `51773104167` (تست A4/A5 با `publish=false`) سبز؛ Release نهایی `v0.2.3` (Latest) |
+| تست دستی دستگاه | buildهای انتشار روی Android 12–16 | چک‌لیست بخش ۴ | ✅ vc10 (`0.2.0-rc.1`)، vc11/vc12 (`0.2.0`)، vc13 (`0.2.1`، تست و انتشار)، vc14 (`0.2.2`، تست و انتشار) و vc15 (`0.2.3`، انتشار و buildهای تست H1/A4/A5) روی Android 12 تست شدند؛ vc9 با VPN روشن تأیید شد |
 | تست‌های خودکار UI | (پیشنهاد V1: Jest + React Native Testing Library / Maestro) | — | ⏳ خارج از MVP |
 
 ### اجرای تست‌ها
@@ -20,7 +20,7 @@
 ```bash
 bun install
 bun run host:test                 # همه تست‌های هاست (سریع، بدون شبکه/مدل؛ ۶۷ pass + ۳ skip)
-bun run mobile:test               # تست‌های bidi/i18n، سنجاق، نقل‌قول، جست‌وجو و کنترل هاست اپ (۳۹ تست)
+bun run mobile:test               # تست‌های bidi/i18n، سنجاق، نقل‌قول، جست‌وجو، پیش‌نویس، نخوانده و کنترل هاست اپ (۷۴ تست)
 bun run test                      # host:test + mobile:test
 bun run typecheck                 # typecheck هاست + اپ
 OPENBOT_REAL_TEST=1 bun test apps/host/test/real-opencode.test.ts   # ~۱۵ ثانیه، مصرف مدل رایگان
@@ -61,7 +61,7 @@ T=/data/data/com.termux/files/usr/tmp/openbot-test
 rm -rf "$T" && mkdir -p "$T"
 PREFIX="$T/prefix" OPENBOT_INSTALL_DIR="$T/app" ./scripts/install-host.sh
 export OPENBOT_MOBILE_DATA="$T/data" OPENBOT_MOBILE_WORKSPACES="$T/ws" OPENBOT_MOBILE_PORT=4791 OPENBOT_NO_WAKELOCK=1
-"$T/prefix/bin/openbot-host" --version          # 0.2.3
+"$T/prefix/bin/openbot-host" --version          # 0.2.4
 "$T/prefix/bin/openbot-host" start --no-qr      # شروع روی 4791 + URI با پورت 4791
 "$T/prefix/bin/openbot-host" status             # running + Provider: OpenCode 2.6.6 (available)
 "$T/prefix/bin/openbot-host" pair --no-qr       # URI با همان پورت/توکن
@@ -329,7 +329,7 @@ export OPENBOT_MOBILE_DATA="$T/data" OPENBOT_MOBILE_WORKSPACES="$T/ws" OPENBOT_M
 
 **APK منتشرشده روی دستگاه (2026-12-24، `M2102J20SG`/Android 12):** `arm64-v8a` منتشرشده با `adb install -r` روی v0.2.2 (vc14) نصب شد (`versionCode=15`، `versionName=0.2.3`، `firstInstallTime=2026-12-17 15:30:43` حفظ شد، `lastUpdateTime=2026-12-24 15:30:23`)؛ «درباره» نسخه `0.2.3` را نشان داد. باندل `host.js` همین Release با `install-host.sh --no-prereqs` و `OPENBOT_HOST_BUNDLE` نصب و هاست از `0.2.1` به `0.2.3` ارتقا یافت (داده و توکن حفظ شد؛ اسکیما v2). اپ متصل شد و چت عامل «دستیار تست» باز شد: هدر سه آیکون جست‌وجو/سنجاق/سه‌نقطه داشت؛ جست‌وجوی `vc13` چهار نتیجه با نویسنده و snippet برگرداند؛ نگه‌داشتن پیام شیت Copy text / Quote / Pin message را نشان داد و Quote متن `> vc13-smoke-test` را با خط خالی در Composer درج کرد؛ منوی سه‌نقطه ردیف‌های Files/Edit agent و شیت سنجاق‌ها حالت خالی («پیامی سنجاق نشده») را نشان داد. هیچ پیامی ارسال و هیچ سنجاقی ساخته نشد؛ در پایان اپ force-stop و هاست متوقف شد.
 
-### ۴.۱۵ روشن کردن خودکار/دستی هاست از داخل اپ (بعد از ۰.۲.۳، منتشرنشده)
+### ۴.۱۵ روشن کردن خودکار/دستی هاست از داخل اپ (0.2.4)
 
 ویژگی جدید هاست/API/اسکیما ندارد؛ فقط سمت اپ (`hostControl.ts`، `runHostStart`، `startHost`، `useHostStart`، `HostStartPill` و کلید `autoStartHost`) است. تست‌های خودکار: `bun run host:test` (۶۷ pass / ۳ skip / ۰ fail، ۷۱۵ expect)، `bun run mobile:test` (۳۹ pass / ۰ fail، ۱۸۶ expect)، `bun run typecheck` و `cd apps/mobile && bun run export:android` سبز.
 
@@ -352,7 +352,7 @@ export OPENBOT_MOBILE_DATA="$T/data" OPENBOT_MOBILE_WORKSPACES="$T/ws" OPENBOT_M
 
 **جمع‌بندی ۴.۱۵:** همهٔ سناریوهای اصلی روی دستگاه واقعی Android 12 (باز شدن سرد/بازگشت به foreground با کلید روشن، عدم اجرا با کلید خاموش، دکمه‌های دستی در سه نقطه، خطای باندل نبود، جریان مجوز، ظاهر fa/en) موفق بودند و در پایان اپ متصل روی تب عامل‌ها، کلید خودکار روشن، مجوز فعال و هاست در حال اجرا ماند. محدودیت‌های پلتفرم (Force-stop Termux و نبود کنترل از راه دور برای اتصال غیرمحلی) طبق مستندات باقی است.
 
-### ۴.۱۶ پیش‌نویس Composer (بعد از ۰.۲.۳، منتشرنشده)
+### ۴.۱۶ پیش‌نویس Composer (0.2.4)
 
 ویژگی جدید هاست/API/اسکیما ندارد؛ فقط سمت اپ (`src/lib/drafts.ts`، توابع پیش‌نویس در `db.ts`، `Composer` و نتیجهٔ `sendMessage`) است. تست‌های خودکار: `bun run host:test` (۶۷ pass / ۳ skip / ۰ fail، ۷۱۵ expect)، `bun run mobile:test` (در زمان این مرحله ۵۰ pass / ۰ fail، ۲۲۴ expect شامل ۱۱ تست `drafts.test.ts`؛ اکنون با تست‌های A5 در مجموع ۷۴ pass / ۳۱۶ expect)، `bun run typecheck` و `cd apps/mobile && bun run export:android` سبز.
 
@@ -374,7 +374,7 @@ export OPENBOT_MOBILE_DATA="$T/data" OPENBOT_MOBILE_WORKSPACES="$T/ws" OPENBOT_M
 - [x] ظاهر فارسی/RTL و انگلیسی/LTR پیش‌نویس متنی در Composer و پس از بازیابی سالم باشد. (دستگاه: هر دو زبان بدون بریدگی/هم‌پوشانی.)
 - [ ] ظاهر پیش‌نویس ترکیبی/پیوست‌دار و بازگشت نقل‌قول به پیش‌نویس ذخیره‌شده روی دستگاه.
 
-### ۴.۱۷ نخوانده/آخرین پیام (بعد از ۰.۲.۳، منتشرنشده)
+### ۴.۱۷ نخوانده/آخرین پیام (0.2.4)
 
 ویژگی جدید هاست/API/اسکیما ندارد؛ فقط سمت اپ (`src/lib/unread.ts`، `chatStates` در `store/data.ts`، `db.ts` کلید `chat.state.v1`، کارت عامل و صفحهٔ چت) است. تست‌های خودکار: `bun run host:test` (۶۷ pass / ۳ skip / ۰ fail، ۷۱۵ expect)، `bun run mobile:test` (۷۴ pass / ۰ fail، ۳۱۶ expect شامل ۲۴ تست `unread.test.ts`)، `bun run typecheck` و `cd apps/mobile && bun run export:android` سبز.
 

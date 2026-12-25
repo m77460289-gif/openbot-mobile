@@ -60,9 +60,9 @@
 ```bash
 sha256sum -c SHA256SUMS.txt
 # گواهی امضا (اختیاری، با Android SDK build-tools):
-apksigner verify --print-certs openbot-mobile-0.2.3-vc15-arm64-v8a.apk | head -n 3
+apksigner verify --print-certs openbot-mobile-0.2.4-vc16-arm64-v8a.apk | head -n 3
 # یا بدون ابزار اضافه، از داخل مخزن:
-python3 scripts/check-apk-compat.py --version 0.2.3 --version-code 15 openbot-mobile-0.2.3-vc15-arm64-v8a.apk
+python3 scripts/check-apk-compat.py --version 0.2.4 --version-code 16 openbot-mobile-0.2.4-vc16-arm64-v8a.apk
 ```
 
 خروجی `apksigner` باید همین گواهی را نشان دهد: `86214ba845c21d69299bddb0ca2238c5fc25641d138a5777cc0e6c227c9bf73f`.
@@ -88,7 +88,7 @@ Play Protect اسکنر بدافزار Google Play است و APKهای نصب‌
 ### الف) نصب با ADB (مطمئن‌ترین راه)
 
 ```bash
-adb install -r openbot-mobile-0.2.3-vc15-arm64-v8a.apk
+adb install -r openbot-mobile-0.2.4-vc16-arm64-v8a.apk
 ```
 
 - روی MIUI/Xiaomi: در Developer options گزینه‌های **Install via USB** و **USB debugging (Security settings)** را فعال کن.
@@ -129,7 +129,7 @@ adb install -r openbot-mobile-0.2.3-vc15-arm64-v8a.apk
 3. **پاک‌کردن داده و نصب دوباره:**
    ```bash
    adb shell pm clear app.openbotmobile.mobile
-   adb install -r openbot-mobile-0.2.3-vc15-arm64-v8a.apk
+   adb install -r openbot-mobile-0.2.4-vc16-arm64-v8a.apk
    ```
 4. **گرفتن لاگ کرش** (مهم‌ترین سرنخ برای تشخیص):
    ```bash

@@ -3,7 +3,7 @@
 دو پایگاه داده SQLite مستقل وجود دارد:
 
 1. **دیتابیس هاست** (`~/.local/share/openbot-mobile/host.db`): منبع حقیقت — عامل‌ها، نشست‌ها، پیام‌ها، صف، تأییدیه‌ها، رویدادها. با `bun:sqlite` و حالت WAL.
-2. **دیتابیس اپ** (`openbot-mobile.db` در فضای اپ): کش آفلاین، outbox و تنظیمات محلی. با `expo-sqlite` و حالت WAL.
+2. **دیتابیس اپ** (`openbot-mobile.db` در فضای اپ): کش آفلاین، outbox، تنظیمات محلی، پیش‌نویس‌های Composer و وضعیت نخوانده/آخرین پیام. با `expo-sqlite` و حالت WAL.
 
 اتصال (آدرس + توکن) در `expo-secure-store` با کلید `openbot.connection.v1` نگهداری می‌شود و در SQLite اپ ذخیره نمی‌شود.
 
@@ -158,8 +158,10 @@ PRAGMA synchronous = NORMAL;
 
 | کلید | محتوا |
 |---|---|
-| `settings.v1` | `{ language: 'fa'\|'en', theme: 'system'\|'light'\|'dark', notifications: boolean, defaultApprovalMode: 'ask'\|'auto' }` |
+| `settings.v1` | `{ language: 'fa'\|'en', theme: 'system'\|'light'\|'dark', notifications: boolean, defaultApprovalMode: 'ask'\|'auto', autoStartHost: boolean }` |
 | `events.lastSeq.v1` | آخرین `seq` پردازش‌شده رویدادها (برای catch-up) |
+| `composer.draft.v1:<agentId>` | پیش‌نویس Composer همان عامل: `{ version: 1, text, attachments: FileRef[], updatedAt }`؛ فقط متن/پیوست‌های آپلودشده (نه آپلودهای در حال انجام). کلید قدیمی `composer.draft:<agentId>` در اولین خواندن به این کلید مهاجرت می‌کند. پس از ارسال موفق (سرور یا صف آفلاین) حذف می‌شود، در «پاک‌کردن کش» می‌ماند و با قطع اتصال/تغییر هاست پاک می‌شود. |
+| `chat.state.v1` | نقشهٔ `agentId -> { lastReadAt, lastMessage, unread: string[] }` برای بج نخوانده، پیش‌نمایش آخرین پیام و پرش به اولین پاسخ نخوانده؛ `lastMessage` خلاصهٔ یک‌خطی آخرین پیام و `unread` فهرست ارجاع پیام‌های نهایی دستیار است. با حذف عامل حذف می‌شود، در «پاک‌کردن کش» می‌ماند و با قطع اتصال/تغییر هاست پاک می‌شود. |
 | سایر کلیدهای آینده | — |
 
 ### `cached_agents`
